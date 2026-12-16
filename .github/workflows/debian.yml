@@ -3,7 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['[0-9]*', 'v[0-9]*']
 permissions:
   contents: read
 jobs:
