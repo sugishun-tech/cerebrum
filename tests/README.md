@@ -11,6 +11,23 @@ python3 tests/check.py ./cerebrum --reference "$SF" --all960 --random 100 --stre
 python3 tests/nnue.py ./cerebrum "$SF" --random 128 --all960
 ```
 
+## 0.4.0 で追加した検査
+
+```sh
+PYTHONPATH="$PWD/gui" make test
+PYTHONPATH="$PWD/gui" python3 tests/board.py ./cerebrum --full
+PYTHONPATH="$PWD/gui" python3 tools/check_matches.py results/v4
+```
+
+同梱の `gui/chess` を PYTHONPATH に加えると、外部の chess パッケージなしで実行できる。
+
+- `make test-core` は置換表の書き込み競合、KQvK・KRvK 全合法配置の最善応手と 50 手ルール、通常・Chess960 の局面で 16 ビット着手表現の全候補を検査する。`make test` に含まれる。
+- `board.py` は Chess960 のキャスリングでキングとルークが通るマス、応手、権利別のキー、半手数と戦力不足を検査する。`--full` で 3,954 局面を使う。
+- `search.py` は単一スレッドのノード制限、ステイルメイト、三駒終盤と MultiPV の合法性を調べる。
+- `protocol.py` は不正な入力で局面や反復履歴が変わらないこと、探索中の入力、ponder、終了時の応答を調べる。
+- `python3 tests/kxk_syzygy.py /path/to/tables` は生成済みの表と外部 Syzygy を照合する。KQvK の rtbw と rtbz を用意する。KRvK の表を照合するときは `--rook` を追加する。
+- `tools/check_matches.py` は各 PGN を再生し、先後交代、合法性、終局理由、CSV・JSON の得点と件数を確認する。時計そのものの再現はできない。
+
 ## check.py
 
 - 初期配置の深さ 5 で 4,865,609、Kiwipete の深さ 4 で 4,085,603 になることを調べる。

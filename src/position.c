@@ -171,6 +171,13 @@ void zob_init(void) {
   zob.side = prng_rand(&rng);
   zob.noPawns = prng_rand(&rng);
 
+  // Preserve orthodox keys. In Chess960 a promoted rook can share a
+  // back rank with the rook that still has castling rights on that side.
+  for (int cr = WHITE_OO; cr <= BLACK_OOO; cr <<= 1)
+    for (int f = 0; f < 8; f++)
+      if (f != ((cr & (WHITE_OO | BLACK_OO)) ? FILE_H : FILE_A))
+        zob.rookFile[cr][f] = prng_rand(&rng);
+
   // Prepare the cuckoo tables
   int count = 0;
   for (int c = 0; c < 2; c++)
@@ -227,8 +234,7 @@ void pos_set(Position *pos, char *fen, int isChess960)
   memset(pos, 0, offsetof(Position, moveList));
   pos->st = st;
   memset(st, 0, StateSize);
-  for (int i = 0; i < 16; i++)
-    pos->pieceCount[i] = 0;
+  memcpy(pos->castlingKey, zob.castling, sizeof pos->castlingKey);
 
   // Piece placement
   while ((token = *fen++) && token != ' ') {
@@ -322,6 +328,11 @@ static void set_castling_right(Position *pos, Color c, Square rfrom)
   pos->castlingRightsMask[kfrom] |= cr;
   pos->castlingRightsMask[rfrom] |= cr;
   pos->castlingRookSquare[cr] = rfrom;
+  Key rookFile = zob.rookFile[cr][file_of(rfrom)];
+  if (rookFile)
+    for (int rights = cr; rights < 16; rights++)
+      if (rights & cr)
+        pos->castlingKey[rights] ^= rookFile;
 
   for (Square s = min(rfrom, rto); s <= max(rfrom, rto); s++)
     if (s != kfrom && s != rfrom)
@@ -366,7 +377,7 @@ static void set_state(Position *pos, Stack *st)
   if (stm() == BLACK)
     st->key ^= zob.side;
 
-  st->key ^= zob.castling[st->castlingRights];
+  st->key ^= pos->castlingKey[st->castlingRights];
 
 #ifndef NNUE_PURE
   for (Bitboard b = pieces_p(PAWN); b; ) {
@@ -551,78 +562,6 @@ bool is_legal(const Position *pos, Move m)
 // pseudo legal. It is used to validate moves from TT that can be corrupted
 // due to SMP concurrent access or hash position key aliasing.
 
-#if 0
-bool is_pseudo_legal_old(Position *pos, Move m)
-{
-  Color us = stm();
-  Square from = from_sq(m);
-  Square to = to_sq(m);
-  Piece pc = moved_piece(m);
-
-  // Use a slower but simpler function for uncommon cases
-  if (type_of_m(m) != NORMAL) {
-    ExtMove list[MAX_MOVES];
-    ExtMove *last = generate_legal(pos, list);
-    for (ExtMove *p = list; p < last; p++)
-      if (p->move == m)
-        return true;
-    return false;
-  }
-
-  // Is not a promotion, so promotion piece must be empty
-  if (promotion_type(m) - KNIGHT != 0)
-    return false;
-
-  // If the 'from' square is not occupied by a piece belonging to the side to
-  // move, the move is obviously not legal.
-  if (pc == 0 || color_of(pc) != us)
-    return false;
-
-  // The destination square cannot be occupied by a friendly piece
-  if (pieces_c(us) & sq_bb(to))
-    return false;
-
-  // Handle the special case of a pawn move
-  if (type_of_p(pc) == PAWN) {
-    // We have already handled promotion moves, so destination
-    // cannot be on the 8th/1st rank.
-    if (!((to + 0x08) & 0x30))
-      return false;
-
-    if (   !(attacks_from_pawn(from, us) & pieces_c(!us) & sq_bb(to)) // Not a capture
-        && !((from + pawn_push(us) == to) && is_empty(to))       // Not a single push
-        && !( (from + 2 * pawn_push(us) == to)              // Not a double push
-           && (rank_of(from) == relative_rank(us, RANK_2))
-           && is_empty(to)
-           && is_empty(to - pawn_push(us))))
-      return false;
-  }
-  else if (!(attacks_from(pc, from) & sq_bb(to)))
-    return false;
-
-  // Evasions generator already takes care to avoid some kind of illegal moves
-  // and legal() relies on this. We therefore have to take care that the same
-  // kind of moves are filtered out here.
-  if (checkers()) {
-    if (type_of_p(pc) != KING) {
-      // Double check? In this case a king move is required
-      if (more_than_one(checkers()))
-        return false;
-
-      // Our move must be a blocking evasion or a capture of the checking piece
-      if (!((between_bb(lsb(checkers()), square_of(us, KING)) | checkers()) & sq_bb(to)))
-        return false;
-    }
-    // In case of king moves under check we have to remove king so as to catch
-    // invalid moves like b1a1 when opposite queen is on c1.
-    else if (attackers_to_occ(pos, to, pieces() ^ sq_bb(from)) & pieces_c(!us))
-      return false;
-  }
-
-  return true;
-}
-#endif
-
 bool is_pseudo_legal(const Position *pos, Move m)
 {
   Color us = stm();
@@ -631,16 +570,18 @@ bool is_pseudo_legal(const Position *pos, Move m)
   if (!(pieces_c(us) & sq_bb(from)))
     return false;
 
-  if (unlikely(type_of_m(m) == CASTLING)) {
-    if (checkers()) return false;
-    ExtMove list[MAX_MOVES];
-    ExtMove *end = generate_quiets(pos, list);
-    for (ExtMove *p = list; p < end; p++)
-      if (p->move == m) return true;
+  Square to = to_sq(m);
+
+  // Reject noncanonical TT encodings, even if from/to happen to be valid.
+  if (unlikely(m > UINT16_MAX || ((m & 0x3000) && type_of_m(m) != PROMOTION)))
     return false;
+  if (unlikely(type_of_m(m) == CASTLING)) {
+    int right = make_castling_right(us, to > from ? KING_SIDE : QUEEN_SIDE);
+    return !checkers() && type_of_p(piece_on(from)) == KING
+        && can_castle_cr(right) && castling_rook_square(right) == to
+        && !castling_impeded(right);
   }
 
-  Square to = to_sq(m);
   if (pieces_c(us) & sq_bb(to))
     return false;
 
@@ -668,9 +609,6 @@ bool is_pseudo_legal(const Position *pos, Move m)
     case KING:
       if (!(attacks_from_king(from) & sq_bb(to)))
         return false;
-      // is_legal() does not remove the "from" square from the "occupied"
-      // bitboard when checking that the king is not in check on the "to"
-      // square. So we need to be careful here.
       if (   checkers()
           && (attackers_to_occ(pos, to, pieces() ^ sq_bb(from)) & pieces_c(!us)))
         return false;
@@ -691,13 +629,14 @@ bool is_pseudo_legal(const Position *pos, Move m)
         return false;
     }
     else if (likely(type_of_m(m) == PROMOTION)) {
-      // No need to test for pawn to 8th rank.
+      if (relative_rank_s(us, to) != RANK_8)
+        return false;
       if (   !(attacks_from_pawn(from, us) & pieces_c(!us) & sq_bb(to))
           && !((from + pawn_push(us) == to) && is_empty(to)))
         return false;
     }
     else
-      return to == ep_square() && (attacks_from_pawn(from, us) & sq_bb(to));
+      return ep_square() && to == ep_square() && (attacks_from_pawn(from, us) & sq_bb(to));
   }
   if (checkers()) {
     // Again we need to be a bit careful.
@@ -708,22 +647,6 @@ bool is_pseudo_legal(const Position *pos, Move m)
   }
   return true;
 }
-
-#if 0
-int is_pseudo_legal(Position *pos, Move m)
-{
-  int r1 = is_pseudo_legal_old(pos, m);
-  int r2 = is_pseudo_legal_new(pos, m);
-  if (r1 != r2) {
-    printf("old: %d, new: %d\n", r1, r2);
-    printf("old: %d\n", is_pseudo_legal_old(pos, m));
-    printf("new: %d\n", is_pseudo_legal_new(pos, m));
-exit(1);
-  }
-  return r1;
-}
-#endif
-
 
 // gives_check_special() is invoked by gives_check() if there are
 // discovered check candidates or the move is of a special type
@@ -760,8 +683,12 @@ bool gives_check_special(const Position *pos, Stack *st, Move m)
   {
     // Castling is encoded as 'King captures the rook'
     Square rto = relative_square(stm(), to > from ? SQ_F1 : SQ_D1);
+    Square kto = relative_square(stm(), to > from ? SQ_G1 : SQ_C1);
+    // A Chess960 rook may start between its destination and the enemy
+    // king. Remove both old squares before placing the king on its new one.
+    Bitboard occ = (pieces() ^ sq_bb(from) ^ sq_bb(to)) | sq_bb(kto);
     return   (PseudoAttacks[ROOK][rto] & sq_bb(st->ksq))
-          && (attacks_bb_rook(rto, pieces() ^ sq_bb(from)) & sq_bb(st->ksq));
+          && (attacks_bb_rook(rto, occ) & sq_bb(st->ksq));
   }
   default:
     assume(false);
@@ -787,7 +714,9 @@ void do_move(Position *pos, Move m, int givesCheck)
 
   // Increment ply counters. Note that rule50 will be reset to zero later
   // on in case of a capture or a pawn move.
-  st->plyCounters += 0x101; // Increment both rule50 and pliesFromNull
+  // Both counters fit in 16 bits (including the input halfmove clock).
+  // Resetting pliesFromNull on pawn moves and captures also bounds history.
+  st->plyCounters += 0x10001u;
 
 #ifdef NNUE
   st->accumulator.state[WHITE] = ACC_EMPTY;
@@ -876,11 +805,13 @@ void do_move(Position *pos, Move m, int givesCheck)
     remove_piece(pos, them, captured, capsq);
     pos->pieceCount[captured]--;
 
-    // Update material hash key and prefetch access to materialTable
+    // NNUE normally bypasses the classical evaluation tables. Limit speculative prefetch to classical builds.
     key ^= zob.psq[captured][capsq];
     st->materialKey -= matKey[captured];
 #ifndef NNUE_PURE
+#ifndef NNUE
     if (pos->materialTable) prefetch(&pos->materialTable[st->materialKey >> (64 - 13)]);
+#endif
 
     // Update incremental scores
     st->psq -= psqt.psq[captured][capsq];
@@ -905,12 +836,9 @@ void do_move(Position *pos, Move m, int givesCheck)
   if (    st->castlingRights
       && (pos->castlingRightsMask[from] | pos->castlingRightsMask[to]))
   {
-//    uint32_t cr = pos->castlingRightsMask[from] | pos->castlingRightsMask[to];
-//    key ^= zob.castling[st->castlingRights & cr];
-//    st->castlingRights &= ~cr;
-    key ^= zob.castling[st->castlingRights];
+    key ^= pos->castlingKey[st->castlingRights];
     st->castlingRights &= ~(pos->castlingRightsMask[from] | pos->castlingRightsMask[to]);
-    key ^= zob.castling[st->castlingRights];
+    key ^= pos->castlingKey[st->castlingRights];
   }
 
 #ifdef NNUE
@@ -968,9 +896,11 @@ void do_move(Position *pos, Move m, int givesCheck)
     }
 
 #ifndef NNUE_PURE
-    // Update pawn hash key and prefetch access to pawnsTable
+    // Update pawn hash key and prefetch for classical builds.
     st->pawnKey ^= zob.psq[piece][from] ^ zob.psq[piece][to];
+#ifndef NNUE
     if (pos->pawnTable) prefetch2(&pos->pawnTable[st->pawnKey & (PAWN_ENTRIES -1)]);
+#endif
 #endif
 
     // Reset ply counters.
@@ -985,19 +915,15 @@ void do_move(Position *pos, Move m, int givesCheck)
   // Update the key with the final value
   st->key = key;
 
-  // Calculate checkers bitboard (if move gives check)
-#if 1
-  st->checkersBB =  givesCheck
-                  ? attackers_to(square_of(them, KING)) & pieces_c(us) : 0;
-#else
+  // A direct ordinary check has exactly one checker unless the moved
+  // piece uncovered another line. Recompute for special and double checks.
   st->checkersBB = 0;
   if (givesCheck) {
-    if (type_of_m(m) != NORMAL || ((st-1)->blockersForKing[them] & sq_bb(from)))
-      st->checkersBB = attackers_to(square_of(them, KING)) & pieces_c(us);
+    if (type_of_m(m) == NORMAL && !((st-1)->blockersForKing[them] & sq_bb(from)))
+      st->checkersBB = sq_bb(to);
     else
-      st->checkersBB = (st-1)->checkSquares[piece & 7] & sq_bb(to);
+      st->checkersBB = attackers_to(square_of(them, KING)) & pieces_c(us);
   }
-#endif
 
   pos->sideToMove = !pos->sideToMove;
   atomic_store_explicit(&pos->nodes, atomic_load_explicit(&pos->nodes, memory_order_relaxed) + 1, memory_order_relaxed);
@@ -1105,6 +1031,7 @@ void do_null_move(Position *pos)
 
   st->rule50++;
   st->pliesFromNull = 0;
+  st->capturedPiece = 0;
 
   pos->sideToMove = !pos->sideToMove;
 
@@ -1214,6 +1141,26 @@ bool is_draw(const Position *pos)
     return generate_legal(pos, (st-1)->endMoves) != (st-1)->endMoves;
   }
 
+  // Dead positions can occur at the leaves even if the GUI adjudicates
+  // them before the next search. Two knights can still deliver mate.
+  if (unlikely(!(pieces_p(PAWN) | pieces_pp(ROOK, QUEEN)))) {
+    Bitboard minors = pieces_pp(KNIGHT, BISHOP);
+    if (!more_than_one(minors) ||
+        (!pieces_p(KNIGHT) && (!(minors & DarkSquares) || !(minors & LightSquares))))
+      return true;
+  }
+
+  // Reuse the initialized KPK bitbase for *draws* under NNUE as well.
+  // Winning entries still require search for progress and the 50-move rule.
+  if (unlikely(!non_pawn_material() && pieces_p(PAWN) && !more_than_one(pieces_p(PAWN)))) {
+    Square pawn = lsb(pieces_p(PAWN));
+    Color strong = color_of(piece_on(pawn));
+    int mirror = (strong == BLACK ? 56 : 0) ^ (file_of(pawn) > FILE_D ? 7 : 0);
+    if (!bitbases_probe(square_of(strong,KING) ^ mirror, pawn ^ mirror,
+                        square_of(!strong,KING) ^ mirror, stm() != strong))
+      return true;
+  }
+
   // st->pliesFromNull is reset both on null moves and on zeroing moves.
   int e = st->pliesFromNull - 4;
   if (e >= 0) {
@@ -1251,8 +1198,9 @@ bool has_game_cycle(const Position *pos, int ply)
     {
       Move m = cuckooMove[j];
       if (!((((Bitboard *)BetweenBB)[m] ^ sq_bb(to_sq(m))) & pieces())) {
-        if (   ply > i
-            || color_of(piece_on(is_empty(from_sq(m)) ? to_sq(m) : from_sq(m))) == stm())
+        // A reversible move by the other side does not give us a draw.
+        // Before the root, UCI already erased keys with no prior repetition.
+        if (pieces_c(stm()) & (sq_bb(from_sq(m)) | sq_bb(to_sq(m))))
           return true;
       }
     }

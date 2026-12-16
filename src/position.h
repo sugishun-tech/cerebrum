@@ -43,6 +43,7 @@ struct Zob {
   Key psq[16][64];
   Key enpassant[8];
   Key castling[16];
+  Key rookFile[16][8];
   Key side, noPawns;
 };
 
@@ -69,10 +70,10 @@ struct Stack {
   };
   union {
     struct {
-      uint8_t pliesFromNull;
-      uint8_t rule50;
+      uint16_t pliesFromNull;
+      uint16_t rule50;
     };
-    uint16_t plyCounters;
+    uint32_t plyCounters;
   };
   uint8_t castlingRights;
 
@@ -151,6 +152,7 @@ struct Position {
   uint8_t castlingRightsMask[64];
   uint8_t castlingRookSquare[16];
   Bitboard castlingPath[16];
+  Key castlingKey[16]; // includes the file of each eligible Chess960 rook
   Key rootKeyFlip;
   uint16_t gamePly;
   bool hasRepeated;
@@ -171,6 +173,7 @@ struct Position {
   Score contempt;
   int failedHighCnt;
   int16_t correction[2][16384];
+  int16_t pieceCorrection[2][2][4096];
 
   // Pointers to thread-specific tables.
   CounterMoveStat *counterMoves;
@@ -183,7 +186,6 @@ struct Position {
 
   // Thread-control data.
   _Atomic uint64_t bestMoveChanges;
-  atomic_bool resetCalls;
   int callsCnt;
   atomic_int action;
   int threadIdx;
@@ -315,7 +317,7 @@ INLINE bool is_capture(const Position *pos, Move m)
 
 INLINE bool gives_check(const Position *pos, Stack *st, Move m)
 {
-  return  type_of_m(m) == NORMAL && !(blockers_for_king(pos, !stm()) & pieces_c(stm()))
+  return  type_of_m(m) == NORMAL && !(blockers_for_king(pos, !stm()) & sq_bb(from_sq(m)))
         ? (bool)(st->checkSquares[type_of_p(moved_piece(m))] & sq_bb(to_sq(m)))
         : gives_check_special(pos, st, m);
 }

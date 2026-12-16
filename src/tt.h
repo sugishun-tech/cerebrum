@@ -23,53 +23,43 @@
 
 #include "misc.h"
 #include "params.h"
+#include "thread.h"
 #include <stdatomic.h>
 #include "types.h"
 
-// TTEntry struct is the 10 bytes transposition table entry, defined as below:
-//
-// key        16 bit
-// depth       8 bit
-// generation  5 bit
-// pv node     1 bit
-// bound type  2 bit
-// move       16 bit
-// value      16 bit
-// eval value 16 bit
-
-struct TTEntry {
-  _Atomic uint16_t key16;
-  _Atomic uint8_t  depth8;
-  _Atomic uint8_t  genBound8;
-  _Atomic uint16_t move16;
-  _Atomic int16_t  value16;
-  _Atomic int16_t  eval16;
-};
-
-typedef struct TTEntry TTEntry;
-
-// A TranspositionTable consists of a power of 2 number of clusters and
-// each cluster consists of ClusterSize number of TTEntry. Each non-empty
-// entry contains information of exactly one position. The size of a
-// cluster should divide the size of a cache line size, to ensure that
-// clusters never cross cache lines. This ensures best cache performance,
-// as the cacheline is prefetched, as soon as possible.
-
+// Each 32-byte cluster holds three 16-bit signatures and three 64-bit
+// payloads.  Keeping a probe's payload on the caller's stack matters even
+// with one thread: a recursive search can replace the slot before re-use.
 enum { CacheLineSize = 64, ClusterSize = 3 };
 
-struct Cluster {
-  TTEntry entry[ClusterSize];
-  char padding[2]; // Align to a divisor of the cache line size
-};
+typedef union {
+  uint64_t bits;
+  struct {
+    uint8_t depth8, genBound8;
+    uint16_t move16;
+    int16_t value16, eval16;
+  };
+} TTData;
 
-typedef struct Cluster Cluster;
+typedef struct {
+  _Atomic uint64_t data[ClusterSize];
+  _Atomic uint16_t key16[ClusterSize];
+  _Atomic uint16_t sequence;
+} Cluster;
+
+typedef struct {
+  _Atomic uint64_t *slot;
+  TTData data;
+} TTEntry;
+
+_Static_assert(sizeof(TTData) == 8, "TT payload layout");
 _Static_assert(sizeof(Cluster)==32,"TT cluster layout");
 
 struct TranspositionTable {
   size_t clusterCount;
   Cluster *table;
   alloc_t alloc;
-  uint8_t generation8; // Size must be not bigger than TTEntry::genBound8
+  uint8_t generation8;
 };
 
 typedef struct TranspositionTable TranspositionTable;
@@ -79,55 +69,74 @@ extern TranspositionTable TT;
 INLINE void tte_save(TTEntry *tte, Key k, Value v, bool pv, int b, Depth d,
     Move m, Value ev)
 {
-  // Preserve any existing move for the same position
-  if (m || (uint16_t)k != tte->key16)
-    atomic_store_explicit(&tte->move16, (uint16_t)m, memory_order_relaxed);
+  // The table is page aligned. A slot is one of the first three words.
+  _Atomic uint64_t *slot = tte->slot;
+  Cluster *cluster = (Cluster *)((uintptr_t)slot & ~(uintptr_t)(sizeof(Cluster)-1));
+  unsigned i = slot - cluster->data;
+  uint16_t seq = 0;
+  bool shared = Threads.numThreads > 1;
+  if (shared) {
+    seq = atomic_load_explicit(&cluster->sequence, memory_order_relaxed);
+    // Never wait for a racing writer. A missed save only costs a cache hit.
+    if ((seq & 1) || !atomic_compare_exchange_strong_explicit(
+          &cluster->sequence, &seq, (uint16_t)(seq + 1),
+          memory_order_acquire, memory_order_relaxed))
+      return;
+  }
 
-  // Don't overwrite more valuable entries
-  // Age on write rather than on probe. Read-only probes avoid bouncing
-  // shared hash lines between workers, particularly at the top of the tree.
-  if (b == BOUND_EXACT || (uint16_t)k != tte->key16
-      || d - DEPTH_OFFSET + (pv ? PARAM(TTPV) : 0) > tte->depth8 - PARAM(TTDepthBonus)
-      || (PARAM(TTFresh) && (tte->genBound8 & 0xf8) != TT.generation8))
+  // Recheck the slot before writing. It may no longer hold our position.
+  TTData data = { .bits = atomic_load_explicit(slot, memory_order_relaxed) };
+  bool replace = !data.depth8 ||
+      (uint16_t)k != atomic_load_explicit(&cluster->key16[i], memory_order_relaxed);
+  if (m || replace)
+    data.move16 = (uint16_t)m;
+
+  if (replace || b == BOUND_EXACT
+      || d - DEPTH_OFFSET + (pv ? PARAM(TTPV) : 0) > data.depth8 - PARAM(TTDepthBonus)
+      || (PARAM(TTFresh) && (data.genBound8 & 0xf8) != TT.generation8))
   {
     assert(d > DEPTH_OFFSET && d < 256 + DEPTH_OFFSET);
-
-    atomic_store_explicit(&tte->key16, (uint16_t)k, memory_order_relaxed);
-    atomic_store_explicit(&tte->depth8, (uint8_t)(d - DEPTH_OFFSET), memory_order_relaxed);
-    atomic_store_explicit(&tte->genBound8, (uint8_t)(TT.generation8 | ((uint8_t)pv << 2) | b), memory_order_relaxed);
-    atomic_store_explicit(&tte->value16, (int16_t)v, memory_order_relaxed);
-    atomic_store_explicit(&tte->eval16, (int16_t)ev, memory_order_relaxed);
+    data.depth8 = d - DEPTH_OFFSET;
+    data.genBound8 = TT.generation8 | (pv << 2) | b;
+    data.value16 = v;
+    data.eval16 = ev;
+    if (replace)
+      atomic_store_explicit(&cluster->key16[i], (uint16_t)k, memory_order_release);
   }
+
+  atomic_store_explicit(slot, data.bits, memory_order_release);
+  if (shared)
+    atomic_store_explicit(&cluster->sequence, (uint16_t)(seq + 2), memory_order_release);
 }
 
 INLINE Move tte_move(TTEntry *tte)
 {
-  return tte->move16;
+  return tte->data.move16;
 }
 
 INLINE Value tte_value(TTEntry *tte)
 {
-  return tte->value16;
+  return tte->data.value16;
 }
 
 INLINE Value tte_eval(TTEntry *tte)
 {
-  return tte->eval16;
+  return tte->data.eval16;
 }
 
 INLINE Depth tte_depth(TTEntry *tte)
 {
-  return tte->depth8 + DEPTH_OFFSET;
+  return tte->data.depth8 + DEPTH_OFFSET;
 }
 
 INLINE bool tte_is_pv(TTEntry *tte)
 {
-  return tte->genBound8 & 0x4;
+  return tte->data.genBound8 & 0x4;
 }
 
 INLINE int tte_bound(TTEntry *tte)
 {
-  return tte->genBound8 & 0x3;
+  return tte->data.genBound8 & 0x3;
 }
 
 void tt_free(void);
@@ -137,12 +146,12 @@ INLINE void tt_new_search(void)
   TT.generation8 += 8; // Lower 3 bits are used by PvNode and Bound
 }
 
-INLINE TTEntry *tt_first_entry(Key key)
+INLINE Cluster *tt_first_entry(Key key)
 {
-  return &TT.table[mul_hi64(key, TT.clusterCount)].entry[0];
+  return &TT.table[mul_hi64(key, TT.clusterCount)];
 }
 
-TTEntry *tt_probe(Key key, bool *found);
+TTEntry tt_probe(Key key, bool *found);
 int tt_hashfull(void);
 void tt_allocate(size_t mbSize);
 void tt_clear(void);

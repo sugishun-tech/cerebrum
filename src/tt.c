@@ -66,6 +66,9 @@ void tt_allocate(size_t mbSize)
   }
   if (!TT.table)
     TT.table = allocate_memory(size, false, &TT.alloc);
+#ifndef _WIN32
+  if (TT.table == MAP_FAILED) TT.table = NULL; // unaligned mmap fallback
+#endif
   if (!TT.table)
     goto failed;
 
@@ -114,44 +117,39 @@ void tt_clear_worker(int idx)
 }
 
 
-// tt_probe() looks up the current position in the transposition table.
-// It returns true and a pointer to the TTEntry if the position is found.
-// Otherwise, it returns false and a pointer to an empty or least valuable
-// TTEntry to be replaced later. The replace value of an entry is
-// calculated as its depth minus 8 times its relative age. TTEntry t1 is
-// considered more valuable than TTEntry t2 if its replace value is greater
-// than that of t2.
-
-TTEntry *tt_probe(Key key, bool *found)
+// The payload is always one atomic load. For shared tables a sequence
+// counter also protects the signature/payload pair. A racing write is a
+// miss. No lock or retry is needed on reads.
+TTEntry tt_probe(Key key, bool *found)
 {
-  TTEntry *tte = tt_first_entry(key);
-  uint16_t key16 = key; // Use the low 16 bits as key inside the cluster
-
+  Cluster *c = tt_first_entry(key);
+  const bool shared = Threads.numThreads > 1;
+  uint16_t seq = shared ? atomic_load_explicit(&c->sequence, memory_order_acquire) : 0;
+  TTData data[ClusterSize];
+  *found = false;
   for (int i = 0; i < ClusterSize; i++) {
-    const unsigned depth = atomic_load_explicit(&tte[i].depth8,memory_order_relaxed);
-    if (!depth || atomic_load_explicit(&tte[i].key16,memory_order_relaxed)==key16) {
-      *found = depth != 0;
-      return &tte[i];
+    data[i].bits = atomic_load_explicit(&c->data[i], memory_order_acquire);
+    if (!data[i].depth8)
+      return (TTEntry){ .slot = &c->data[i] };
+    if (atomic_load_explicit(&c->key16[i], memory_order_acquire) == (uint16_t)key) {
+      if ((seq & 1) || (shared && seq != atomic_load_explicit(&c->sequence, memory_order_relaxed)))
+        return (TTEntry){ .slot = &c->data[i] };
+      *found = true;
+      return (TTEntry){ &c->data[i], data[i] };
     }
   }
 
-  int lowest = INT_MAX;
-  TTEntry *replace = tte;
+  int lowest = INT_MAX, replace = 0;
   for (int i = 0; i < ClusterSize; i++) {
-    uint8_t gen = atomic_load_explicit(&tte[i].genBound8,memory_order_relaxed);
-    unsigned age = (uint8_t)(TT.generation8 - (gen & 0xf8)) >> 3;
-    int priority = (int)atomic_load_explicit(&tte[i].depth8,memory_order_relaxed)
-                 - (int)age * PARAM(TTAge);
+    int age = (uint8_t)(TT.generation8 - (data[i].genBound8 & 0xf8)) >> 3;
+    int priority = data[i].depth8 - age * PARAM(TTAge);
     if (priority < lowest) {
       lowest = priority;
-      replace = &tte[i];
+      replace = i;
     }
   }
-
-  *found = false;
-  return replace;
+  return (TTEntry){ .slot = &c->data[replace] };
 }
-
 
 // Returns an approximation of the hashtable occupation during a search. The
 // hash is x permill full, as per UCI protocol.
@@ -160,9 +158,10 @@ int tt_hashfull(void)
 {
   int cnt = 0;
   for (int i = 0; i < 1000 / ClusterSize; i++) {
-    const TTEntry *tte = &TT.table[i].entry[0];
-    for (int j = 0; j < ClusterSize; j++)
-      cnt += tte[j].depth8 && (tte[j].genBound8 & 0xf8) == TT.generation8;
+    for (int j = 0; j < ClusterSize; j++) {
+      TTData data = { .bits = atomic_load_explicit(&TT.table[i].data[j], memory_order_relaxed) };
+      cnt += data.depth8 && (data.genBound8 & 0xf8) == TT.generation8;
+    }
   }
   return cnt * 1000 / (ClusterSize * (1000 / ClusterSize));
 }

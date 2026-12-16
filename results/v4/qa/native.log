@@ -1,0 +1,55 @@
++ export PYTHONPATH=./gui
++ PYTHONPATH=./gui
++ python3 tests/search.py ./cerebrum-native
+Cerebrum 0.4.0 64 BMI2: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ python3 tests/protocol.py ./cerebrum-native
+Cerebrum 0.4.0 64 BMI2: 19 UCI options
+OK position rollback, replay ring, repetition, promotion and castles
+OK invalid go arguments, mixed-case options and rejected option values
+OK infinite and ponder lifecycle, single-command mode terminates
+PASS
++ python3 tests/board.py ./cerebrum-native --full
+Cerebrum 0.4.0 64 BMI2: 19 UCI options
+OK Chess960 king/rook paths and legal replies in 3954 positions
+OK file-specific Chess960 rights and incremental key
+OK halfmove clock 255→256 and four insufficient material cases
++ python3 tests/state.py ./cerebrum-native --all960 --random 500 --malformed 1000
+Cerebrum 0.4.0 64 BMI2: 19 UCI options
+OK FEN, d, flip, key consistency: 1479 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 1007 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
++ python3 tests/check.py ./cerebrum-native --reference ../sf19 --strict-options --all960 --random 1600 --stress 150 --fuzz 500 --timeout 40
+python-chess 2.0.0, seed 2026, random 1600, all960 True
+Cerebrum 0.4.0 64 BMI2: 19 UCI options
+Stockfish 19: 19 UCI options
+OK perft: 2572 python-chess divide comparisons (2068534 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 150 stop/ponder cycles, WDL tested
+OK random UCI sequences: 250 divide, 250 restricted searches
+PASS
++ python3 tests/syzygy.py ./cerebrum-native ../tb
+Cerebrum 0.4.0 64 BMI2: 19 UCI options
+WDL 2
+DTZ 3
+PASS KQvK e3f3
++ python3 tests/kxk_syzygy.py ../tb
+PASS KQvK: Syzygy DTZ matches 57557 canonical table entries
++ python3 tests/nnue.py ./cerebrum-native ../sf19 --final --all960 --random 1400
+python-chess 2.0.0, seed 2026, random 1400, all960 True, final True
+Cerebrum 0.4.0 64 BMI2: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=2352, position+history=1318, mismatches=0/3670
+samples by bucket [(0, 10), (1, 12), (2, 9), (3, 33), (4, 168), (5, 304), (6, 324), (7, 1492)]
+PASS
++ sh tests/features/delta.sh
+100003 incremental updates matched both perspectives, 2 refresh guards passed

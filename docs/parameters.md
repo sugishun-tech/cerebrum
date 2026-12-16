@@ -1,4 +1,4 @@
-# 調整パラメータ一覧（0.2.0）
+# 調整パラメータ一覧（0.4.0）
 
 全66項目が整数で、1刻みで指定できる。許容範囲が 0〜1 の項目は 0 で無効、1 で有効。深さの単位は ply（片側の1着手）。評価値にはエンジンの内部単位を使い、通常は 208 が 100 cp に相当する。表の初期値は同梱の `config.toml` と一致する。
 
@@ -11,7 +11,7 @@
 | FutilityMargin | prune | 234 | 60〜520 | 20 | 逆フューティリティ枝刈りの深さ当たりの基本余裕 |
 | ProbCutMargin | prune | 209 | 90〜480 | 16 | ProbCut の基準余裕 |
 | NullBase | prune | 1062 | 640〜1536 | 60 | Null move の基本削減量、256で1手 |
-| LMRScale | lmr | 100 | 50〜160 | 6 | LMR の深さと手順順位に応じた項の倍率（%） |
+| LMRScale | lmr | 112 | 50〜160 | 6 | LMR の深さと手順順位に応じた項の倍率（%） |
 | LMR | lmr | 1 | 0〜1 | 1 | Late Move Reductions を使う |
 | LMRMinDepth | lmr | 3 | 3〜10 | 1 | LMR を開始する深さ |
 | LMRHistory | lmr | 14790 | 6000〜30000 | 900 | 履歴による削減補正の除数 |
@@ -28,19 +28,19 @@
 | ProbCutImproving | prune | 44 | 0〜80 | 5 | 局面改善時の ProbCut 余裕の引き下げ幅 |
 | ProbCutMoves | prune | 2 | 1〜6 | 1 | ProbCut の基本候補手数 |
 | FutilityDepth | prune | 9 | 0〜13 | 1 | 逆フューティリティを適用する深さの上限、未満で適用 |
-| FutilityParent | prune | 174 | 0〜440 | 16 | 親ノードのフューティリティの定数項 |
-| FutilitySlope | prune | 157 | 50〜350 | 12 | 親ノードのフューティリティの深さ係数 |
+| FutilityParent | prune | 110 | 0〜440 | 16 | 親ノードのフューティリティの定数項 |
+| FutilitySlope | prune | 138 | 50〜350 | 12 | 親ノードのフューティリティの深さ係数 |
 | FutilityParentDepth | prune | 7 | 0〜12 | 1 | 親ノードのフューティリティの深さ上限、未満で適用 |
 | LateMoveBase | prune | 3 | 1〜12 | 1 | 静かな手の探索打ち切り手数の定数項 |
 | LateMovePruning | prune | 1 | 0〜1 | 1 | 静かな手を順位で枝刈りする |
 | SEEThreshold | prune | 218 | 70〜500 | 15 | 捕獲手の静的交換評価の許容損失係数 |
 | SEEQuiet | prune | 30 | 19〜50 | 2 | 静かな手の静的交換評価の二次係数 |
-| QMargin | prune | 155 | 0〜420 | 12 | 静止探索のフューティリティの余裕 |
+| QMargin | prune | 240 | 0〜420 | 12 | 静止探索のフューティリティの余裕 |
 | Singular | search | 1 | 0〜1 | 1 | 特異延長を使う |
 | SingularDepth | search | 7 | 6〜16 | 1 | 特異延長の最低深さ |
 | SingularDouble | search | 140 | 65〜360 | 10 | 二重延長の評価差閾値 |
 | IIRDepth | search | 6 | 5〜16 | 1 | 置換表に候補手がない場合に探索の深さを減らし始める深さ |
-| Aspiration | search | 17 | 4〜180 | 3 | 初期探索窓の半幅 |
+| Aspiration | search | 12 | 4〜180 | 3 | 初期探索窓の半幅 |
 | AspirationGrowth | search | 5 | 1〜40 | 1 | 探索窓を広げる際の加算幅 |
 | HistoryBias | search | 4741 | 0〜12000 | 350 | 履歴スコアから引く値 |
 | HistoryLinear | search | 231 | 215〜260 | 3 | 履歴更新ボーナスの一次係数 |
@@ -52,14 +52,14 @@
 | TimeCap | time | 80 | 30〜95 | 3 | 1手の最大思考時間を残り時計に対して制限（%） |
 | TimeReserve | time | 2 | 0〜30 | 1 | 停止判定で最大時間から差し引く値（通常はミリ秒） |
 | TimeHorizon | time | 50 | 15〜90 | 3 | 時間配分で想定する残り手数の上限 |
-| TimeStable | time | 9 | 2〜20 | 1 | 最善手が安定したとみなすための深さ差 |
+| TimeStable | time | 9 | 2〜20 | 1 | 最善手が変わらないとき、時間配分を段階的に減らすための基準深さ差 |
 | TimeInstability | time | 200 | 0〜500 | 15 | 最善手の変化回数に対する時間配分の感度（%） |
 | TimeDepth | time | 58 | 20〜95 | 3 | 反復の進行を抑える時間比率（%） |
 | TimePoll | time | 256 | 16〜2048 | 32 | 探索関数を何回呼ぶごとに時計を確認するかの上限 |
-| Volatility | experimental | 0 | 0〜100 | 8 | 評価変動に応じて探索窓を広げる倍率（%） |
+| Volatility | experimental | 20 | 0〜100 | 8 | 評価変動に応じて探索窓を広げる倍率（%） |
 | UncertaintyTime | experimental | 0 | 0〜100 | 8 | 評価変動に応じて思考時間を加算する倍率（%） |
-| Correction | experimental | 0 | 0〜180 | 12 | 手番とポーン構造に基づく評価残差補正の倍率（%） |
-| CorrectionRate | experimental | 8 | 1〜32 | 2 | 評価残差の更新率、深さごとに 1/256 単位 |
+| Correction | experimental | 75 | 0〜180 | 12 | 手番、ポーン構造、白黒別の駒配置に基づく評価残差補正の倍率（%） |
+| CorrectionRate | experimental | 6 | 1〜32 | 2 | 評価残差の更新率。深さと評価差に掛けて更新量を決める |
 | NullReeval | search | 1 | 0〜1 | 1 | Null move 後に静的評価を再計算する |
 | EvalCache | experimental | 0 | 0〜1 | 1 | スレッド別に16,384件の静的評価をキャッシュする |
 | TTPV | search | 2 | 0〜6 | 1 | 置換表の上書き可否を判定するとき、保存する主要変化（PV）の深さに加算する手数 |
@@ -88,6 +88,8 @@
 - Time 系の配分と UncertaintyTime は時計付き対局に関係する。自動調整では `--tc` を使う。TimePoll は固定時間・ノード上限の停止判定にも作用する。Volatility と UncertaintyTime は評価変動の推定だけを共有し、探索窓と時間配分に別々に反映する。
 
 ### 探索
+
+0.4.0 の評価補正は手番ごとにポーン構造、白の非ポーン配置、黒の非ポーン配置を別々に記録し、2 対 1 対 1 の重みで合成する。履歴値は内部評価単位の 16 倍。対象となる探索結果と静的評価の差に深さと `CorrectionRate` を掛け、16 で割って ±768 に制限したものを更新量 b とする。各履歴値 h に対して `h += b - h * abs(b) / 4096` を適用する。探索時には重み付き和に `Correction` を掛けて 6400 で割った値を静的評価に加える。補正前の静的評価を置換表に保存し、スレッド固有の補正を再利用時に重ねない。
 
 - `SearchSelective` を有効にすると、RazorQuadratic と RFPPercent を使う。静止探索への早期切り替えは、王手を受けていない主要変化外の節などで深さ3以下に限定する。RFPPercent は深さや置換表の命中状況による補正前の値に作用する。IIRDepth 以上で候補手がないとき、新版では主要変化またはカットを見込む節で1手短縮する。旧版では主要変化で2手短縮する。
 - `FailHighWeight` は SearchSelective による逆フューティリティの打ち切りと、QSelective による静止探索で指さずに評価を返す打ち切りで共有する。β が100、評価値が150、係数が42なら、対象条件で返す値は 100＋50×42÷100＝121。

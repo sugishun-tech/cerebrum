@@ -1,0 +1,29 @@
++ export JOBS=2
++ JOBS=2
++ bash scripts/debs.sh 0.4.0
++ cd dist
++ sha256sum -c SHA256SUMS
+cerebrum-board_0.4.0_amd64.deb: OK
+cerebrum-engine_0.4.0_amd64.deb: OK
++ for p in dist/*.deb
++ dpkg-deb -f dist/cerebrum-board_0.4.0_amd64.deb Package Version Architecture
+Package: cerebrum-board
+Version: 0.4.0
+Architecture: amd64
++ dpkg-deb -x dist/cerebrum-board_0.4.0_amd64.deb unpacked
++ for p in dist/*.deb
++ dpkg-deb -f dist/cerebrum-engine_0.4.0_amd64.deb Package Version Architecture
+Package: cerebrum-engine
+Version: 0.4.0
+Architecture: amd64
++ dpkg-deb -x dist/cerebrum-engine_0.4.0_amd64.deb unpacked
++ cmp cerebrum unpacked/usr/bin/cerebrum
++ cmp cerebrum unpacked/usr/lib/kifu-chess/cerebrum
++ ./unpacked/usr/bin/cerebrum uci
++ head -2
+Cerebrum 0.4.0 64 by Cerebrum, Cfish and Stockfish contributors
+id name Cerebrum 0.4.0 64
++ ./unpacked/usr/lib/kifu-chess/cerebrum go depth 8
++ tail -2
+info depth 8 seldepth 12 multipv 1 score cp 13 nodes 7486 nps 831777 tbhits 0 time 9 pv e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g8f6 b1c3
+bestmove e2e4 ponder c7c5

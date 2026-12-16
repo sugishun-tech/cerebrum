@@ -36,6 +36,7 @@ struct RootMove {
   Value score;
   Value previousScore;
   int selDepth;
+  uint64_t effort;
   int tbRank;
   Value tbScore;
   Move pv[MAX_PLY];

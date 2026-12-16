@@ -1,0 +1,11 @@
+PASS base-sf.pgn: 96 games, 48 openings, +6 =54 -36, score 34.375%, faults 0
+PASS fast-low-overhead.pgn: 128 games, 64 openings, +12 =77 -39, score 39.453%, faults 1
+PASS fast-old.pgn: 128 games, 64 openings, +28 =91 -9, score 57.422%, faults 0
+PASS fast.pgn: 128 games, 64 openings, +39 =76 -13, score 60.156%, faults 0
+PASS fixed-old.pgn: 96 games, 48 openings, +28 =54 -14, score 57.292%, faults 0
+PASS fixed-sf.pgn: 96 games, 48 openings, +16 =51 -29, score 43.229%, faults 0
+PASS long.pgn: 24 games, 12 openings, +0 =22 -2, score 45.833%, faults 0
+PASS previous-rest.pgn: 160 games, 80 openings, +17 =132 -11, score 51.875%, faults 0
+PASS previous.pgn: 96 games, 48 openings, +12 =73 -11, score 50.521%, faults 0
+PASS sf19.pgn: 96 games, 48 openings, +9 =65 -22, score 43.229%, faults 0
+Total verified games 1048

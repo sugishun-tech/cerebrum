@@ -47,6 +47,27 @@ MainThread mainThread;
 CounterMoveHistoryStat **cmhTables = NULL;
 int numCmhTables = 0;
 
+// Worker creation is serialized by thread_create. Exit with an actionable
+// error, just as on pthread_create failure, instead of dereferencing NULL.
+static void *worker_alloc(size_t size)
+{
+  void *ptr = settings.numaEnabled ? numa_alloc(size) : calloc(1, size);
+  if (!ptr) {
+    fprintf(stderr, "Worker allocation failed (%zu bytes); reduce Threads or Hash\n", size);
+    exit(EXIT_FAILURE);
+  }
+  return ptr;
+}
+
+static void release_history(int i)
+{
+  if (settings.numaEnabled)
+    numa_free(cmhTables[i], sizeof(CounterMoveHistoryStat));
+  else
+    free(cmhTables[i]);
+  cmhTables[i] = NULL;
+}
+
 // thread_init() is where a search thread starts and initialises itself.
 
 static THREAD_FUNC thread_init(void *arg)
@@ -69,14 +90,15 @@ static THREAD_FUNC thread_init(void *arg)
     numCmhTables = t + 16;
     cmhTables = realloc(cmhTables,
         numCmhTables * sizeof(CounterMoveHistoryStat *));
+    if (!cmhTables) {
+      fprintf(stderr, "Worker history index allocation failed\n");
+      exit(EXIT_FAILURE);
+    }
     while (old < numCmhTables)
       cmhTables[old++] = NULL;
   }
   if (!cmhTables[t]) {
-    if (settings.numaEnabled)
-      cmhTables[t] = numa_alloc(sizeof(CounterMoveHistoryStat));
-    else
-      cmhTables[t] = calloc(1, sizeof(CounterMoveHistoryStat));
+    cmhTables[t] = worker_alloc(sizeof(CounterMoveHistoryStat));
     for (int chk = 0; chk < 2; chk++)
       for (int c = 0; c < 2; c++)
         for (int j = 0; j < 16; j++)
@@ -84,40 +106,22 @@ static THREAD_FUNC thread_init(void *arg)
             (*cmhTables[t])[chk][c][0][0][j][k] = CounterMovePruneThreshold - 1;
   }
 
-  Position *pos;
-
-  if (settings.numaEnabled) {
-    pos = numa_alloc(sizeof(Position));
+  Position *pos = worker_alloc(sizeof(Position));
 #ifndef NNUE_PURE
-    pos->pawnTable = numa_alloc(PAWN_ENTRIES * sizeof(PawnEntry));
-    pos->materialTable = numa_alloc(8192 * sizeof(MaterialEntry));
+  pos->pawnTable = worker_alloc(PAWN_ENTRIES * sizeof(PawnEntry));
+  pos->materialTable = worker_alloc(8192 * sizeof(MaterialEntry));
 #endif
-    pos->counterMoves = numa_alloc(sizeof(CounterMoveStat));
-    pos->mainHistory = numa_alloc(sizeof(ButterflyHistory));
-    pos->captureHistory = numa_alloc(sizeof(CapturePieceToHistory));
-    pos->lowPlyHistory = numa_alloc(sizeof(LowPlyHistory));
-    pos->rootMoves = numa_alloc(sizeof(RootMoves));
-    pos->stackAllocation = numa_alloc(63 + (MAX_PLY + 110) * sizeof(Stack));
-    pos->moveList = numa_alloc((MAX_PLY + 4) * MAX_MOVES * sizeof(ExtMove));
-  } else {
-    pos = calloc(1, sizeof(Position));
-#ifndef NNUE_PURE
-    pos->pawnTable = calloc(PAWN_ENTRIES,  sizeof(PawnEntry));
-    pos->materialTable = calloc(8192, sizeof(MaterialEntry));
-#endif
-    pos->counterMoves = calloc(1, sizeof(CounterMoveStat));
-    pos->mainHistory = calloc(1, sizeof(ButterflyHistory));
-    pos->captureHistory = calloc(1, sizeof(CapturePieceToHistory));
-    pos->lowPlyHistory = calloc(1, sizeof(LowPlyHistory));
-    pos->rootMoves = calloc(1, sizeof(RootMoves));
-    pos->stackAllocation = calloc(1, 63 + (MAX_PLY + 110) * sizeof(Stack));
-    pos->moveList = calloc((MAX_PLY + 4) * MAX_MOVES, sizeof(ExtMove));
-  }
+  pos->counterMoves = worker_alloc(sizeof(CounterMoveStat));
+  pos->mainHistory = worker_alloc(sizeof(ButterflyHistory));
+  pos->captureHistory = worker_alloc(sizeof(CapturePieceToHistory));
+  pos->lowPlyHistory = worker_alloc(sizeof(LowPlyHistory));
+  pos->rootMoves = worker_alloc(sizeof(RootMoves));
+  pos->stackAllocation = worker_alloc(63 + (MAX_PLY + 110) * sizeof(Stack));
+  pos->moveList = worker_alloc((MAX_PLY + 4) * MAX_MOVES * sizeof(ExtMove));
   pos->stack = (Stack *)(((uintptr_t)pos->stackAllocation + 0x3f) & ~0x3f);
   pos->threadIdx = idx;
   pos->counterMoveHistory = cmhTables[t];
 
-  atomic_store(&pos->resetCalls, false);
   pos->selDepth = pos->callsCnt = 0;
 
 #ifndef _WIN32  // linux
@@ -410,19 +414,23 @@ void threads_set_number(int num)
   while (Threads.numThreads < num)
     thread_create(Threads.numThreads++);
 
-  while (Threads.numThreads > num)
-    thread_destroy(Threads.pos[--Threads.numThreads]);
+  while (Threads.numThreads > num) {
+    int i = --Threads.numThreads;
+    thread_destroy(Threads.pos[i]);
+    Threads.pos[i] = NULL;
+#ifdef PER_THREAD_CMH
+    // Retaining an idle table wastes 8 MiB per removed worker and
+    // search_clear would still touch each page on every ucinewgame.
+    release_history(i);
+#endif
+  }
 
   if (num) search_init();
 
   if (num == 0 && numCmhTables > 0) {
     for (int i = 0; i < numCmhTables; i++)
-      if (cmhTables[i]) {
-        if (settings.numaEnabled)
-          numa_free(cmhTables[i], sizeof(CounterMoveHistoryStat));
-        else
-          free(cmhTables[i]);
-      }
+      if (cmhTables[i])
+        release_history(i);
     free(cmhTables);
     cmhTables = NULL;
     numCmhTables = 0;

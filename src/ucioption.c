@@ -40,6 +40,7 @@
 #include "settings.h"
 #include "tbprobe.h"
 #include "thread.h"
+#include "timeman.h"
 #include "tt.h"
 #include "uci.h"
 #include "params.h"
@@ -437,6 +438,20 @@ void option_set_value(int optIdx, int value)
     opt->onChange(opt);
 }
 
+// Match a complete advertised "var" rather than accepting a prefix or
+// silently replacing the active choice with an unsupported value.
+static bool combo_value(const char *spec, const char *value)
+{
+  size_t len = strlen(value);
+  while ((spec = strstr(spec, " var "))) {
+    spec += 5;
+    const char *next = strstr(spec, " var ");
+    size_t n = next ? (size_t)(next - spec) : strlen(spec);
+    if (n == len && !strncasecmp(spec, value, n)) return true;
+  }
+  return false;
+}
+
 bool option_set_by_name(char *name, char *value)
 {
   for (Option *opt = optionsMap; opt->name != NULL; opt++) {
@@ -447,36 +462,46 @@ bool option_set_by_name(char *name, char *value)
       char *end;
       switch (opt->type) {
       case OPT_TYPE_CHECK:
-        if (strcmp(value, "true") == 0)
+        if (strcasecmp(value, "true") == 0)
           opt->value = 1;
-        else if (strcmp(value, "false") == 0)
+        else if (strcasecmp(value, "false") == 0)
           opt->value = 0;
         else
-          return true;
+          goto invalid;
         break;
       case OPT_TYPE_SPIN:
         errno = 0;
         val = strtol(value, &end, 10);
-        if (errno || *end || end == value || val < opt->minVal || val > opt->maxVal) {
-          printf("info string Invalid value for %s\n", opt->name);
-          return true;
-        }
+        if (errno || *end || end == value || val < opt->minVal || val > opt->maxVal)
+          goto invalid;
+        if (opt == optionsMap + OPT_NODES_TIME && opt->value != val)
+          Time.availableNodes = -1; // previous budget was in different units
         opt->value = (int)val;
         break;
       case OPT_TYPE_BUTTON:
         break;
       case OPT_TYPE_STRING:
+      case OPT_TYPE_COMBO: {
+        if (opt->type == OPT_TYPE_COMBO && !combo_value(opt->defString, value))
+          goto invalid;
+        char *copy = strdup(value);
+        if (!copy) {
+          printf("info string Cannot allocate option %s\n", opt->name);
+          return true;
+        }
+        if (opt->type == OPT_TYPE_COMBO)
+          for (char *s = copy; *s; s++)
+            *s = tolower((unsigned char)*s);
         free(opt->valString);
-        opt->valString = strdup(value);
+        opt->valString = copy;
         break;
-      case OPT_TYPE_COMBO:
-        free(opt->valString);
-        opt->valString = strdup(value);
-        for (char *s = opt->valString; *s; s++)
-          *s = tolower((unsigned char)*s);
+      }
       }
       if (opt->onChange)
         opt->onChange(opt);
+      return true;
+invalid:
+      printf("info string Invalid value for %s\n", opt->name);
       return true;
     }
   }

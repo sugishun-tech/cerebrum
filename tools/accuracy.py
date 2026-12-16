@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Time to a unique shortest KQvK mate move. No TB access by either engine."""
+"""Time to a unique shortest KQvK mate move. External Syzygy is disabled. Internal solvers still apply."""
 import argparse,csv,random,sys,time
 from contextlib import ExitStack
 from pathlib import Path

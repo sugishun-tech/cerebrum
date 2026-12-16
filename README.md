@@ -1,30 +1,45 @@
 # Cerebrum ＋ Kifu Chess
 
 
-Debian x86-64 向けの C17 製 UCI チェスエンジン。GPLv3。Cfish の盤面・探索コードを基に Stockfish 19 の評価ネットワークを C で動かす。公式 Stockfish 19 との実測では、Perft は高速だったが、探索速度と対局成績の目標は未達。比較条件と結果は [実測報告](docs/results.md) に記載した。
+Debian x86-64 向けの C17 製 UCI チェスエンジン。GPLv3。Cfish の盤面・探索コードを基に Stockfish 19 の評価ネットワークを C で動かす。0.4.0 の実測では、公式 Stockfish 19 に対する得点率が 1 秒＋毎手 10 ms で旧版の 34.4% から 43.2% に上がった。0.5 秒＋毎手 5 ms では既定設定で勝ち越し、両者の Move Overhead を 1 ms にした再試験では負け越した。全般的に上回るという目標は未達。条件別の対局成績・探索速度・再現方法は [0.4.0 の検証報告](docs/results-v4.md) にまとめた。
+
+## 0.4.0 の変更
+
+- Chess960 の王手判定とキャスリング権、反復履歴、ステイルメイト、UCI 入力、置換表の競合を修正。
+- NNUE の差分更新に直近の探索局面を再利用。合法手生成、手の並べ替え、静止探索、評価誤差の補正、時間配分を変更。
+- キングとクイーン対キング、キングとルーク対キングの最短詰み表をビルド時に生成。対局中の追加ファイルは不要。
+- [回帰試験](tests/README.md) と [対局の生データ](results/v4/) を収録。旧版との区別には比較元のコミット番号を使用。
+
+ローカルで CPU に合わせて最適化するには、展開したディレクトリで次を実行する。初回は評価用の重みを取得する。既に同じ `nn-1a298aa575a0.nnue` があればルートに置いて使える。
+
+```sh
+sudo apt install build-essential curl ca-certificates
+make -j4 native
+./cerebrum-native go depth 12
+```
 
 ## 配布とリリース
 
-[Releases](https://github.com/sugishun-tech/cerebrum/releases) から必要な deb を選ぶ。以下の 0.3.0 は例。SHA256SUMS と両 deb を同じ場所に置くと `sha256sum -c SHA256SUMS` で照合できる。
+[Releases](https://github.com/sugishun-tech/cerebrum/releases) から必要な deb を選ぶ。以下の 0.4.0 は例。SHA256SUMS と両 deb を同じ場所に置くと `sha256sum -c SHA256SUMS` で照合できる。
 
 ボード版は /usr/lib/kifu-chess/cerebrum を同梱し、単体版と共存可能。旧 kifu-chess パッケージは置き換え対象。起動コマンドは kifu-chess のまま。
 
-GitHub Actions は main への push と PR でテストし、vX.Y.Z タグの push 時のみ両 deb と SHA256SUMS を公開する。タグから v を除いた値を両パッケージと UCI のバージョンに使う。GitHub Actions とリリースジョブの contents: write が必要。
+GitHub Actions は main への push と PR でテストし、X.Y.Z または vX.Y.Z のタグの push 時に両 deb と SHA256SUMS を公開する。タグの先頭に v があればそれを除いた値を両パッケージと UCI のバージョンに使う。GitHub Actions とリリースジョブの contents: write が必要。
 
 ```sh
 # 変更をコミットして main に反映後、未使用の番号で実行
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
-ローカルでは Debian 13 amd64 で `sudo apt install build-essential curl ca-certificates` の後に `bash scripts/debs.sh 0.3.0` を実行。make clean 後に汎用版をビルドし dist/ に出力する。初回取得ができない場合は [重みの復元方法](docs/nnue.md) を参照。以前のソースに含まれる同名の重みも利用可能。
+ローカルでは Debian 13 amd64 で `sudo apt install build-essential curl ca-certificates` の後に `bash scripts/debs.sh 0.4.0` を実行。make clean 後に汎用版をビルドし dist/ に出力する。初回取得ができない場合は [重みの復元方法](docs/nnue.md) を参照。以前のソースに含まれる同名の重みも利用可能。
 
 ## チェス盤で対局する
 
 日本語のチェス盤 Kifu Chess を同梱した。配布した Debian パッケージを使う場合は次の2行で起動できる。amd64 用で Cerebrum を含む。
 
 ```sh
-sudo apt install ./cerebrum-board_0.3.0_amd64.deb
+sudo apt install ./cerebrum-board_0.4.0_amd64.deb
 kifu-chess
 ```
 
@@ -45,14 +60,14 @@ make -j4
 - [AVX-512 対応の手の並べ替え](docs/movepick-v2.md)
 - 置換表の更新・置換条件、短時間対局の時間配分、単調時計の採用、ノード時計の単位修正
 - [66個の内部設定](docs/parameters.md) と [128局面から重複なしに選ぶ対局試験](docs/match.md)
-- [現行版の数値と限界](docs/results.md)、[旧版の記録](docs/results-010.md)
+- [0.2.0 の数値と限界](docs/results.md)、[旧版の記録](docs/results-010.md)
 
 ## エンジン単体で使う
 
 Debian 13 amd64 向け。以下のバージョンは例。対局時はオフラインで動作する。
 
 ```sh
-sudo apt install ./cerebrum-engine_0.3.0_amd64.deb
+sudo apt install ./cerebrum-engine_0.4.0_amd64.deb
 /usr/bin/cerebrum go depth 12
 ```
 
@@ -133,7 +148,7 @@ make tune
 - [NNUE の数値仕様と重みの入手方法](docs/nnue.md)
 - [内部ベンチマーク](docs/micro.md)
 - [回帰試験](tests/README.md)
-- [実験結果と限界](docs/results.md)
+- [実験結果と限界](docs/results-v4.md)
 - [出典と変更点](NOTICE)、[ライセンス](LICENSE)
 
 `src/` が本体、`tools/` が実験用、`tests/` が回帰試験、`results/` が実測記録。tests/features/ref.cc は公式 C++ との照合専用で、本体にはリンクしない。

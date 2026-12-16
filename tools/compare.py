@@ -15,7 +15,8 @@ def perft(e,depth):
 
 def measure(engines,args):
     tests=[("perft","",args.perft)] if args.perft else []
-    tests += [("search",o,args.ms) for o in openings("test")[:args.positions]]
+    mode,limit=("nodes",args.nodes) if args.nodes else ("search",args.ms)
+    tests += [(mode,o,limit) for o in openings("test")[:args.positions]]
     for run in range(args.repeats):
         for i,(kind,pos,limit) in enumerate(tests):
             # Each engine takes each turn once per cycle. Control the effect
@@ -28,8 +29,9 @@ def measure(engines,args):
                 e.ready()
                 e.send("position startpos"+(" moves "+pos if pos else ""))
                 e.ready()
-                if kind=="search":
-                    move,ms,info=e.play(f"go movetime {limit}",120)
+                if kind!="perft":
+                    command = "nodes" if kind=="nodes" else "movetime"
+                    move,ms,info=e.play(f"go {command} {limit}",120)
                     n,secs=info['nodes'],ms/1000
                 else:
                     n,secs=perft(e,limit)
@@ -50,12 +52,15 @@ def main():
     ap.add_argument("--arg-b",action="append",default=[])
     ap.add_argument("--threads",type=int,default=1)
     ap.add_argument("--hash",type=int,default=16)
-    ap.add_argument("--ms",type=int,default=300)
+    budget=ap.add_mutually_exclusive_group()
+    budget.add_argument("--ms",type=int,default=300)
+    budget.add_argument("--nodes",type=int,help="compare a fixed nominal node budget per position")
     ap.add_argument("--perft",type=int,default=6)
     ap.add_argument("--positions",type=int,default=6)
     ap.add_argument("--repeats",type=int,default=3)
     args=ap.parse_args()
-    if min(args.ms,args.threads,args.hash,args.repeats)<1 or not 1<=args.positions<=20:
+    if (min(args.ms,args.threads,args.hash,args.repeats)<1 or not 1<=args.positions<=20
+        or (args.nodes is not None and args.nodes<1) or args.perft<0):
         ap.error('invalid limits')
     with ExitStack() as stack:
         engines=[]

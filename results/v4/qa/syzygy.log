@@ -1,0 +1,7 @@
+0ae24c0791c05276a67fa1f54b8170f051168ce3
+45c453e5113a714bd4ece1cb5ba78cf5d21dd8b06f89708675d164fbe9bd3b53  ../check-syzygy/data/syzygy/regular/KQvK.rtbw
+ad20819e947f38bf06865a888dbde488ee4a34d2aa64b5727e1882313b1273a3  ../check-syzygy/data/syzygy/regular/KQvK.rtbz
+37f8601644113dc83be9822913d6ecf75e5c8b7eeb11b7689c38a3ff986d2a48  ../check-syzygy/data/syzygy/regular/KRvK.rtbw
+9ce83c0f6204fcca761c4203a4644ad2993462749fa39ac27815a29dee740b20  ../check-syzygy/data/syzygy/regular/KRvK.rtbz
+PASS KRvK: Syzygy DTZ matches 62320 canonical table entries
+PASS KQvK: Syzygy DTZ matches 57557 canonical table entries

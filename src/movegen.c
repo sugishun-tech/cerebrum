@@ -283,14 +283,34 @@ NOINLINE ExtMove *generate_legal(const Position *pos, ExtMove *list)
 
   list = checkers() ? generate_evasions(pos, list)
                     : generate_non_evasions(pos, list);
-  while (cur != list)
-    if (  (  (pinned && pinned & sq_bb(from_sq(cur->move)))
-           || from_sq(cur->move) == ksq
-           || type_of_m(cur->move) == ENPASSANT)
-        && !is_legal(pos, cur->move))
-      cur->move = (--list)->move;
-    else
-      ++cur;
+  if (likely(!pinned && !ep_square())) {
+    // generate_all emits king moves (including castling) last. With no
+    // pins or en passant, every non-king move is already legal, including
+    // generated blocks and captures of a checking piece. Keep move order.
+    ExtMove *king = list;
+    while (king != cur && from_sq(king[-1].move) == ksq)
+      --king;
+    Bitboard occupied = pieces() ^ sq_bb(ksq);
+    while (king != list) {
+      Move m = king->move;
+      Square to = to_sq(m);
+      bool legal = type_of_m(m) == CASTLING
+                 ? is_legal(pos, m)
+                 : !(attackers_to_occ(pos, to, occupied) & pieces_c(!us));
+      if (!legal)
+        king->move = (--list)->move;
+      else
+        ++king;
+    }
+  } else {
+    Bitboard needsTest = pinned | sq_bb(ksq);
+    while (cur != list)
+      if (((needsTest & sq_bb(from_sq(cur->move))) || type_of_m(cur->move) == ENPASSANT)
+          && !is_legal(pos, cur->move))
+        cur->move = (--list)->move;
+      else
+        ++cur;
+  }
 
   return list;
 }

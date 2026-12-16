@@ -36,3 +36,13 @@ move sorting adapted from Stockfish 19, selective search and reductions,
 transposition-table replacement, clock management, 12 tunable parameters,
 test suites and paired match tools. See docs/results.md.
 Kifu Chess 1.0.0, included in gui/, has its own notices in gui/NOTICE.
+
+Cerebrum 0.4.0 changes (2026-12-17): UCI validation and rollback,
+Chess960 and draw fixes, legal move generation, transposition table
+snapshots, worker management, C implementations of sparse AVX2/VNNI
+inference and recent-ancestor reuse, residual correction, move ordering,
+selective search and time allocation. Threat ordering and aspects of
+search draw on Stockfish sf_19 (movepick.cpp and search.cpp). New
+three-piece retrograde generator, tests and match verification tools.
+The build derives KQvK and KRvK tables from the rules; no external
+tablebase files are redistributed. See docs/results-v4.md.

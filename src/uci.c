@@ -97,6 +97,7 @@ static bool parse_fen(char *fen, char **input)
       f = 0;
       r--;
     } else if (c >= '1' && c <= '8') {
+      if (isdigit((unsigned char)p[1])) return false;
       f += c - '0';
       if (f > 8) return false;
     } else {
@@ -129,6 +130,10 @@ static bool parse_fen(char *fen, char **input)
         for (file = 0; file < k && board[8*rank+file] != rook; file++) {}
       if (file < 0 || file >= 8 || board[8*rank+file] != rook || seen[color][file > k])
         return false;
+      // Orthodox castling always uses an e-file king and a corner rook.
+      // In Chess960 multiple rooks on one wing are disambiguated by file.
+      if (!option_value(OPT_CHESS960) && (k != 4 || (file != 0 && file != 7)))
+        return false;
       seen[color][file > k] = true;
     }
   }
@@ -141,7 +146,7 @@ static bool parse_fen(char *fen, char **input)
       return false;
   }
   uint64_t half, full;
-  if (!number(fields[4], 255, &half) || !number(fields[5], 32767, &full))
+  if (!number(fields[4], 255, &half) || !number(fields[5], 32768, &full))
     return false;
   int n = snprintf(fen, 128, "%s %s %s %s %s %s", fields[0], fields[1], fields[2],
                    fields[3], fields[4], fields[5]);
@@ -155,56 +160,63 @@ bool position(Position *pos, char *str)
   if (!kind) return false;
   if (!strcmp(kind, "fen")) {
     if (!parse_fen(fen, &str)) return false;
-    Position trial = {0};
-    Stack state = {0};
-    trial.st = &state;
-    pos_set(&trial, fen, option_value(OPT_CHESS960));
-    {
-      Position *pos = &trial;
-      if ((attackers_to(square_of(!stm(), KING)) & pieces_c(stm())) ||
-          popcount(checkers()) > 2) return false;
-    }
   } else if (!strcmp(kind, "startpos")) {
     strcpy(fen, StartFEN);
   } else return false;
   char *moves = next_token(&str);
   if (moves && strcmp(moves, "moves")) return false;
 
-  pos->st = pos->stack + 100; // Start of circular buffer of 100 slots.
-  pos_set(pos, fen, option_value(OPT_CHESS960));
-
-  // Parse move list (if any).
-  if (moves) {
-    int ply = 0;
-
-    while ((moves = next_token(&str))) {
-      Move m = uci_to_move(pos, moves);
-      if (!m || pos->gamePly == UINT16_MAX) {
-        printf("info string Invalid move %.16s\n", moves);
-        break;
-      }
-      do_move(pos, m, gives_check(pos, pos->st, m));
-      pos->gamePly++;
-      // Roll over if we reach 100 plies.
-      if (++ply == 100) {
-        memcpy(pos->st - 100, pos->st, StateSize);
-        pos->st -= 100;
-        pos_set_check_info(pos);
-        ply -= 100;
-      }
+  // The live history is always in slots 0..99. Replay into a separate
+  // 100-slot ring above it, reusing perft scratch space while idle. A bad
+  // move, even after multiple wraps, cannot overwrite the previous position.
+  enum { HISTORY = 100 };
+  Stack *ring = pos->stack + HISTORY;
+  Position trial = { .st = ring };
+  pos_set(&trial, fen, option_value(OPT_CHESS960));
+  {
+    const Position *pos = &trial; // position.h macros use this local name
+    if ((attackers_to(square_of(!stm(), KING)) & pieces_c(stm())) ||
+        popcount(checkers()) > 2) return false;
+    // Each extra piece (and each extra bishop on the same square color)
+    // costs at least one missing pawn. Impossible material can exceed
+    // assumptions of the move generator and the classical evaluator.
+    for (int side = WHITE; side <= BLACK; side++) {
+      Bitboard bishops = pieces_cp(side, BISHOP);
+      int promoted = max(0, piece_count(side, QUEEN) - 1)
+                   + max(0, piece_count(side, ROOK) - 2)
+                   + max(0, piece_count(side, KNIGHT) - 2)
+                   + max(0, (int)popcount(bishops & DarkSquares) - 1)
+                   + max(0, (int)popcount(bishops & ~DarkSquares) - 1);
+      if (promoted + piece_count(side, PAWN) > 8) return false;
     }
-
-    // Make sure that is_draw() never tries to look back more than 99 ply.
-    // This is enough, since 100 ply history means draw by 50-move rule.
-    if (pos->st->pliesFromNull > 99)
-      pos->st->pliesFromNull = 99;
-
-    // Now move some of the game history at the end of the circular buffer
-    // in front of that buffer.
-    int k = (pos->st - (pos->stack + 100)) - max(7, pos->st->pliesFromNull);
-    for (; k < 0; k++)
-      memcpy(pos->stack + 100 + k, pos->stack + 200 + k, StateSize);
   }
+  while (moves && (moves = next_token(&str))) {
+    Move m = uci_to_move(&trial, moves);
+    if (!m || trial.gamePly == UINT16_MAX) {
+      printf("info string Invalid move %.16s\n", moves);
+      return false;
+    }
+    do_move(&trial, m, gives_check(&trial, trial.st, m));
+    trial.gamePly++;
+    if (trial.st == ring + HISTORY) {
+      memcpy(ring, trial.st, StateSize);
+      trial.st = ring;
+      pos_set_check_info(&trial);
+    }
+  }
+
+  // Commit only the reversible history. The search copies at least seven
+  // earlier states, so clear missing entries instead of reusing stale keys.
+  int n = min((int)trial.st->pliesFromNull, HISTORY - 1);
+  memcpy(pos, &trial, offsetof(Position, moveList));
+  pos->st = pos->stack + HISTORY - 1;
+  int current = (int)(trial.st - ring);
+  for (int k = 0; k <= n; k++)
+    memcpy(pos->st - k, ring + (current + HISTORY - k) % HISTORY, StateSize);
+  for (int k = n + 1; k <= 7; k++)
+    memset(pos->st - k, 0, StateSize);
+  pos->st->pliesFromNull = n;
+  pos_set_check_info(pos);
 
   pos->rootKeyFlip = pos->st->key;
   (pos->st-1)->endMoves = pos->moveList;
@@ -237,13 +249,19 @@ bool position(Position *pos, char *str)
 void setoption(char *str)
 {
   char *kind = next_token(&str);
-  if (!kind || strcmp(kind, "name")) return;
+  if (!kind || strcasecmp(kind, "name")) {
+    puts("info string Invalid setoption arguments");
+    return;
+  }
   char name[256] = "";
   size_t len = 0;
   char *part;
-  while ((part = next_token(&str)) && strcmp(part, "value")) {
+  while ((part = next_token(&str)) && strcasecmp(part, "value")) {
     size_t n = strlen(part);
-    if (len + n + 1 >= sizeof(name)) return;
+    if (len + n + 1 >= sizeof(name)) {
+      puts("info string Option name too long");
+      return;
+    }
     if (len) name[len++] = ' ';
     memcpy(name + len, part, n + 1);
     len += n;
@@ -296,31 +314,37 @@ void uci_eval(Position *pos)
   printf("Final evaluation         %+.2f (white side)\n", stm() == WHITE ? value : -value);
 }
 
-static void go(Position *pos, char *str)
+static void go(Position *pos, char *str, bool interactive)
 {
-  bool ponderMode = false, restricted = false;
+  bool ponderMode = false, restricted = false, clock = false;
   Limits = (struct LimitsType){ 0 };
   char *token;
   while ((token = next_token(&str))) {
     if (!strcmp(token, "infinite")) Limits.infinite = true;
     else if (!strcmp(token, "ponder")) ponderMode = true;
-    else if (!strcmp(token, "searchmoves")) restricted = true;
-    else if (restricted && strlen(token) >= 4 && token[0] >= 'a' && token[0] <= 'h'
+    else if (!strcmp(token, "searchmoves")) {
+      if (restricted) goto invalid;
+      restricted = true;
+    } else if (restricted && strlen(token) >= 4 && token[0] >= 'a' && token[0] <= 'h'
              && token[1] >= '1' && token[1] <= '8') {
       Move move = uci_to_move(pos, token);
-      if (move && Limits.numSearchmoves < MAX_MOVES)
-        Limits.searchmoves[Limits.numSearchmoves++] = move;
+      if (!move || Limits.numSearchmoves == MAX_MOVES) goto invalid;
+      Limits.searchmoves[Limits.numSearchmoves++] = move;
     } else {
       char *arg = next_token(&str);
       uint64_t n;
       if (!number(arg, UINT64_MAX, &n)) {
-        if (arg && arg[0] == '-' && (!strcmp(token, "wtime") || !strcmp(token, "btime")))
+        if (arg && arg[0] == '-' && number(arg + 1, UINT64_MAX, &n)
+            && (!strcmp(token, "wtime") || !strcmp(token, "btime")))
           n = 1;
         else goto invalid;
       }
       if (!strcmp(token, "nodes")) { Limits.nodes = n ? n : 1; continue; }
       if (n > INT_MAX) goto invalid;
       int v = (int)n;
+      if (!strcmp(token, "wtime") || !strcmp(token, "btime") ||
+          !strcmp(token, "winc") || !strcmp(token, "binc") ||
+          !strcmp(token, "movestogo")) clock = true;
       int max_clock = INT_MAX / max(1, option_value(OPT_NODES_TIME)) / 2;
       if (!strcmp(token, "wtime")) Limits.time[WHITE] = clamp(v, 1, max_clock);
       else if (!strcmp(token, "btime")) Limits.time[BLACK] = clamp(v, 1, max_clock);
@@ -330,11 +354,21 @@ static void go(Position *pos, char *str)
       else if (!strcmp(token, "depth")) Limits.depth = clamp(v, 1, MAX_PLY);
       else if (!strcmp(token, "movetime")) Limits.movetime = max(1, v);
       else if (!strcmp(token, "mate")) Limits.mate = clamp(v, 1, MAX_PLY);
-      else if (!strcmp(token, "perft")) { uci_perft(pos, v); return; }
-      else goto invalid;
+      else if (!strcmp(token, "perft")) {
+        if (v > MAX_PLY || restricted || next_token(&str)) goto invalid;
+        uci_perft(pos, v);
+        return;
+      } else goto invalid;
     }
   }
   if (restricted && !Limits.numSearchmoves) goto invalid;
+  // An opponent's clock or an increment alone must not start an
+  // accidentally unbounded timed search.
+  if (!Limits.time[stm()] && !Limits.depth && !Limits.movetime && !Limits.mate
+      && !Limits.nodes && !Limits.infinite && !ponderMode && (clock || !interactive))
+    goto invalid;
+  // Single-command mode has no UCI reader to receive stop or ponderhit.
+  if (!interactive && (ponderMode || Limits.infinite)) goto invalid;
   uci_process_settings();
   Limits.startTime = now();
   start_thinking(pos, ponderMode);
@@ -410,8 +444,8 @@ void uci_loop(int argc, char **argv)
   // This variable must be accessed only after acquiring Threads.lock.
   Threads.sleeping = false;
 
-  // 100 plies of repetition history, a rolling 100-ply input ring and
-  // independent scratch space for perft, including unusually deep tests.
+  // Keep 100 repetition states. Replay and perft share the upper slots,
+  // since neither can run while the other is active.
   pos.stackAllocation = calloc(1, 63 + (MAX_PLY + 220) * sizeof(Stack));
   pos.stack = (Stack *)(((uintptr_t)pos.stackAllocation + 0x3f) & ~(uintptr_t)0x3f);
   pos.moveList = calloc((MAX_PLY + 2) * MAX_MOVES, sizeof(ExtMove));
@@ -423,12 +457,23 @@ void uci_loop(int argc, char **argv)
   if (buf_size < 1024) buf_size = 1024;
 
   char *cmd = malloc(buf_size);
-
-  cmd[0] = 0;
-  for (int i = 1; i < argc; i++) {
-    strcat(cmd, argv[i]);
-    strcat(cmd, " ");
+  if (!cmd || !pos.stackAllocation || !pos.moveList) {
+    fputs("Cannot allocate UCI position buffers\n", stderr);
+    free(cmd);
+    free(pos.stackAllocation);
+    free(pos.moveList);
+    LOCK_DESTROY(Threads.lock);
+    return;
   }
+
+  char *end = cmd;
+  for (int i = 1; i < argc; i++) {
+    size_t length = strlen(argv[i]);
+    memcpy(end, argv[i], length);
+    end += length;
+    *end++ = ' ';
+  }
+  *end = 0;
 
   char initial[] = "startpos";
   position(&pos, initial);
@@ -448,12 +493,14 @@ void uci_loop(int argc, char **argv)
       stop_search();
     } else if (!strcmp(token, "ponderhit")) {
       LOCK(Threads.lock);
-      Threads.ponder = false;
-      if (Threads.stopOnPonderhit || Threads.sleeping)
-        Threads.stop = true;
-      if (Threads.sleeping)
-        thread_wake_up(threads_main(), THREAD_RESUME);
-      Threads.sleeping = false;
+      if (Threads.ponder) {
+        Threads.ponder = false;
+        if (Threads.stopOnPonderhit || Threads.sleeping)
+          Threads.stop = true;
+        if (Threads.sleeping)
+          thread_wake_up(threads_main(), THREAD_RESUME);
+        Threads.sleeping = false;
+      }
       UNLOCK(Threads.lock);
     } else if (!strcmp(token, "uci")) {
       flockfile(stdout);
@@ -468,39 +515,58 @@ void uci_loop(int argc, char **argv)
       // The UCI ping must remain responsive during infinite analysis.
       if (!Threads.searching) uci_process_settings();
       puts("readyok");
-    } else if (*token && *token != '#') {
-      // Reconfiguration and board changes must never overlap a search.
+    } else if (!strcmp(token, "debug")) {
+      // Optional UCI command. Leave any running search undisturbed.
+    } else if (!strcmp(token, "ucinewgame")) {
+      // Only stop for commands that require an idle engine. Unexpected
+      // GUI extensions must not terminate infinite analysis or pondering.
       stop_search();
-      if (!strcmp(token, "ucinewgame")) {
-        uci_process_settings();
-        search_clear();
-      } else if (!strcmp(token, "go")) go(&pos, str);
-      else if (!strcmp(token, "position")) {
-        if (!position(&pos, str)) puts("info string Invalid position");
-      } else if (!strcmp(token, "setoption")) setoption(str);
-      else if (!strcmp(token, "bench")) benchmark(&pos, str);
-      else if (!strcmp(token, "speedtest") || !strcmp(token, "benchmark")) speedtest(&pos, str);
-      else if (!strcmp(token, "d")) print_pos(&pos);
-      else if (!strcmp(token, "eval")) uci_eval(&pos);
-      else if (!strcmp(token, "flip")) flip_board(&pos);
-      else if (!strcmp(token, "perft")) {
-        uint64_t depth;
-        if (number(str, MAX_PLY, &depth)) uci_perft(&pos, (int)depth);
-        else puts("info string Invalid perft depth");
-      } else if (!strcmp(token, "compiler")) print_compiler_info();
+      uci_process_settings();
+      search_clear();
+    } else if (!strcmp(token, "go")) {
+      stop_search();
+      go(&pos, str, argc == 1);
+    } else if (!strcmp(token, "position")) {
+      stop_search();
+      if (!position(&pos, str)) puts("info string Invalid position");
+    } else if (!strcmp(token, "setoption")) {
+      stop_search();
+      setoption(str);
+    } else if (!strcmp(token, "bench")) {
+      stop_search();
+      benchmark(&pos, str);
+    } else if (!strcmp(token, "speedtest") || !strcmp(token, "benchmark")) {
+      stop_search();
+      speedtest(&pos, str);
+    } else if (!strcmp(token, "d")) {
+      stop_search();
+      print_pos(&pos);
+    } else if (!strcmp(token, "eval")) {
+      stop_search();
+      uci_eval(&pos);
+    } else if (!strcmp(token, "flip")) {
+      stop_search();
+      flip_board(&pos);
+    } else if (!strcmp(token, "perft")) {
+      stop_search();
+      uint64_t depth;
+      if (number(str, MAX_PLY, &depth)) uci_perft(&pos, (int)depth);
+      else puts("info string Invalid perft depth");
 #ifdef NNUE
-      else if (!strcmp(token, "export_net")) {
-        uci_process_settings();
-        nnue_export_net(*str ? str : NULL);
-      }
+    } else if (!strcmp(token, "export_net")) {
+      stop_search();
+      uci_process_settings();
+      nnue_export_net(*str ? str : NULL);
 #endif
-      else if (!strcmp(token, "help") || !strcmp(token, "--help")
-               || !strcmp(token, "license") || !strcmp(token, "--license"))
-        puts("Cerebrum, a GPLv3 UCI chess engine. See README.md and LICENSE.\n"
-             "Commands: uci, isready, setoption, ucinewgame, position, go, stop, ponderhit, quit,\n"
-             "d, eval, flip, compiler, bench, speedtest, go perft <depth>, export_net [path].");
-      else printf("Unknown command: '%s%s%s'. Type help for more information.\n",
-                  token, *str ? " " : "", str);
+    } else if (!strcmp(token, "compiler")) {
+      print_compiler_info();
+    } else if (!strcmp(token, "help") || !strcmp(token, "--help")
+               || !strcmp(token, "license") || !strcmp(token, "--license")) {
+      puts("Cerebrum, a GPLv3 UCI chess engine. See README.md and LICENSE.\n"
+           "Commands: uci, isready, setoption, ucinewgame, position, go, stop, ponderhit, quit,\n"
+           "d, eval, flip, compiler, bench, speedtest, go perft <depth>, export_net [path].");
+    } else if (*token && *token != '#') {
+      printf("info string Unknown command: %.64s\n", token);
     }
     fflush(stdout);
   } while (argc == 1 && strcmp(token, "quit") != 0);
@@ -584,17 +650,26 @@ char *uci_move(char *str, Move m, int chess960)
 
 Move uci_to_move(const Position *pos, char *str)
 {
-  if (strlen(str) == 5) // Junior could send promotion piece in uppercase
-    str[4] = tolower((unsigned char)str[4]);
-
+  // Decode coordinates once. Serializing every legal move to ASCII here
+  // used to dominate long "position ... moves ..." histories.
+  size_t length = strlen(str);
+  if (length < 4 || length > 5 || str[0] < 'a' || str[0] > 'h'
+      || str[1] < '1' || str[1] > '8' || str[2] < 'a' || str[2] > 'h'
+      || str[3] < '1' || str[3] > '8') return MOVE_NONE;
+  Square from = make_square(str[0] - 'a', str[1] - '1');
+  Square to = make_square(str[2] - 'a', str[3] - '1');
+  int promo = tolower((unsigned char)str[4]);
   ExtMove list[MAX_MOVES];
   ExtMove *last = generate_legal(pos, list);
-
-  char buf[16];
-
-  for (ExtMove *m = list; m < last; m++)
-    if (strcmp(str, uci_move(buf, m->move, pos->chess960)) == 0)
-      return m->move;
-
-  return 0;
+  for (ExtMove *p = list; p < last; p++) {
+    Move m = p->move;
+    if (from_sq(m) != from) continue;
+    Square dest = to_sq(m);
+    if (type_of_m(m) == CASTLING && !is_chess960())
+      dest = make_square(dest > from ? FILE_G : FILE_C, rank_of(from));
+    if (to == dest && promo == (type_of_m(m) == PROMOTION
+                                 ? " pnbrqk"[promotion_type(m)] : 0))
+      return m;
+  }
+  return MOVE_NONE;
 }

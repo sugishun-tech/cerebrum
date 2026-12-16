@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Cerebrum UCI rollback, argument validation and asynchronous command tests."""
+# SPDX-License-Identifier: GPL-3.0-or-later
+import subprocess
+import sys
+
+import chess
+
+from check import KNIGHT_MATE, UCI, WINNING, require, scores
+from state import display
+
+
+def history(e):
+    # A rejected command may not alter either the board or the keys that
+    # distinguish an immediate threefold claim from a second occurrence.
+    cycle = "a4a5 h8g8 a5a4 g8h8 a4a5 h8g8 a5a4"
+    board = chess.Board(WINNING.format(0))
+    e.send("position fen " + board.fen() + " moves " + cycle)
+    for move in cycle.split():
+        board.push_uci(move)
+    key = display(e, board)
+    long_line = "g1f3 g8f6 f3g1 f6g8 " * 51
+    for invalid in ("startpos moves e2e4 e7e3",
+                    "startpos moves " + long_line + "e2e4q",
+                    "fen 4k3/8/8/8/8/8/8/R1K2R2 w FA - 0 1",
+                    "fen 4k3/8/8/8/8/8/8/4K111 w - - 0 1",
+                    "fen 4k3/8/8/8/8/8/PPPPPPPP/Q2QK3 w - - 0 1",
+                    "fen 4k3/8/8/8/8/8/8/4K3 b - - 0 32768 moves e8e7"):
+        e.send("position " + invalid)
+        require(any("Invalid position" in s for s in e.ready()), invalid)
+        require(display(e, board) == key, "changed board after " + invalid)
+    e.send("go depth 4 searchmoves g8h8")
+    lines = e.until("bestmove ")
+    kind, score = scores(lines)[-1]
+    require(kind == "cp" and abs(int(score)) <= 2, f"lost repetition: {lines[-4:]}")
+
+    # Successful commits across the replay ring boundary still work.
+    e.send("position startpos moves " + long_line + "e2e4")
+    board = chess.Board()
+    for move in (long_line + "e2e4").split():
+        board.push_uci(move)
+    display(e, board)
+    # Short FEN, uppercase promotion and both standard castles.
+    e.send("position fen " + " ".join(KNIGHT_MATE.split()[:4]) + " moves f7f8N")
+    board = chess.Board(KNIGHT_MATE)
+    board.push_uci("f7f8n")
+    display(e, board)
+    board = chess.Board("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+    e.send("position fen " + board.fen() + " moves e1g1 e8c8")
+    board.push_uci("e1g1")
+    board.push_uci("e8c8")
+    display(e, board)
+    print("OK position rollback, replay ring, repetition, promotion and castles")
+
+
+def arguments(e):
+    e.send("position startpos")
+    for params in ("depth 2 searchmoves e2e4 e1e8", "perft 999",
+                   "btime 1000", "winc 50 movestogo 40",
+                   "perft 1 junk", "depth 1 wtime -oops",
+                   "searchmoves e2e4 searchmoves d2d4 depth 1"):
+        e.send("go " + params)
+        lines = e.until("bestmove ")
+        require(lines[-1] == "bestmove (none)" and
+                any("Invalid go" in line for line in lines), lines)
+    e.send("setoption NAME uci_showwdl VALUE TRUE")
+    for name, value in (("UCI_ShowWDL", "bogus"), ("Analysis Contempt", "Bla"),
+                        ("Use NNUE", "invalid")):
+        e.option(name, value)
+        require(any(f"Invalid value for {name}" in s for s in e.ready()), name)
+    move, lines = e.search("startpos", "searchmoves d2d4 depth 2")
+    require(move == "d2d4" and any(" wdl " in line for line in lines), lines)
+    e.option("UCI_ShowWDL", "false")
+    print("OK invalid go arguments, mixed-case options and rejected option values")
+
+
+def lifecycle(e):
+    # At depth one the search can finish before the reader sees the ping.
+    # Unrelated commands and an out-of-sequence ponderhit must not release it.
+    e.send("go infinite depth 1")
+    e.until("info depth 1 ")
+    for cmd in ("debug on", "debug off", "unknown-extension", "ponderhit"):
+        e.send(cmd)
+        e.ready()  # UCI.until raises on an unexpected bestmove.
+    e.send("stop")
+    e.until("bestmove ")
+    e.ready()
+    e.send("go ponder depth 2")
+    e.until("info depth 2 ")
+    e.send("debug on")
+    e.ready()
+    e.send("ponderhit")
+    e.until("bestmove ")
+    e.ready()
+    for flag in ("infinite", "ponder"):
+        p = subprocess.run([e.command, "go", flag, "depth", "1"],
+                           capture_output=True, text=True, timeout=e.timeout, check=True)
+        e.validate(p.stderr)
+        require("Invalid go arguments" in p.stdout, p.stdout)
+    print("OK infinite and ponder lifecycle, single-command mode terminates")
+
+
+if __name__ == "__main__":
+    with UCI(sys.argv[1] if len(sys.argv) > 1 else "./cerebrum", 15) as engine:
+        engine.init()
+        history(engine)
+        arguments(engine)
+        lifecycle(engine)
+    print("PASS")

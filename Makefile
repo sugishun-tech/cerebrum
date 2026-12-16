@@ -10,7 +10,7 @@ CFG ?= config.toml
 MODE ?= portable
 OUT ?= cerebrum
 OBJ = build/$(MODE)
-SOURCES = benchmark bitbase bitboard endgame evaluate main material misc movegen movepick pawns position psqt search tbprobe thread timeman tt uci ucioption numa settings polybook nnue sfnet sf_features params
+SOURCES = benchmark bitbase kxk bitboard endgame evaluate main material misc movegen movepick pawns position psqt search tbprobe thread timeman tt uci ucioption numa settings polybook nnue sfnet sf_features params
 OBJECTS = $(addprefix $(OBJ)/,$(addsuffix .o,$(SOURCES)))
 COMMON = -std=c17 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare -Wno-missing-field-initializers -fno-strict-aliasing -fwrapv -D_GNU_SOURCE -include src/c17-libc.h -DNDEBUG -DIS_64BIT -DNNUE -DNNUE_EMBEDDED -DUSE_SSE2 -pthread -Ibuild
 OPT ?= -O3
@@ -27,6 +27,14 @@ $(OUT): $(OBJECTS)
 $(OBJ)/%.o: src/%.c
 	@mkdir -p $(OBJ)
 	$(CC) $(COMMON) $(OPT) $(EXTRA) $(CFLAGS) -MMD -MP -c $< -o $@
+# Generate compact three-piece tables from source, also for offline builds.
+HOSTCC ?= cc
+native avx2 asan tsan pgo: build/kxk_data.h
+build/kxk_data.h: tools/kxkgen.c
+	@mkdir -p build
+	$(HOSTCC) -std=c17 -O3 -Wall -Wextra $< -o build/kxkgen
+	./build/kxkgen > $@.tmp && mv $@.tmp $@
+$(OBJ)/kxk.o: build/kxk_data.h
 $(OBJ)/nnue.o: $(NET) | check-net
 -include $(OBJECTS:.o=.d)
 native:
@@ -51,12 +59,15 @@ $(NET):
 	sh scripts/network.sh
 check-net: $(NET)
 	sha256sum -c network.sha256
-test: cerebrum check-net
+test: cerebrum check-net test-core
 	$(PYTHON) tests/check.py ./cerebrum
 	$(PYTHON) tests/test_tune.py
 	$(PYTHON) tests/config.py ./cerebrum
 	$(PYTHON) tests/gui.py ./cerebrum
 	$(PYTHON) tests/state.py ./cerebrum
+	$(PYTHON) tests/board.py ./cerebrum
+	$(PYTHON) tests/protocol.py ./cerebrum
+	$(PYTHON) tests/search.py ./cerebrum
 	./cerebrum --validate-config config.toml
 verify: cerebrum check-net
 	$(PYTHON) tests/check.py ./cerebrum --reference $(SF) --strict-options --all960 --random 100 --stress 30
@@ -70,7 +81,7 @@ tune: cerebrum
 install: cerebrum
 	install -Dm755 cerebrum $(DESTDIR)$(PREFIX)/bin/cerebrum
 clean:
-	rm -rf build micro cerebrum-scalar cerebrum cerebrum-native cerebrum-avx2 cerebrum-pgo cerebrum-frozen cerebrum-asan cerebrum-tsan
+	rm -rf build micro cerebrum-force-avx2 cerebrum-scalar cerebrum cerebrum-native cerebrum-avx2 cerebrum-pgo cerebrum-frozen cerebrum-asan cerebrum-tsan
 
 .PHONY: micro
 micro: native
@@ -81,3 +92,16 @@ compare: native
 	$(PYTHON) tools/compare.py ./cerebrum-native $(SF)
 accuracy: native
 	$(PYTHON) tools/accuracy.py ./cerebrum-native $(SF)
+
+
+.PHONY: test-core
+CORE_TEST_FLAGS = -std=c17 -O3 -D_GNU_SOURCE -DIS_64BIT -DUSE_SSE2 -DNNUE -pthread -Ibuild -Isrc -ffunction-sections -Wl,--gc-sections
+BOARD_TEST_SRC = src/position.c src/bitboard.c src/movegen.c src/psqt.c src/misc.c
+test-core: build/kxk_data.h
+	$(CC) $(CORE_TEST_FLAGS) tests/tt.c src/tt.c -o build/test-tt
+	./build/test-tt
+	$(CC) $(CORE_TEST_FLAGS) tests/kxk.c src/kxk.c $(BOARD_TEST_SRC) -o build/test-kxk
+	./build/test-kxk
+	$(CC) $(CORE_TEST_FLAGS) tests/move_validity.c $(BOARD_TEST_SRC) -o build/move-validity
+	$(PYTHON) tests/board.py --corpus >build/move-validity.fen
+	./build/move-validity <build/move-validity.fen

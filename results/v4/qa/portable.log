@@ -1,0 +1,53 @@
+nn-1a298aa575a0.nnue: OK
+PASS TT 3000000 probes and save attempts, 385249 snapshots checked
+KRvK: 399112 legal, 376868 forced wins, 22244 draws, longest DTM 32 plies
+KrvK: 399112 legal, 376868 forced wins, 22244 draws, longest DTM 32 plies
+KQvK: 368452 legal, 345404 forced wins, 23048 draws, longest DTM 20 plies
+KqvK: 368452 legal, 345404 forced wins, 23048 draws, longest DTM 20 plies
+Checked 7426 positions and 486670336 16-bit move candidates
+python-chess 2.0.0, seed 2026, random 24, all960 False
+Cerebrum 0.4.0 64: 19 UCI options
+OK perft: 36 python-chess divide comparisons (208144 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 8 stop/ponder cycles, WDL tested
+PASS
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.420s
+
+OK
+OK 66 parameters incl. both boundaries and rejection
+OK extended UCI and config parser
+OK export, external reload, fallback, spaces in paths and debug log
+PASS
+OK setup None plies 10 MultiPV 3
+OK setup 0 plies 10 MultiPV 3
+OK setup 43 plies 10 MultiPV 3
+OK setup 501 plies 10 MultiPV 3
+OK setup 959 plies 10 MultiPV 3
+PASS python-chess client 2.0.0
+Cerebrum 0.4.0 64: 19 UCI options
+OK FEN, d, flip, key consistency: 83 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 71 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
+Cerebrum 0.4.0 64: 19 UCI options
+OK Chess960 king/rook paths and legal replies in 140 positions
+OK file-specific Chess960 rights and incremental key
+OK halfmove clock 255→256 and four insufficient material cases
+Cerebrum 0.4.0 64: 19 UCI options
+OK position rollback, replay ring, repetition, promotion and castles
+OK invalid go arguments, mixed-case options and rejected option values
+OK infinite and ponder lifecycle, single-command mode terminates
+PASS
+Cerebrum 0.4.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
+OK

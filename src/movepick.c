@@ -102,12 +102,15 @@ static void score_captures(const Position *pos)
   Stack *st = pos->st;
   CapturePieceToHistory *history = pos->captureHistory;
 
-  // Winning and equal captures in the main search are ordered by MVV,
-  // preferring captures near our with a good history.
-
-  for (ExtMove *m = st->cur; m < st->endMoves; m++)
-    m->value =  PieceValue[MG][piece_on(to_sq(m->move))] * 6
-              + (*history)[moved_piece(m->move)][to_sq(m->move)][type_of_p(piece_on(to_sq(m->move)))];
+  // Price en passant and promotion gains even when the target is empty.
+  for (ExtMove *m = st->cur; m < st->endMoves; m++) {
+    Move move = m->move;
+    Piece victim = piece_on(to_sq(move));
+    int gain = type_of_m(move) == ENPASSANT ? PawnValueMg : PieceValue[MG][victim];
+    if (type_of_m(move) == PROMOTION)
+      gain += PieceValue[MG][promotion_type(move)] - PawnValueMg;
+    m->value = 7 * gain + (*history)[moved_piece(move)][to_sq(move)][type_of_p(victim)];
+  }
 }
 
 SMALL
@@ -123,16 +126,38 @@ static void score_quiets(const Position *pos)
   PieceToHistory *fmh3 = (st-6)->history;
 
   Color c = stm();
+  // Threat ordering adapted from Stockfish sf_19, movepick.cpp.
+  // A queen should escape a rook, but rooks do not flee other rooks.
+  Bitboard danger[KING + 1] = {0};
+  Bitboard attacked = pawn_attacks_bb(pieces_cp(!c, PAWN), !c);
+  danger[BISHOP] = danger[KNIGHT] = attacked;
+  Bitboard bb = pieces_cp(!c, KNIGHT);
+  while (bb) attacked |= attacks_from_knight(pop_lsb(&bb));
+  bb = pieces_cp(!c, BISHOP);
+  while (bb) {
+    Square from = pop_lsb(&bb);
+    attacked |= attacks_from_bishop(from);
+  }
+  danger[ROOK] = attacked;
+  bb = pieces_cp(!c, ROOK);
+  while (bb) {
+    Square from = pop_lsb(&bb);
+    attacked |= attacks_from_rook(from);
+  }
+  danger[QUEEN] = attacked;
 
   for (ExtMove *m = st->cur; m < st->endMoves; m++) {
     uint32_t move = m->move & 4095;
     Square to = move & 63;
     Square from = move >> 6;
-    m->value =      (*history)[c][move]
-              + 2 * (*cmh)[piece_on(from)][to]
-              +     (*fmh)[piece_on(from)][to]
-              +     (*fmh2)[piece_on(from)][to]
-              +     (*fmh3)[piece_on(from)][to]
+    Piece pc = piece_on(from);
+    int pt = type_of_p(pc);
+    int escape = !!(danger[pt] & sq_bb(from)) - !!(danger[pt] & sq_bb(to));
+    int check = (st->checkSquares[pt] & sq_bb(to)) && see_test(pos, m->move, -75);
+    m->value =  2 * (*history)[c][move]
+              +     (*cmh)[pc][to] + (*fmh)[pc][to]
+              +     (*fmh2)[pc][to] + (*fmh3)[pc][to]
+              + 14 * PieceValue[MG][pc] * escape + 12000 * check
               + (st->mp_ply < MAX_LPH ? min(4, st->depth / 3) * (*lph)[st->mp_ply][move] : 0);
   }
 }
@@ -183,7 +208,7 @@ Move next_move(const Position *pos, bool skipQuiets)
     while (st->cur < st->endMoves) {
       move = pick_best(st->cur++, st->endMoves);
       if (move != st->ttMove) {
-        if (see_test(pos, move, -69 * (st->cur-1)->value / 1024))
+        if (see_test(pos, move, -(st->cur-1)->value / 18))
           return move;
 
         // Losing capture, move it to the beginning of the array.

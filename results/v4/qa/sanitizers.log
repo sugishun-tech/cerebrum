@@ -1,0 +1,68 @@
++ make -s asan
+nn-1a298aa575a0.nnue: OK
++ export ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++ ASAN_OPTIONS=detect_leaks=0:halt_on_error=1
++ UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++ python3 tests/check.py ./cerebrum-asan --random 150 --fuzz 175 --stress 30 --timeout 50
+python-chess 2.0.0, seed 2026, random 150, all960 False
+Cerebrum 0.4.0 64: 19 UCI options
+OK perft: 162 python-chess divide comparisons (326401 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 30 stop/ponder cycles, WDL tested
+OK random UCI sequences: 79 divide, 96 restricted searches
+PASS
++ python3 tests/search.py ./cerebrum-asan
+Cerebrum 0.4.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ python3 tests/protocol.py ./cerebrum-asan
+Cerebrum 0.4.0 64: 19 UCI options
+OK position rollback, replay ring, repetition, promotion and castles
+OK invalid go arguments, mixed-case options and rejected option values
+OK infinite and ponder lifecycle, single-command mode terminates
+PASS
++ python3 tests/state.py ./cerebrum-asan --random 150 --malformed 1000
+Cerebrum 0.4.0 64: 19 UCI options
+OK FEN, d, flip, key consistency: 169 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 1007 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
++ python3 tests/board.py ./cerebrum-asan
+Cerebrum 0.4.0 64: 19 UCI options
+OK Chess960 king/rook paths and legal replies in 140 positions
+OK file-specific Chess960 rights and incremental key
+OK halfmove clock 255→256 and four insufficient material cases
++ ./cerebrum-asan bench 16 2 8 default depth
++ tail -4 ../asan-bench.log
+===========================
+Total time (ms) : 1245
+Nodes searched  : 216506
+Nodes/second    : 173900
++ make -s tsan
+nn-1a298aa575a0.nnue: OK
++ export TSAN_OPTIONS=halt_on_error=1
++ TSAN_OPTIONS=halt_on_error=1
++ python3 tests/check.py ./cerebrum-tsan --stress 40 --fuzz 75 --random 40 --timeout 60
+python-chess 2.0.0, seed 2026, random 40, all960 False
+Cerebrum 0.4.0 64: 19 UCI options
+OK perft: 52 python-chess divide comparisons (223627 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 40 stop/ponder cycles, WDL tested
+OK random UCI sequences: 39 divide, 36 restricted searches
+PASS
++ ./cerebrum-tsan bench 16 4 7 default depth
++ tail -4 ../tsan-bench.log
+===========================
+Total time (ms) : 8711
+Nodes searched  : 213418
+Nodes/second    : 24499
