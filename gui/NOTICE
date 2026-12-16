@@ -1,0 +1,15 @@
+Kifu Chess 1.0.0 (2026-12-17)
+The GUI code and packaging scripts are licensed under GPL-3.0-or-later.
+License text in LICENSE. See the engine's AUTHORS and NOTICE for Cerebrum.
+
+Bundled unmodified Python package chess 2.0.0 (python-chess)
+Copyright Niklas Fiekas and contributors, GPL-3.0-or-later
+https://github.com/niklasf/python-chess
+https://pypi.org/project/chess/2.0.0/
+The bundled chess.svg contains the chessmen by Cburnett (Colin M.L. Burnett).
+https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces
+Used under the GNU GPL. The GUI substitutes ink and ivory for black and white
+when rendering. The icon uses the knight on an added green background.
+
+PyQt5 and Qt5 are system dependencies supplied by Debian.
+The Stockfish executable is optional and supplied separately.

@@ -1,0 +1,8 @@
+$ taskset -c 7,8 env ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 tests/nnue.py ./cerebrum-asan ../../sf --random 128 --all960 --final --timeout 90 
+python-chess 2.0.0, seed 2026, random 128, all960 True, final True
+Cerebrum 0.2.0 64: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=1155, position+history=121, mismatches=0/1276
+samples by bucket [(0, 10), (1, 12), (2, 9), (3, 8), (4, 23), (5, 35), (6, 43), (7, 1015)]
+PASS
+exit 0

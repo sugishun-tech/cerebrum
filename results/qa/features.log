@@ -1,0 +1,3 @@
+$ taskset -c 7,8 sh tests/features/build.sh ../../Stockfish-sf_19 
+100000 synthetic boards matched for both perspectives
+exit 0

@@ -1,0 +1,94 @@
+{
+  "settings": {
+    "engine": "./cerebrum-native",
+    "baseline": "../../Cerebrum/cerebrum-native",
+    "arg_a": [],
+    "set_a": [],
+    "arg_b": [],
+    "set_b": [],
+    "games": 96,
+    "threads": 1,
+    "hash": 16,
+    "jobs": 4,
+    "nodes": 4800,
+    "tc": null,
+    "time_ratio": 1.0,
+    "max_plies": 512,
+    "suite": "v2",
+    "pairs_unique": true,
+    "seed": 731,
+    "out": "results/fixed-old",
+    "sprt": null,
+    "force": false
+  },
+  "chess_version": "2.0.0",
+  "sha256_a": "9974f24bafffdcc42f53ebfa8b06c4c44c52d132d09a9b9e79555add04c82d88",
+  "sha256_b": "95db963e53616ef3ffc9a63594b6f89ef46662fe319249e68c16f58239d8afe7",
+  "sha256_openings": "25b810196f05195bdb2f2f0e640981d56cbfeeb842c5d5cbd1c20fe59e93f7ff",
+  "opening_count": 128,
+  "sampling": "fixed without replacement",
+  "pairs": 48,
+  "pentanomial": [
+    0,
+    3,
+    7,
+    22,
+    16
+  ],
+  "score": 0.765625,
+  "elo": 205.64192838913294,
+  "score_ci95": [
+    0.578713419426278,
+    0.9006830411117343
+  ],
+  "elo_ci95": [
+    55.15437099639248,
+    383.0194290606376
+  ],
+  "pair_variance": 0.046293218085106384,
+  "wins": 59,
+  "draws": 29,
+  "losses": 8,
+  "terminations": {
+    "checkmate": 67,
+    "threefold_repetition": 11,
+    "insufficient_material": 14,
+    "fifty_moves": 4
+  },
+  "engines": {
+    "A": {
+      "moves": 6654,
+      "infos": 6654,
+      "ms": 50343.32235103557,
+      "depth": 81075,
+      "nps": 5030250445,
+      "nodes": 31918082,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Cerebrum 0.2.0 64 BMI2",
+      "mean_depth": 12.184400360685302,
+      "mean_nps": 755973.9171926661,
+      "mean_ms": 7.56587351232876
+    },
+    "B": {
+      "moves": 6631,
+      "infos": 6631,
+      "ms": 63221.70420503517,
+      "depth": 81841,
+      "nps": 4078742803,
+      "nodes": 31600954,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Cerebrum 0.1.0 64 BMI2",
+      "mean_depth": 12.34218066656613,
+      "mean_nps": 615102.2173126226,
+      "mean_ms": 9.53426394284952
+    }
+  },
+  "distinct_openings": 48,
+  "finished": true
+}

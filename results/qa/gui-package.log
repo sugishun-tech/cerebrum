@@ -1,0 +1,26 @@
+usr/bin/kifu-chess: OK
+usr/lib/kifu-chess/board.py: OK
+usr/lib/kifu-chess/cerebrum: OK
+usr/lib/kifu-chess/chess/__init__.py: OK
+usr/lib/kifu-chess/chess/chesstb.py: OK
+usr/lib/kifu-chess/chess/engine.py: OK
+usr/lib/kifu-chess/chess/gaviota.py: OK
+usr/lib/kifu-chess/chess/pgn.py: OK
+usr/lib/kifu-chess/chess/polyglot.py: OK
+usr/lib/kifu-chess/chess/py.typed: OK
+usr/lib/kifu-chess/chess/svg.py: OK
+usr/lib/kifu-chess/chess/syzygy.py: OK
+usr/lib/kifu-chess/chess/variant.py: OK
+usr/lib/kifu-chess/engine.py: OK
+usr/lib/kifu-chess/game.py: OK
+usr/lib/kifu-chess/kifu.py: OK
+usr/share/applications/kifu-chess.desktop: OK
+usr/share/doc/kifu-chess/AUTHORS: OK
+usr/share/doc/kifu-chess/LICENSE: OK
+usr/share/doc/kifu-chess/README.md: OK
+usr/share/doc/kifu-chess/copyright: OK
+usr/share/icons/hicolor/128x128/apps/kifu-chess.png: OK
+This plugin does not support propagateSizeHints()
+Cerebrum detected <unpacked-deb>/usr/lib/kifu-chess/cerebrum
+Configuration file <test-config>/kifu-chess/settings.json
+PASS /usr/bin/python3 launcher options, automatic detection, reply c7c5

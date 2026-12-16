@@ -1,0 +1,64 @@
+name: Debian packages
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: debian:13
+    steps:
+      - name: Install build and test dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl build-essential python3 python3-pyqt5 python3-pyqt5.qtsvg stockfish fonts-dejavu-core
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test both packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=0.0.0
+          if [[ $GITHUB_REF_TYPE == tag ]]; then version=${GITHUB_REF_NAME#v}; fi
+          bash scripts/debs.sh "$version"
+          PYTHONPATH="$PWD/gui" make test
+          (cd dist && sha256sum -c SHA256SUMS)
+          apt-get install -y --no-install-recommends ./dist/cerebrum-board_*.deb
+          test -x /usr/bin/kifu-chess
+          cmp cerebrum /usr/lib/kifu-chess/cerebrum
+          (cd /usr/lib/kifu-chess && python3 -B -c 'import kifu; assert kifu.discover("Cerebrum") == "/usr/lib/kifu-chess/cerebrum"')
+          python3 gui/test_gui.py /usr/lib/kifu-chess/cerebrum /usr/games/stockfish
+          apt-get install -y ./dist/cerebrum-engine_*.deb
+          cmp cerebrum /usr/bin/cerebrum
+          printf 'uci\nisready\nquit\n' | /usr/bin/cerebrum > /tmp/uci
+          grep -F "Cerebrum $version" /tmp/uci
+          grep -Fx readyok /tmp/uci
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: debian
+          path: dist/
+          if-no-files-found: error
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: debian
+          path: dist
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes *.deb SHA256SUMS

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Kifu Chess
+GenericName=Chessboard
+GenericName[ja]=チェス盤
+Comment=Play, review games and compare local UCI chess engines
+Comment[ja]=チェスの対局・棋譜の検討・UCIエンジン同士の対戦
+Exec=kifu-chess
+Icon=kifu-chess
+Terminal=false
+Categories=Game;BoardGame;
+Keywords=Chess;UCI;Cerebrum;Stockfish;PGN;FEN;
+Keywords[ja]=チェス;棋譜;チェス盤;Cerebrum;Stockfish;
+StartupNotify=false

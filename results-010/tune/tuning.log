@@ -1,0 +1,12 @@
+train        1/6 score(A)=0.3750
+train        2/6 score(A)=0.5625
+train        3/6 score(A)=0.3750
+select       3/6 score(A)=0.3125
+train        4/6 score(A)=0.3125
+train        5/6 score(A)=0.4375
+train        6/6 score(A)=0.6250
+select       6/6 score(A)=0.5000
+holdout      6/6 score(A)=0.5000
+held-out: {"elo": 0.0, "elo_ci95": [-359.78414295420527, 359.7841429542054], "pair_variance": 0.0, "pairs": 8, "pentanomial": [0, 0, 8, 0, 0], "score": 0.5, "score_ci95": [0.11193923297488742, 0.8880607670251126]}
+holdout vs initial: unchanged
+selected iteration: initial -> ../tuned.toml

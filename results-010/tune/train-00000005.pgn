@@ -1,0 +1,120 @@
+[Event "Cerebrum paired match"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "4271549513"]
+[White "A Cerebrum 0.1.0 64 BMI2"]
+[Black "B Cerebrum 0.1.0 64 BMI2"]
+[Result "1-0"]
+[TimeControl "-"]
+[OpeningMoves "b2b3 e7e5 c1b2 b8c6 e2e3 g8f6 f1b5 f8d6"]
+[NodesPerMove "3000"]
+[Termination "normal"]
+[EndReason "checkmate"]
+
+1. b3 e5 2. Bb2 Nc6 3. e3 Nf6 4. Bb5 Bd6 5. Be2 b6 6. c4 Bb7 7. Nc3 Qe7 8. Nf3 e4 9. Nd4 Nxd4 10. exd4 O-O 11. Nb5 e3 12. O-O exf2+ 13. Rxf2 c6 14. Nxd6 Qxd6 15. Bd3 Rae8 16. d5 Re5 17. dxc6 dxc6 18. Bxe5 Qxe5 19. Qf1 Re8 20. Kh1 Ng4 21. Rf4 Nxh2 22. Bxh7+ Kh8 23. Kxh2 g5 24. Re1 Qd6 25. Rxe8+ Kxh7 26. Kg1 gxf4 27. Re4 Kg6 28. Rxf4 Kg5 29. Rf5+ Kg6 30. Rf3 Qd4+ 31. Kh1 Bc8 32. Rg3+ Bg4 33. Rd3 Qh8+ 34. Kg1 Qe5 35. Re3 Qd4 36. Qd3+ Qxd3 37. Rxd3 Bf5 38. Rg3+ Kh5 39. Rf3 Bb1 40. Rxf7 Bxa2 41. Rxa7 Bxb3 42. d3 Kg5 43. Kf2 Bc2 44. Ke3 Bb3 45. Kd4 b5 46. Ra6 bxc4 47. dxc4 c5+ 48. Kc3 Bd1 49. Kd3 Bh5 50. Rc6 Bg4 51. Rxc5+ Kf4 52. Rc7 Be6 53. c5 Bd5 54. g3+ Kxg3 55. Kd4 Bh1 56. Rf7 Bc6 57. Ke5 Be8 58. Rf6 Kg4 59. Rb6 Kf3 60. Kd6 Bg6 61. c6 Ke2 62. c7 Bf5 63. Ke5 Bd7 64. Rb4 Bc8 65. Rb2+ Kd3 66. Rb1 Kc4 67. Kd6 Bg4 68. Rb8 Bh3 69. Rg8 Kb5 70. Rh8 Bg4 71. Rh5+ Ka6 72. Rh2 Kb5 73. Rg2 Bc8 74. Rg1 Kb6 75. Rb1+ Ka7 76. Kc6 Bb7+ 77. Rxb7+ Ka6 78. c8=Q Ka5 79. Qa8# 1-0
+
+[Event "Cerebrum paired match"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "4271549513"]
+[White "B Cerebrum 0.1.0 64 BMI2"]
+[Black "A Cerebrum 0.1.0 64 BMI2"]
+[Result "1/2-1/2"]
+[TimeControl "-"]
+[OpeningMoves "b2b3 e7e5 c1b2 b8c6 e2e3 g8f6 f1b5 f8d6"]
+[NodesPerMove "3000"]
+[Termination "normal"]
+[EndReason "insufficient_material"]
+
+1. b3 e5 2. Bb2 Nc6 3. e3 Nf6 4. Bb5 Bd6 5. Be2 b6 6. a3 Bb7 7. d3 O-O 8. Nf3 Re8 9. O-O e4 10. Nfd2 exd3 11. cxd3 Bf8 12. Nf3 a5 13. Qc2 d5 14. Nbd2 Rc8 15. Rfc1 Na7 16. d4 c5 17. Qd1 Qe7 18. Rc2 Nc6 19. Rac1 Ne4 20. h3 Red8 21. dxc5 bxc5 22. Nxe4 dxe4 23. Nd2 Rd5 24. Qe1 Rcd8 25. Nc4 Rg5 26. Nxa5 Nxa5 27. Qxa5 Ra8 28. Qd2 Rd8 29. Qe1 Qe6 30. h4 Rg6 31. h5 Rg5 32. g3 Ba6 33. Bxa6 Qxa6 34. Rd1 Rb8 35. Qf1 Qe6 36. b4 cxb4 37. axb4 h6 38. Rc4 Bxb4 39. Rdd4 Bd6 40. Rc6 Rxb2 41. Rcxd6 Qa2 42. Ra6 Qb1 43. Ra1 Qxf1+ 44. Rxf1 Rbb5 45. Rxe4 Rxh5 46. Re8+ Kh7 47. Re7 f6 48. Rd1 Rhc5 49. Rdd7 Rg5 50. Rd6 Rbe5 51. Red7 Rg6 52. Rd4 Rb5 53. Rd8 h5 54. R8d5 Rg5 55. Rxb5 Rxb5 56. f3 g5 57. Kf2 Kg6 58. Kg2 Rb2+ 59. Kf1 Ra2 60. Kg1 g4 61. fxg4 Kg5 62. gxh5 Kxh5 63. Rb4 Kg5 64. e4 Rd2 65. g4 Kg6 66. Kf1 Kf7 67. Rb5 Rh2 68. Kg1 Rh4 69. Kf2 Rxg4 70. Rb7+ Kg6 71. Re7 Kh6 72. Re6 Kg7 73. Kf3 Kf7 74. Kxg4 Kxe6 75. Kf4 Kd6 76. Kf5 Ke7 77. e5 fxe5 78. Kxe5 1/2-1/2
+
+[Event "Cerebrum paired match"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "3455543881"]
+[White "A Cerebrum 0.1.0 64 BMI2"]
+[Black "B Cerebrum 0.1.0 64 BMI2"]
+[Result "1-0"]
+[TimeControl "-"]
+[OpeningMoves "e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f3 f6e4"]
+[NodesPerMove "3000"]
+[Termination "normal"]
+[EndReason "checkmate"]
+
+1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. Qe2 Qe7 6. d3 Nf6 7. Nc3 Qxe2+ 8. Bxe2 c6 9. Ne4 Nbd7 10. Nxf6+ Nxf6 11. a4 a5 12. O-O Be7 13. Re1 O-O 14. Nd2 d5 15. Nb3 Bb4 16. c3 Bd6 17. Be3 Bc7 18. g3 Re8 19. Kg2 Ng4 20. Bf4 Bxf4 21. Bxg4 Bxg4 22. gxf4 b6 23. Nd4 Bd7 24. Rxe8+ Rxe8 25. b4 g6 26. bxa5 bxa5 27. Nb3 Rb8 28. Nxa5 c5 29. Ra3 Rc8 30. Nb3 c4 31. Nc1 Rb8 32. Ra1 Bc8 33. a5 Ra8 34. Kf3 h5 35. Ra3 f6 36. dxc4 dxc4 37. Na2 Bb7+ 38. Ke3 Re8+ 39. Kd2 Bf3 40. Nc1 g5 41. fxg5 fxg5 42. Ra4 Bd5 43. a6 Rf8 44. Ra5 Rxf2+ 45. Ne2 Ba8 46. Rxg5+ Kf7 47. Rxh5 Bf3 48. Ke3 Rxe2+ 49. Kxf3 Ra2 50. a7 Kg6 51. Rc5 Rxa7 52. Rxc4 Kf6 53. h3 Rd7 54. Kg4 Rg7+ 55. Kf4 Rg1 56. Re4 Rg7 57. h4 Rh7 58. Kg4 Rc7 59. c4 Rh7 60. Kf3 Ra7 61. Ke3 Kf5 62. h5 Ra1 63. Rd4 Rh1 64. Rd5+ Kf6 65. Kd4 Ke7 66. Kc3 Ke6 67. Kb4 Re1 68. Kc5 Re4 69. h6 Rh4 70. Rd4 Rh1 71. Kc6 Rh5 72. c5 Kf6 73. Rd6+ Kf7 74. Rd7+ Kg8 75. Kb5 Rxh6 76. c6 Rh5+ 77. Kb6 Rh4 78. c7 Rc4 79. Ka5 Rxc7 80. Rxc7 Kf8 81. Kb5 Kg8 82. Kc6 Kf8 83. Kb5 Ke8 84. Rb7 Kd8 85. Kc4 Kc8 86. Rg7 Kd8 87. Kd3 Ke8 88. Ra7 Kd8 89. Ke3 Kc8 90. Rf7 Kd8 91. Kf2 Ke8 92. Rh7 Kf8 93. Ke3 Kg8 94. Rc7 Kf8 95. Ra7 Kg8 96. Kf4 Kf8 97. Kf5 Ke8 98. Ke6 Kf8 99. Re7 Kg8 100. Kf6 Kf8 101. Re5 Kg8 102. Rh5 Kf8 103. Rh8# 1-0
+
+[Event "Cerebrum paired match"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "3455543881"]
+[White "B Cerebrum 0.1.0 64 BMI2"]
+[Black "A Cerebrum 0.1.0 64 BMI2"]
+[Result "1/2-1/2"]
+[TimeControl "-"]
+[OpeningMoves "e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f3 f6e4"]
+[NodesPerMove "3000"]
+[Termination "normal"]
+[EndReason "threefold_repetition"]
+
+1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. Be2 Be7 6. c4 O-O 7. O-O c5 8. d4 Nf6 9. d5 Bg4 10. h3 Bxf3 11. Bxf3 Nbd7 12. Nc3 Ne8 13. Qb3 Rb8 14. Be2 a6 15. a4 Bf6 16. Bd2 g6 17. Ne4 Be5 18. Bg5 f6 19. Bc1 Ng7 20. Nd2 Nf5 21. Qd3 Nd4 22. Nf3 Nxf3+ 23. Qxf3 f5 24. Ra3 Qh4 25. a5 b6 26. axb6 Rxb6 27. b3 Nf6 28. Bd1 Ne4 29. g3 Qf6 30. Qe2 h5 31. h4 Nc3 32. Qc2 Nxd1 33. Rxd1 Rb7 34. Re1 f4 35. Bxf4 Bxf4 36. Re6 Qd8 37. gxf4 Rg7 38. b4 cxb4 39. Rg3 Rf6 40. Kg2 Kh7 41. Rg5 Qf8 42. Kg3 Rf5 43. Qb1 a5 44. c5 dxc5 45. d6 Qf7 46. Qe4 b3 47. Re7 Qf6 48. Qxf5 gxf5 49. Rgxg7+ Qxg7+ 50. Rxg7+ Kxg7 51. d7 b2 52. d8=Q b1=Q 53. Qg5+ Kf8 54. Qf6+ Ke8 55. Qe6+ Kd8 56. Qd6+ Ke8 57. Qe6+ Kf8 58. Qf6+ Ke8 59. Qc6+ Kf7 60. Qd7+ Kf6 61. Qd6+ Kf7 62. Qc7+ Ke6 63. Qe5+ Kf7 64. Qd5+ Kf6 65. Qd6+ Kf7 66. Qc7+ Kg6 67. Qd6+ Kf7 1/2-1/2
+
+[Event "Cerebrum paired match"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "2247554715"]
+[White "A Cerebrum 0.1.0 64 BMI2"]
+[Black "B Cerebrum 0.1.0 64 BMI2"]
+[Result "1-0"]
+[TimeControl "-"]
+[OpeningMoves "d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4"]
+[NodesPerMove "3000"]
+[Termination "normal"]
+[EndReason "checkmate"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. e4 b5 6. a3 e6 7. Be2 Be7 8. O-O Nbd7 9. b3 cxb3 10. e5 Nd5 11. Qxb3 Nxc3 12. Qxc3 Rb8 13. Nd2 c5 14. dxc5 Nxc5 15. Rd1 Bd7 16. Nb3 Nxb3 17. Qxb3 h6 18. Ra2 Qc8 19. Rc2 Qb7 20. Bf3 Qb6 21. Be4 Rd8 22. Qg3 Kf8 23. Be3 Qb8 24. Qf3 Be8 25. Rxd8 Qxd8 26. h3 Qb8 27. Bb7 Bd7 28. Bc6 Bc8 29. Bc5 Qxe5 30. Qd1 g5 31. Qd8+ Kg7 32. Qxe7 Qe1+ 33. Kh2 Qe5+ 34. Kh1 Ba6 35. Bb4 Qa1+ 36. Kh2 Rc8 37. Bc3+ Qxc3 38. Rxc3 Kh8 39. Qxf7 Bb7 40. Bxb7 Re8 41. Be4 b4 42. Qh7# 1-0
+
+[Event "Cerebrum paired match"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "2247554715"]
+[White "B Cerebrum 0.1.0 64 BMI2"]
+[Black "A Cerebrum 0.1.0 64 BMI2"]
+[Result "1-0"]
+[TimeControl "-"]
+[OpeningMoves "d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4"]
+[NodesPerMove "3000"]
+[Termination "normal"]
+[EndReason "checkmate"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. e4 b5 6. Be2 e6 7. O-O Be7 8. a4 Bb7 9. axb5 cxb5 10. e5 Nd5 11. Nxb5 O-O 12. Bxc4 a6 13. Nc3 Nb4 14. Re1 Nd7 15. Bb3 h6 16. h3 Qb6 17. Na4 Qb5 18. Re3 Nd5 19. Rd3 Nb4 20. Re3 Rfd8 21. Ne1 Kh8 22. Qh5 Nc6 23. Nc2 Bg5 24. Rg3 g6 25. Qg4 Bxc1 26. Rxc1 Ne7 27. Bxe6 fxe6 28. Ne3 Rg8 29. Qxe6 Rae8 30. Rc7 Nf5 31. Qf7 Re7 32. Qxg8+ Kxg8 33. Nxf5 Qxa4 34. Nxe7+ Kf7 35. Nxg6 Bd5 36. Kh2 Bb3 37. Nh8+ Ke6 38. Rg4 Qb5 39. Rg7 Nb6 40. Ng6 Kf5 41. f3 h5 42. Kg3 Ke6 43. Nf4+ Kf5 44. h4 Qxe5 45. Rg5+ Kf6 46. dxe5# 1-0
+
+[Event "Cerebrum paired match"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "1943372934"]
+[White "A Cerebrum 0.1.0 64 BMI2"]
+[Black "B Cerebrum 0.1.0 64 BMI2"]
+[Result "1/2-1/2"]
+[TimeControl "-"]
+[OpeningMoves "e2e4 e7e6 d2d4 d7d5 b1d2 g8f6 e4e5 f6d7"]
+[NodesPerMove "3000"]
+[Termination "normal"]
+[EndReason "insufficient_material"]
+
+1. e4 e6 2. d4 d5 3. Nd2 Nf6 4. e5 Nfd7 5. c3 c5 6. Bd3 cxd4 7. cxd4 Nc6 8. Ne2 f6 9. exf6 Nxf6 10. O-O Bd6 11. Nf3 a6 12. Nf4 Qc7 13. Nh3 Bd7 14. Bd2 O-O 15. Kh1 h6 16. Re1 Ng4 17. Rc1 Rf6 18. Bc3 Bxh2 19. Ne5 Bxe5 20. Qxg4 Bd6 21. Qe2 Bf4 22. Nxf4 Qxf4 23. Qe3 Qg4 24. Kh2 Raf8 25. Rc2 Rf3 26. Qe2 R8f4 27. Kg1 Qh5 28. g3 Qg4 29. Qd1 h5 30. Rd2 h4 31. Be2 e5 32. Bxf3 Rxf3 33. Rd3 Rxd3 34. Qxd3 Bf5 35. Qe2 Qxe2 36. Rxe2 exd4 37. Bd2 Bd3 38. Re1 hxg3 39. f3 Bc2 40. Kg2 d3 41. Kxg3 Kf7 42. Kf2 d4 43. Re4 Bb1 44. a4 Bc2 45. a5 Bb3 46. Kg3 g6 47. Rh4 Ke6 48. Rh7 Ne5 49. Rxb7 Bd5 50. Rb6+ Kd7 51. Bb4 Nc4 52. Rxa6 d2 53. Bxd2 Nxd2 54. Rxg6 d3 55. Rg7+ Kd6 56. Rg6+ Kc5 57. Rg5 Nc4 58. Kf2 Nxb2 59. Ke3 Nc4+ 60. Kxd3 Nxa5 61. Rxd5+ Kxd5 62. Ke2 Nb3 63. Kf2 Kd4 64. Kf1 Ke3 65. Kg2 Nd4 66. Kg3 Nb5 67. Kg4 Nd6 68. Kh5 Ne4 69. Kg6 Nd2 70. Kf7 Kf4 71. Kg7 Nc4 72. Kf7 Ke5 73. Ke8 Nd6+ 74. Ke7 Nf5+ 75. Kf7 Kd5 76. Kf6 Nd4 77. Kg5 Kc6 78. Kf6 Kc7 79. Kf7 Nf5 80. Kf6 Nd6 81. Kg6 Kc8 82. Kf6 Kc7 83. Kg6 Kb8 84. Kh7 Nb5 85. Kg8 Kc7 86. Kf8 Nd6 87. Kg7 Nf5+ 88. Kg6 Nd4 89. Kg5 Kb7 90. Kg6 Nc2 91. f4 Nd4 92. Kf7 Nf5 93. Kg6 Nh4+ 94. Kh5 Nf5 95. Kg5 Ne7 96. f5 Nc6 97. f6 Nd8 98. Kg6 Ne6 99. Kf7 Nf4 100. Ke8 Kc6 101. f7 Ng6 102. f8=Q Nxf8 1/2-1/2
+
+[Event "Cerebrum paired match"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "1943372934"]
+[White "B Cerebrum 0.1.0 64 BMI2"]
+[Black "A Cerebrum 0.1.0 64 BMI2"]
+[Result "1/2-1/2"]
+[TimeControl "-"]
+[OpeningMoves "e2e4 e7e6 d2d4 d7d5 b1d2 g8f6 e4e5 f6d7"]
+[NodesPerMove "3000"]
+[Termination "normal"]
+[EndReason "threefold_repetition"]
+
+1. e4 e6 2. d4 d5 3. Nd2 Nf6 4. e5 Nfd7 5. c3 c5 6. Ngf3 Nc6 7. Be2 Qb6 8. Nb3 cxd4 9. cxd4 a5 10. Be3 a4 11. Nc1 a3 12. bxa3 Qa5+ 13. Bd2 Qa4 14. Qxa4 Rxa4 15. O-O Nxd4 16. Nxd4 Rxd4 17. Nb3 Rxd2 18. Nxd2 Nxe5 19. a4 Kd8 20. Nf3 Nxf3+ 21. gxf3 Bd6 22. Rab1 Re8 23. h4 Bf4 24. Rb4 Bd6 25. Rb3 Re7 26. Rc1 Rc7 27. Rxc7 Bxc7 28. Rb5 b6 29. Rb4 h5 30. Kf1 Bd7 31. Bb5 Bc8 32. Be2 Ke7 33. Rb1 g6 34. f4 Kd8 35. Kg2 Bd7 36. Rb4 Ke7 37. Bb5 Kd8 38. Kg3 Bc8 39. Bd3 Bd7 40. Bf1 Bc6 41. Ba6 Be8 42. Bb5 Bd7 43. Kf3 Bc8 44. Kg3 Bb7 45. Rb3 Ba8 46. Rb4 Bb7 47. Rb1 Bd6 48. Be8 g5 49. Rxb6 Bxf4+ 50. Kf3 Kc7 51. hxg5 Bxg5 52. Rb5 d4+ 53. Ke2 Ba6 54. Bxf7 Bxb5+ 55. axb5 Kb6 56. a4 Ka5 57. Bxe6 Kxa4 58. b6 Kb5 59. b7 Bf4 60. Kf3 Bd6 61. Ke4 Kc5 62. Bh3 Kb6 63. Kxd4 Kxb7 64. Bf5 h4 65. Kd5 Bf4 66. Kc4 Ka7 67. Bg4 h3 68. Bxh3 Bc7 69. Bg2 Bb6 70. f4 Ka6 71. f5 Bd8 72. Kb3 Bf6 73. Kc4 Bh4 74. Bf3 Bf6 75. Kd5 Ka5 76. Bd1 Bg5 77. Bf3 Ka4 78. Ke6 Kb5 79. Bd5 Ka5 80. Bf3 Bc1 81. f6 Kb6 82. Bh5 Bg5 83. f7 Bh6 84. Kf6 Bf8 85. Kg6 Ba3 86. Kh7 Bf8 87. Bd1 Bd6 88. Kg8 Kc5 89. Kh7 Kd5 90. Bb3+ Ke5 91. Bd5 Bc5 92. Bc4 Be7 93. Kh8 Kf6 94. Bb5 Kxf7 95. Be8+ Kf6 96. Bd7 Bc5 97. Kh7 Ke7 98. Kg7 Bg1 99. Bc8 Bc5 100. Be6 Bg1 101. Kg6 Kd6 102. Kf5 Be3 103. Bd5 Bg5 104. Bg8 Bf4 105. Ke4 Kc5 106. Ba2 Kc6 107. Kd3 Be3 108. Ke4 Bg5 109. Kf5 Kc5 110. Bb1 Kd4 111. Ba2 Bf4 112. Ke6 Bg5 113. Kd7 Kc5 114. Bd5 Bf4 115. Ba2 Bh6 116. Kc7 Bf4+ 117. Kd8 Bd6 118. Kc8 Kd4 119. Kd7 Ke5 120. Kc6 Bc5 121. Kb5 Bg1 122. Kc6 Bb6 123. Be6 Ke4 124. Bh3 Ke5 125. Bf5 Bd8 126. Kb7 Kf6 127. Kc6 Bb6 128. Kb5 Ba5 129. Kc6 Bb6 130. Kb5 Ba7 131. Bh7 Bb6 132. Bf5 1/2-1/2
+

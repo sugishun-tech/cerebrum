@@ -1,0 +1,97 @@
+{
+  "settings": {
+    "engine": "./select",
+    "baseline": "./select",
+    "arg_a": [],
+    "set_a": [],
+    "arg_b": [
+      "--extended"
+    ],
+    "set_b": [
+      "Cerebrum.QSelective=0"
+    ],
+    "games": 32,
+    "threads": 1,
+    "hash": 16,
+    "jobs": 3,
+    "nodes": 1800,
+    "tc": null,
+    "time_ratio": 1.0,
+    "max_plies": 512,
+    "suite": "train",
+    "seed": 42,
+    "out": "results/no-QSelective",
+    "sprt": null,
+    "force": false
+  },
+  "chess_version": "2.0.0",
+  "sha256_a": "e8d658a6a55850198c912038fea85c37b9b0be88dbcdb7f215250cfabc6828e3",
+  "sha256_b": "e8d658a6a55850198c912038fea85c37b9b0be88dbcdb7f215250cfabc6828e3",
+  "sha256_openings": "16950c7800e61ba2c6d4dcd3d4a3bc0aea28d54cbdbd13acdfa7cf4e97b5224a",
+  "opening_count": 30,
+  "sampling": "iid with replacement",
+  "pairs": 16,
+  "pentanomial": [
+    3,
+    3,
+    4,
+    5,
+    1
+  ],
+  "score": 0.46875,
+  "elo": -21.74306492903708,
+  "score_ci95": [
+    0.17376099686137295,
+    0.7804960167470958
+  ],
+  "elo_ci95": [
+    -270.86135712901586,
+    220.3713141460992
+  ],
+  "pair_variance": 0.09895833333333333,
+  "wins": 10,
+  "draws": 10,
+  "losses": 12,
+  "terminations": {
+    "insufficient_material": 2,
+    "fifty_moves": 4,
+    "checkmate": 22,
+    "threefold_repetition": 4
+  },
+  "engines": {
+    "A": {
+      "moves": 2171,
+      "infos": 2171,
+      "ms": 6359.2453990440845,
+      "depth": 21773,
+      "nps": 1270759350,
+      "nodes": 3900435,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Cerebrum 0.1.0 64 BMI2",
+      "mean_depth": 10.02901888530631,
+      "mean_nps": 585333.6480884386,
+      "mean_ms": 2.9291779820562343
+    },
+    "B": {
+      "moves": 2171,
+      "infos": 2171,
+      "ms": 6391.828761005854,
+      "depth": 21168,
+      "nps": 1266074536,
+      "nodes": 3898203,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Cerebrum 0.1.0 64 BMI2",
+      "mean_depth": 9.750345462920313,
+      "mean_nps": 583175.7420543529,
+      "mean_ms": 2.9441864398921482
+    }
+  },
+  "distinct_openings": 12,
+  "finished": true
+}

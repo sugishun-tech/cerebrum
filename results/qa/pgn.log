@@ -1,0 +1,15 @@
+OK results/fixed-old.pgn 96
+OK results/fixed-sf.pgn 96
+OK results/longer.pgn 12
+OK results/previous.pgn 96
+OK results/rc1/classical2.pgn 12
+OK results/rc1/previous2.pgn 96
+OK results/rc1/stockfish2.pgn 96
+OK results/search/clock.pgn 36
+OK results/search/core.pgn 48
+OK results/search/holdout.pgn 80
+OK results/search/no-DynamicLMR.pgn 32
+OK results/search/no-QSelective.pgn 32
+OK results/search/no-SearchSelective.pgn 32
+OK results/search/try1.pgn 48
+OK results/stockfish.pgn 96

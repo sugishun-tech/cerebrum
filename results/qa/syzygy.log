@@ -1,0 +1,6 @@
+$ taskset -c 7,8 python3 tests/syzygy.py ./cerebrum ../../tb 
+Cerebrum 0.2.0 64: 19 UCI options
+WDL 2
+DTZ 3
+PASS KQvK e3f3
+exit 0

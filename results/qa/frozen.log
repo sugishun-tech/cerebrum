@@ -1,0 +1,11 @@
+Cerebrum 0.2.0 64 BMI2 by Cerebrum, Cfish and Stockfish contributors
+info string Pure NNUE evaluation using nn-1a298aa575a0.nnue enabled.
+info depth 1 seldepth 1 multipv 1 score cp 33 nodes 20 nps 10000 tbhits 0 time 2 pv d2d4
+info depth 2 seldepth 2 multipv 1 score cp 33 nodes 54 nps 27000 tbhits 0 time 2 pv d2d4 b7b6
+info depth 3 seldepth 3 multipv 1 score cp 62 nodes 139 nps 69500 tbhits 0 time 2 pv d2d4 c7c6 e2e4
+info depth 4 seldepth 4 multipv 1 score cp 19 nodes 490 nps 245000 tbhits 0 time 2 pv e2e4 d7d5 e4d5 d8d5
+info depth 5 seldepth 5 multipv 1 score cp 27 nodes 700 nps 233333 tbhits 0 time 3 pv e2e4 d7d5 e4d5 d8d5
+info depth 6 seldepth 6 multipv 1 score cp 50 nodes 851 nps 283666 tbhits 0 time 3 pv e2e4 d7d5 e4d5 d8d5
+info depth 7 seldepth 7 multipv 1 score cp 11 nodes 2541 nps 423500 tbhits 0 time 6 pv e2e4 d7d6 f1c4 g8f6 b1c3 e7e5 g1f3
+info depth 8 seldepth 9 multipv 1 score cp 56 nodes 3394 nps 484857 tbhits 0 time 7 pv e2e4 d7d6 d2d4 g8f6 b1c3
+bestmove e2e4 ponder d7d6

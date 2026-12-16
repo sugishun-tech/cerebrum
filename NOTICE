@@ -1,0 +1,38 @@
+Cerebrum 0.2.0, 2026-12-17. Distributed under GNU GPL version 3 (LICENSE).
+This is an independent modified engine. It is not an official Stockfish release.
+All copyright notices and permissions of upstream authors are retained.
+
+Base C port: Cfish by Ronald de Man (syzygy1) and contributors
+https://github.com/syzygy1/Cfish/tree/d77dd434f99c265f20efd1b55c5c99abdb0bb583
+Source archive SHA256 52b8e8075de3f40d5629e674e5d962f9df837119c9d766184fe030ed67a703ee
+Original README archived as docs/CFISH.md, superseded for building this version.
+Cfish is based on Stockfish and Glaurung. See source file headers.
+
+Additional code and data: Stockfish 19 by the Stockfish developers (AUTHORS)
+https://github.com/official-stockfish/Stockfish/tree/edb0d9db6731067ec50ce619ff372b463bc4dd5d
+Source archive SHA256 519b653d0d1ffb96531d982ccbe5c6a19425e8388e0e3c2f70f34b424ab32d76
+Official neural network nn-1a298aa575a0.nnue exported unmodified from
+stockfish-linux-x86-64-universal in the official sf_19 release.
+https://github.com/official-stockfish/Stockfish/releases/tag/sf_19
+https://github.com/official-stockfish/networks
+Network SHA256 is recorded in network.sha256.
+Stockfish uses neural networks trained on data provided by the Leela Chess Zero
+project (https://storage.lczero.org/files/training_data), made available under
+the Open Database License (https://opendatacommons.org/licenses/odbl/odbl-10.txt).
+See docs/Stockfish-upstream.md for upstream notices and acknowledgments.
+
+Cerebrum modifications (2026-12-16): C17 port of SF19 inference, feature
+extraction, SIMD and cached updates, protocol, option handling, benchmark,
+position handling, threading, transposition table, search heuristics, build
+system, experimental parameters, testing, paired matches, tuning and documentation.
+Portions derived from Stockfish sf_19 are Copyright (C) 2004-2026 The Stockfish
+developers. Upstream licenses including the embedded incbin.h notice apply.
+Release binaries use the portable Makefile target on Debian 13 x86-64.
+
+
+Cerebrum 0.2.0 changes (2026-12-17): incremental threat and PSQ features,
+king-pair snapshot cache, vectorized accumulators and network heads, partial
+move sorting adapted from Stockfish 19, selective search and reductions,
+transposition-table replacement, clock management, 12 tunable parameters,
+test suites and paired match tools. See docs/results.md.
+Kifu Chess 1.0.0, included in gui/, has its own notices in gui/NOTICE.

@@ -1,0 +1,55 @@
++ make -s clean
++ make -sj6
++ cmp bin/cerebrum cerebrum
++ sha256sum bin/cerebrum cerebrum
+6665a71369ebb54915ca701a0a6d941e4cc3d6e9372f94b0f51e741ea6e5daad  bin/cerebrum
+6665a71369ebb54915ca701a0a6d941e4cc3d6e9372f94b0f51e741ea6e5daad  cerebrum
++ make -s test
+nn-1a298aa575a0.nnue: OK
+python-chess 2.0.0, seed 2026, random 24, all960 False
+Cerebrum 0.1.0 64: 19 UCI options
+OK perft: 36 python-chess divide comparisons (208144 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 8 stop/ponder cycles, WDL tested
+PASS
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.413s
+
+OK
+OK 54 parameters incl. both boundaries and rejection
+OK extended UCI and config parser
+OK export, external reload, fallback, spaces in paths and debug log
+PASS
+OK setup None plies 10 MultiPV 3
+OK setup 0 plies 10 MultiPV 3
+OK setup 43 plies 10 MultiPV 3
+OK setup 501 plies 10 MultiPV 3
+OK setup 959 plies 10 MultiPV 3
+PASS python-chess client 2.0.0
+Cerebrum 0.1.0 64: 19 UCI options
+OK FEN, d, flip, key consistency: 83 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 71 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
+OK
++ python3 tools/audit.py
+OK results/blitz.pgn 48
+OK results/exploration/ab.pgn 32
+OK results/exploration/early-match.pgn 12
+OK results/nodes.pgn 24
+OK results/rapid.pgn 8
+OK results/tune/holdout-00000006.pgn 16
+OK results/tune/select-00000003.pgn 8
+OK results/tune/select-00000006.pgn 8
+OK results/tune/train-00000000.pgn 8
+OK results/tune/train-00000001.pgn 8
+OK results/tune/train-00000002.pgn 8
+OK results/tune/train-00000003.pgn 8
+OK results/tune/train-00000004.pgn 8
+OK results/tune/train-00000005.pgn 8
++ echo SUCCESS
+SUCCESS

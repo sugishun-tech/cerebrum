@@ -1,0 +1,13 @@
+/bin/
+/build/
+/dist/
+/cerebrum
+/cerebrum-*
+/micro
+*.deb
+*.nnue
+*.nnue.tmp.*
+*.o
+*.pyc
+__pycache__/
+.venv/

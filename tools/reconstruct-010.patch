@@ -1,0 +1,1026 @@
+--- a/Makefile
++++ b/Makefile
+@@ -1,6 +1,6 @@
+ # Cerebrum - Debian x86-64
+ # Reproducible upstream __DATE__ metadata for the release.
+-export SOURCE_DATE_EPOCH ?= 1797465600
++export SOURCE_DATE_EPOCH ?= 1797379200
+ NET = nn-1a298aa575a0.nnue
+ CC ?= gcc
+ PREFIX ?= /usr/local
+@@ -12,7 +12,7 @@
+ OBJ = build/$(MODE)
+ SOURCES = benchmark bitbase bitboard endgame evaluate main material misc movegen movepick pawns position psqt search tbprobe thread timeman tt uci ucioption numa settings polybook nnue sfnet sf_features params
+ OBJECTS = $(addprefix $(OBJ)/,$(addsuffix .o,$(SOURCES)))
+-COMMON = -std=c17 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare -Wno-missing-field-initializers -fno-strict-aliasing -fwrapv -D_GNU_SOURCE -include src/c17-libc.h -DNDEBUG -DIS_64BIT -DNNUE -DNNUE_EMBEDDED -DUSE_SSE2 -pthread -Ibuild
++COMMON = -std=c17 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare -Wno-missing-field-initializers -fno-strict-aliasing -fwrapv -D_GNU_SOURCE -DNDEBUG -DIS_64BIT -DNNUE -DNNUE_EMBEDDED -DUSE_SSE2 -pthread -Ibuild
+ OPT ?= -O3
+ EXTRA ?=
+ ifeq ($(MODE),frozen)
+--- a/config.toml
++++ b/config.toml
+@@ -52,15 +52,3 @@
+ CorrectionRate = 8
+ NullReeval = 1
+ EvalCache = 0
+-TTPV = 2
+-TTFresh = 1
+-TimePanic = 1000
+-TimeIncrement = 85
+-SearchSelective = 1
+-RazorQuadratic = 285
+-RFPPercent = 24
+-FailHighWeight = 42
+-QSelective = 1
+-QSeeMargin = 48
+-DynamicLMR = 1
+-LMRResearch = 52
+--- a/src/c17-libc.h
++++ /dev/null
+@@ -1,11 +0,0 @@
+-// SPDX-License-Identifier: GPL-3.0-or-later
+-// GNU CPU affinity functions need _GNU_SOURCE, which on glibc 2.38+ also
+-// opts into C23 numeric conversion. Keep C17 strtol/strtoull semantics and
+-// the older symbol versions so a Debian 13 build runs on Debian 12.
+-#if defined(__linux__)
+-#include <features.h>
+-#if defined(__GLIBC__) && defined(__GLIBC_USE_C23_STRTOL)
+-#undef __GLIBC_USE_C23_STRTOL
+-#define __GLIBC_USE_C23_STRTOL 0
+-#endif
+-#endif
+--- a/src/misc.c
++++ b/src/misc.c
+@@ -34,7 +34,7 @@
+ 
+ // Version number. If Version is left empty, then compile date in the format
+ // DD-MM-YY and show in engine_info.
+-char Version[] = "0.2.0";
++char Version[] = "0.1.0";
+ 
+ #ifndef _WIN32
+ pthread_mutex_t ioMutex = PTHREAD_MUTEX_INITIALIZER;
+--- a/src/misc.h
++++ b/src/misc.h
+@@ -28,7 +28,6 @@
+ #endif
+ #include <stdatomic.h>
+ #include <sys/time.h>
+-#include <time.h>
+ #include <unistd.h>
+ 
+ #include "types.h"
+@@ -69,11 +68,6 @@
+ typedef int64_t TimePoint; // A value in milliseconds
+ 
+ INLINE TimePoint now(void) {
+-#if defined(CLOCK_MONOTONIC)
+-  struct timespec ts;
+-  if (clock_gettime(CLOCK_MONOTONIC, &ts) == 0)
+-    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+-#endif
+   struct timeval tv;
+   gettimeofday(&tv, NULL);
+   return 1000 * (uint64_t)tv.tv_sec + (uint64_t)tv.tv_usec / 1000;
+--- a/src/movepick.c
++++ b/src/movepick.c
+@@ -19,10 +19,6 @@
+ */
+ 
+ #include <assert.h>
+-#if defined(__AVX512F__) && !defined(CEREBRUM_SCALAR_SORT)
+-#include <immintrin.h>
+-#include <limits.h>
+-#endif
+ 
+ #include "movepick.h"
+ #include "thread.h"
+@@ -33,39 +29,7 @@
+ 
+ INLINE void partial_insertion_sort(ExtMove *begin, ExtMove *end, int limit)
+ {
+-  if (end - begin < 2)
+-    return;
+-  ExtMove *sortedEnd = begin, *p = begin + 1;
+-#if defined(__AVX512F__) && !defined(CEREBRUM_SCALAR_SORT)
+-  // Stable insertion into two 16-lane registers. Adapted from Stockfish 19
+-  // src/movepick.cpp, (C) 2004-2026 The Stockfish developers (see AUTHORS).
+-  // The comparison produces a suffix of one bits. Subtracting one leaves a
+-  // single zero at the insertion point, so expand shifts the old tail right.
+-  if (end - begin >= 8) {
+-    _Static_assert(sizeof(ExtMove) == 8 && offsetof(ExtMove, value) == 4, "ExtMove layout");
+-    __m512i scores = _mm512_mask_set1_epi32(_mm512_set1_epi32(INT_MIN), 1, begin->value);
+-    __m512i moves = _mm512_set1_epi32(begin->move);
+-    for (; p < end && sortedEnd - begin < 15; p++)
+-      if (p->value >= limit) {
+-        __m512i score = _mm512_set1_epi32(p->value);
+-        __m512i move = _mm512_set1_epi32(p->move);
+-        __mmask16 keep = (__mmask16)(_mm512_cmplt_epi32_mask(scores, score) - 1);
+-        scores = _mm512_mask_expand_epi32(score, keep, scores);
+-        moves = _mm512_mask_expand_epi32(move, keep, moves);
+-        *p = *++sortedEnd;
+-      }
+-    unsigned n = sortedEnd - begin + 1;
+-    __m512i idx = _mm512_setr_epi32(0,16,1,17,2,18,3,19,4,20,5,21,6,22,7,23);
+-    __m512i lo = _mm512_permutex2var_epi32(moves, idx, scores);
+-    _mm512_mask_storeu_epi64(begin, (__mmask8)((1u << n) - 1), lo);
+-    if (n > 8) {
+-      idx = _mm512_add_epi32(idx, _mm512_set1_epi32(8));
+-      __m512i hi = _mm512_permutex2var_epi32(moves, idx, scores);
+-      _mm512_mask_storeu_epi64(begin + 8, (__mmask8)((1u << (n-8)) - 1), hi);
+-    }
+-  }
+-#endif
+-  for (; p < end; p++)
++  for (ExtMove *sortedEnd = begin, *p = begin + 1; p < end; p++)
+     if (p->value >= limit) {
+       ExtMove tmp = *p, *q;
+       *p = *++sortedEnd;
+--- a/src/params.def
++++ b/src/params.def
+@@ -54,15 +54,3 @@
+ P(CorrectionRate,8,1,32,2,experimental,"Update weight per ply in 1/256 units")
+ P(NullReeval,1,0,1,1,search,"Recompute NNUE after passing the turn")
+ P(EvalCache,0,0,1,1,experimental,"Direct mapped per-worker score cache")
+-P(TTPV,2,0,6,1,search,"Extra PV depth credit in TT replacement")
+-P(TTFresh,1,0,1,1,search,"Prefer current-generation TT writes to stale scores")
+-P(TimePanic,1000,0,2500,100,time,"Clock ms below which the move horizon shrinks")
+-P(TimeIncrement,85,0,100,5,time,"Maximum share of increment reserved for overhead")
+-P(SearchSelective,1,0,1,1,search,"Selective razoring and fail-high treatment")
+-P(RazorQuadratic,285,120,700,24,prune,"Razoring threshold per depth squared")
+-P(RFPPercent,24,10,100,3,prune,"Selective reverse futility slope percent")
+-P(FailHighWeight,42,0,100,5,prune,"Static excess retained at early cutoff in percent")
+-P(QSelective,1,0,1,1,search,"Capture-only quiescence with protected recaptures")
+-P(QSeeMargin,48,0,140,6,prune,"Allowed SEE deficit in selective quiescence")
+-P(DynamicLMR,1,0,1,1,lmr,"History-aware LMR and adaptive verification")
+-P(LMRResearch,52,20,200,8,lmr,"Score gain threshold for a deeper LMR verification")
+--- a/src/search.c
++++ b/src/search.c
+@@ -1,8 +1,6 @@
+ /*
+   Stockfish, a UCI chess playing engine derived from Glaurung 2.1
+-  Copyright (C) 2004-2026 The Stockfish developers
+-  Selective search adapted from Stockfish sf_19/src/search.cpp
+-  Copyright (C) 2026 The Cerebrum contributors
++  Copyright (C) 2004-2020 The Stockfish developers
+ 
+   Stockfish is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+@@ -191,7 +189,7 @@
+   }
+ 
+   ++evalGeneration;
+-  Time.availableNodes = -1;
++  Time.availableNodes = 0;
+ 
+   tt_clear();
+   for (int i = 0; i < numCmhTables; i++)
+@@ -361,8 +359,7 @@
+   // When playing in 'nodes as time' mode, subtract the searched nodes from
+   // the available ones before exiting.
+   if (Limits.npmsec)
+-    Time.availableNodes = max((int64_t)0, Time.availableNodes + Limits.inc[us]
+-                              - (int64_t)threads_nodes_searched());
++    Time.availableNodes += Limits.inc[us] - threads_nodes_searched();
+ 
+   // Check if there are threads with a better score than main thread
+   Position *bestThread = pos;
+@@ -573,7 +570,7 @@
+         if (   pos->threadIdx == 0
+             && multiPV == 1
+             && (bestValue <= alpha || bestValue >= beta)
+-            && now() - Time.startTime > 3000)
++            && time_elapsed() > 3000)
+           uci_print_pv(pos, pos->rootDepth, alpha, beta);
+ 
+         // In case of failing low/high increase aspiration window and
+@@ -601,7 +598,7 @@
+ 
+ skip_search:
+       if (    pos->threadIdx == 0
+-          && (Threads.stop || pvIdx + 1 == multiPV || now() - Time.startTime > 3000))
++          && (Threads.stop || pvIdx + 1 == multiPV || time_elapsed() > 3000))
+         uci_print_pv(pos, pos->rootDepth, alpha, beta);
+     }
+ 
+@@ -657,7 +654,7 @@
+ 
+       // In the case of a single legal move, cap total time to 500ms.
+       if (rm->size == 1)
+-        totalTime = min(500.0 * max(1, Limits.npmsec), totalTime);
++        totalTime = min(500.0, totalTime);
+ 
+       // Stop the search if we have exceeded the totalTime
+       if (time_elapsed() > totalTime) {
+@@ -704,8 +701,6 @@
+ {
+   const bool PvNode = NT == PV;
+   const bool rootNode = PvNode && ss->ply == 0;
+-  // Repeated positive extensions must never index reductions beyond MAX_MOVES.
+-  depth = min(depth, MAX_PLY - 1);
+   const Depth maxNextDepth = rootNode ? depth : depth + 1;
+ 
+   // Check if we have an upcoming move which draws by repetition, or if the
+@@ -958,23 +953,8 @@
+              ? (ss->staticEval > (ss-4)->staticEval || (ss-4)->staticEval == VALUE_NONE)
+              :  ss->staticEval > (ss-2)->staticEval;
+ 
+-  // The selective variant uses the change since our previous turn
+-  // and the available hash move. Keep the old path for paired ablation.
+-  if (PARAM(SearchSelective)) {
+-    if (!PvNode && !excludedMove && !ss->ttPv && abs(beta) < VALUE_KNOWN_WIN) {
+-      if (depth <= 3 && eval < alpha - PARAM(RazorQuadratic) * depth * depth)
+-        return qsearch_NonPV_false(pos, ss, alpha, 0);
+-
+-      if (depth < PARAM(FutilityDepth) && eval >= beta && eval < VALUE_KNOWN_WIN
+-          && (!ttMove || is_capture_or_promotion(pos,ttMove))) {
+-        int unit = PARAM(FutilityMargin) * PARAM(RFPPercent) / 100;
+-        int margin = (unit + min(depth,10)*2 - (!ss->ttHit ? unit / 4 : 0)) * depth;
+-        margin -= 2 * improving * unit;
+-        if (eval - margin >= beta)
+-          return beta + (eval - beta) * PARAM(FailHighWeight) / 100;
+-      }
+-    }
+-  } else if (   !PvNode
++  // Step 7. Futility pruning: child node
++  if (   !PvNode
+       &&  depth < PARAM(FutilityDepth)
+       &&  eval - futility_margin(depth, improving) >= beta
+       &&  eval < VALUE_KNOWN_WIN)  // Do not return unproven wins
+@@ -983,7 +963,6 @@
+   // Step 8. Null move search with verification search (is omitted in PV nodes)
+   if (   !PvNode
+       && PARAM(NullMove)
+-      && (!PARAM(SearchSelective) || (cutNode && beta > -1500))
+       && (ss-1)->currentMove != MOVE_NULL
+       && (ss-1)->statScore < 24185
+       && eval >= beta
+@@ -998,8 +977,6 @@
+     // Null move dynamic reduction based on depth and value
+     Depth R = (PARAM(NullBase) + PARAM(NullSlope) * depth) / 256 + min((eval - beta) / PARAM(NullDivisor), 3);
+ 
+-    if (PARAM(SearchSelective))
+-      R += 1 + (depth >= 9);
+     ss->currentMove = MOVE_NULL;
+     ss->history = &(*pos->counterMoveHistory)[0][0][0][0];
+ 
+@@ -1032,9 +1009,6 @@
+     }
+   }
+ 
+-  if (PARAM(SearchSelective) && ss->staticEval >= beta)
+-    improving = true;
+-
+   probCutBeta = beta + PARAM(ProbCutMargin) - PARAM(ProbCutImproving) * improving;
+ 
+   // Step 9. ProbCut
+@@ -1083,17 +1057,15 @@
+                 && ttValue != VALUE_NONE))
+             tte_save(tte, posKey, value_to_tt(value, ss->ply), ttPv,
+                 BOUND_LOWER, depth - 3, move, rawEval);
+-          if (PARAM(SearchSelective) && abs(value) < VALUE_TB_WIN_IN_MAX_PLY)
+-            return value - (probCutBeta - beta);
+           return value;
+         }
+       }
+     ss->ttPv = ttPv;
+   }
+ 
+-  // Step 10. Internal iterative reduction when no hash move is available.
+-  if (depth >= PARAM(IIRDepth) && !ttMove && (PvNode || (PARAM(SearchSelective) && cutNode)))
+-    depth -= PARAM(SearchSelective) ? 1 : 2;
++  // Step 10. If the position is not in TT, decrease depth by 2
++  if (PvNode && depth >= PARAM(IIRDepth) && !ttMove)
++    depth -= 2;
+ 
+ moves_loop: // When in check search starts from here
+ 
+@@ -1159,7 +1131,7 @@
+ 
+     ss->moveCount = ++moveCount;
+ 
+-    if (rootNode && pos->threadIdx == 0 && now() - Time.startTime > 3000) {
++    if (rootNode && pos->threadIdx == 0 && time_elapsed() > 3000) {
+       char buf[16];
+       printf("info depth %d currmove %s currmovenumber %d\n",
+              depth,
+@@ -1372,28 +1344,10 @@
+           r -= ss->statScore / PARAM(LMRHistory);
+       }
+ 
+-      if (PARAM(DynamicLMR)) {
+-        if (cutNode && !ttMove) r++;
+-        if (givesCheck) r--;
+-        if (captureOrPromotion) {
+-          int hist = (*pos->captureHistory)[movedPiece][to_sq(move)][type_of_p(captured_piece())];
+-          r -= clamp(hist / 3400, -1, 1);
+-        } else if (!inCheck) {
+-          // Scale from the quiet history score, net of the existing term.
+-          r -= ss->statScore / max(PARAM(LMRHistory) / 2, 1)
+-             - ss->statScore / PARAM(LMRHistory);
+-        }
+-      }
+       Depth d = clamp(newDepth - r, 1, newDepth + (r < -1 && moveCount <= 5));
+ 
+       value = -search_NonPV(pos, ss+1, -(alpha+1), d, 1);
+ 
+-      if (PARAM(DynamicLMR) && value > alpha && d < newDepth && abs(bestValue) < VALUE_KNOWN_WIN) {
+-        if (value > bestValue + PARAM(LMRResearch) && ss->ply < 2 * pos->rootDepth)
+-          newDepth++;
+-        else if (value < bestValue + 7 && newDepth > 1)
+-          newDepth--;
+-      }
+       doFullDepthSearch = value > alpha && d < newDepth;
+       didLMR = true;
+     } else {
+@@ -1630,18 +1584,6 @@
+ 
+   assert(0 <= ss->ply && ss->ply < MAX_PLY);
+ 
+-  if (PARAM(QSelective) && !InCheck) {
+-    // Detect stalemate before stand pat in bare-king or blocked pawn endings.
+-    // This scratch region is free until our own move picker starts.
+-    if (!non_pawn_material_c(stm())
+-        && !(shift_bb(pawn_push(stm()), pieces_cp(stm(), PAWN)
+-                      & ~blockers_for_king(pos, stm())) & ~pieces())
+-        && generate_legal(pos, (ss-1)->endMoves) == (ss-1)->endMoves)
+-      return VALUE_DRAW;
+-    // As in modern Stockfish, use captures and promotions in quiet nodes;
+-    // deep captures are not restricted to immediate recaptures.
+-    depth = DEPTH_QS_NO_CHECKS;
+-  }
+   // Decide whether or not to include checks: this fixes also the type of
+   // TT entry depth that we are going to use. Note that in qsearch we use
+   // only two types of depth in TT: DEPTH_QS_CHECKS or DEPTH_QS_NO_CHECKS.
+@@ -1690,15 +1632,13 @@
+         tte_save(tte, posKey, value_to_tt(bestValue, ss->ply), false,
+             BOUND_LOWER, DEPTH_NONE, 0, rawEval);
+ 
+-      if (PARAM(QSelective) && abs(bestValue) < VALUE_KNOWN_WIN && abs(beta) < VALUE_KNOWN_WIN)
+-        return beta + (bestValue - beta) * PARAM(FailHighWeight) / 100;
+       return bestValue;
+     }
+ 
+     if (PvNode && bestValue > alpha)
+       alpha = bestValue;
+ 
+-    futilityBase = (PARAM(QSelective) ? ss->staticEval : bestValue) + PARAM(QMargin);
++    futilityBase = bestValue + PARAM(QMargin);
+   }
+ 
+   ss->history = &(*pos->counterMoveHistory)[0][0][0][0];
+@@ -1707,16 +1647,12 @@
+   // to search the moves. Because the depth is <= 0 here, only captures,
+   // queen promotions and checks (only if depth >= DEPTH_QS_CHECKS) will
+   // be generated.
+-  if (PARAM(QSelective) && !InCheck && ttMove && !is_capture_or_promotion(pos,ttMove))
+-    ttMove = 0;
+   mp_init_q(pos, ttMove, depth, to_sq((ss-1)->currentMove));
+ 
+   // Loop through the moves until no moves remain or a beta cutoff occurs
+   while ((move = next_move(pos, 0))) {
+     assert(move_is_ok(move));
+ 
+-    if (PARAM(QSelective) && !is_legal(pos, move))
+-      continue;
+     givesCheck = gives_check(pos, ss, move);
+ 
+     moveCount++;
+@@ -1724,7 +1660,6 @@
+     // Futility pruning and moveCount pruning
+     if (    bestValue > VALUE_TB_LOSS_IN_MAX_PLY
+         && !givesCheck
+-        && (!PARAM(QSelective) || to_sq(move) != to_sq((ss-1)->currentMove))
+         &&  futilityBase > -VALUE_KNOWN_WIN
+         && type_of_m(move) != PROMOTION)
+     {
+@@ -1738,23 +1673,22 @@
+         continue;
+       }
+ 
+-      if (PARAM(QSelective) ? !see_test(pos, move, alpha - futilityBase)
+-                            : (futilityBase <= alpha && !see_test(pos, move, 1))) {
+-        bestValue = max(bestValue, min(alpha, futilityBase));
++      if (futilityBase <= alpha && !see_test(pos, move, 1)) {
++        bestValue = max(bestValue, futilityBase);
+         continue;
+       }
+     }
+ 
+     // Do not search moves with negative SEE values
+     if (    bestValue > VALUE_TB_LOSS_IN_MAX_PLY
+-        && !see_test(pos, move, PARAM(QSelective) ? -PARAM(QSeeMargin) : 0))
++        && !see_test(pos, move, 0))
+       continue;
+ 
+     // Speculative prefetch as early as possible
+     prefetch(tt_first_entry(key_after(pos, move)));
+ 
+     // Check for legality just before making the move
+-    if (!PARAM(QSelective) && !is_legal(pos, move)) {
++    if (!is_legal(pos, move)) {
+       moveCount--;
+       continue;
+     }
+@@ -1988,7 +1922,7 @@
+   if (Threads.ponder)
+     return;
+ 
+-  if (   (use_time_management() && elapsed > time_maximum() - PARAM(TimeReserve) * max(1, Limits.npmsec))
++  if (   (use_time_management() && elapsed > time_maximum() - PARAM(TimeReserve))
+       || (Limits.movetime && elapsed >= Limits.movetime)
+       || (Limits.nodes && threads_nodes_searched() >= Limits.nodes))
+         Threads.stop = 1;
+@@ -2000,7 +1934,7 @@
+ 
+ static void uci_print_pv(Position *pos, Depth depth, Value alpha, Value beta)
+ {
+-  TimePoint elapsed = now() - Time.startTime + 1;
++  TimePoint elapsed = time_elapsed() + 1;
+   RootMoves *rm = pos->rootMoves;
+   int pvIdx = pos->pvIdx;
+   int multiPV = min(option_value(OPT_MULTI_PV), rm->size);
+--- a/src/sf_features.c
++++ b/src/sf_features.c
+@@ -172,102 +172,3 @@
+         }
+     }
+ }
+-
+-// Append the features contributed by pieces which entered or left the
+-// position. All their outgoing edges change. Edges of unchanged attackers
+-// are handled separately below, including rays uncovered by a capture.
+-INLINE void changed_pieces(const Position *pos, SFFeatures out[2],
+-                           const unsigned orient[2], unsigned wk, unsigned bk,
+-                           Bitboard changed)
+-{
+-    const uint16_t *wp = psq_xor[0][wk], *bp = psq_xor[1][bk];
+-    Bitboard occ = pieces();
+-    Bitboard targets = occ & ~pieces_p(KING);
+-    Bitboard pawn_targets = pieces_pp(KNIGHT, ROOK);
+-    Bitboard minor_targets = targets & ~pieces_p(QUEEN);
+-    unsigned n = 0;
+-    out[0].n_threat = out[1].n_threat = 0;
+-    for (Bitboard b = changed & occ; b;) {
+-        unsigned s = pop_lsb(&b), pc = piece_on(s), pt = type_of_p(pc);
+-        out[0].psq[n] = wp[pc] ^ s;
+-        out[1].psq[n++] = bp[pc] ^ s;
+-        Bitboard attacks = pt == PAWN ? PawnAttacks[color_of(pc)][s] & pawn_targets
+-            : attacks_bb(pt, s, occ) & ((pt == KNIGHT || pt == QUEEN) ? targets : minor_targets);
+-        add_edges(pos, out, orient, pc, s, attacks);
+-    }
+-    out[0].n_psq = out[1].n_psq = n;
+-
+-    // Pair each changed pawn with all unchanged partners and those
+-    // changed partners which have not been processed yet.
+-    Bitboard pawns = pieces_p(PAWN) & ~(Rank1BB | Rank8BB);
+-    for (Bitboard b = pawns & changed; b;) {
+-        unsigned a = pop_lsb(&b), ca = color_of(piece_on(a));
+-        for (Bitboard partners = bands[file_of(a)] & ((pawns & ~changed) | b); partners;) {
+-            unsigned j = pop_lsb(&partners), cb = color_of(piece_on(j));
+-            for (unsigned c = 0; c < 2; c++) {
+-                unsigned x = (a ^ orient[c]) - 8 + 48 * (ca ^ c);
+-                unsigned y = (j ^ orient[c]) - 8 + 48 * (cb ^ c);
+-                out[c].threat[out[c].n_threat++] = pairs[x][y];
+-            }
+-        }
+-    }
+-}
+-
+-bool sf_feature_delta(const Position *old, const Position *pos,
+-                      SFFeatures sub[2], SFFeatures add[2])
+-{
+-    // A different king square changes a PSQ bucket or reflection.
+-    Bitboard changed = old->byColorBB[WHITE] ^ pieces_c(WHITE);
+-    if ((old->byTypeBB[KING] ^ pieces_p(KING)) | (changed & pieces_p(KING)))
+-        return false;
+-    for (unsigned pt = PAWN; pt <= QUEEN; pt++)
+-        changed |= old->byTypeBB[pt] ^ pieces_p(pt);
+-    if (popcount(changed) > 14)
+-        return false;
+-
+-    const unsigned wk = square_of(WHITE, KING), bk = square_of(BLACK, KING);
+-    const unsigned orient[2] = {wk & 4 ? 7 : 0, bk & 4 ? 63 : 56};
+-    changed_pieces(old, sub, orient, wk, bk, changed);
+-    changed_pieces(pos, add, orient, wk, bk, changed);
+-
+-    // An unmoved pawn or knight can only change its edges to squares
+-    // whose target changed. Sliders additionally react to blockers.
+-    Bitboard leaps = 0, diag = 0, orth = 0;
+-    for (Bitboard b = changed; b;) {
+-        unsigned s = pop_lsb(&b);
+-        leaps |= PseudoAttacks[KNIGHT][s];
+-        diag |= PseudoAttacks[BISHOP][s];
+-        orth |= PseudoAttacks[ROOK][s];
+-    }
+-    Bitboard before = old->byTypeBB[0], after = pieces();
+-    Bitboard old_targets = before & ~pieces_p(KING);
+-    Bitboard new_targets = after & ~pieces_p(KING);
+-    Bitboard attackers = ((pieces_p(KNIGHT) & leaps)
+-                       | (pieces_pp(BISHOP, QUEEN) & diag)
+-                       | (pieces_pp(ROOK, QUEEN) & orth)) & ~changed;
+-    while (attackers) {
+-        unsigned s = pop_lsb(&attackers), pc = piece_on(s), pt = type_of_p(pc);
+-        Bitboard was = attacks_bb(pt, s, before) & old_targets;
+-        Bitboard now = attacks_bb(pt, s, after) & new_targets;
+-        if (pt == BISHOP || pt == ROOK) {
+-            was &= ~old->byTypeBB[QUEEN];
+-            now &= ~pieces_p(QUEEN);
+-        }
+-        Bitboard diff = (was ^ now) | changed;
+-        add_edges(old, sub, orient, pc, s, was & diff);
+-        add_edges(pos, add, orient, pc, s, now & diff);
+-    }
+-    Bitboard prev_kr = (old->byTypeBB[KNIGHT] | old->byTypeBB[ROOK]) & changed;
+-    Bitboard next_kr = pieces_pp(KNIGHT, ROOK) & changed;
+-    if (prev_kr | next_kr) {
+-        for (unsigned c = 0; c < 2; c++) {
+-            Bitboard b = pawn_attacks_bb(prev_kr | next_kr, !c) & pieces_cp(c, PAWN) & ~changed;
+-            while (b) {
+-                unsigned s = pop_lsb(&b), pc = make_piece(c, PAWN);
+-                add_edges(old, sub, orient, pc, s, PawnAttacks[c][s] & prev_kr);
+-                add_edges(pos, add, orient, pc, s, PawnAttacks[c][s] & next_kr);
+-            }
+-        }
+-    }
+-    return true;
+-}
+--- a/src/sf_features.h
++++ b/src/sf_features.h
+@@ -17,8 +17,4 @@
+ // Called after bitboards_init and before starting workers.
+ void sf_features_init(void);
+ void sf_features(const Position *pos, SFFeatures out[2]);
+-// Both positions must be valid, with both kings present. A successful
+-// return fills both incremental lists. False requests a full refresh.
+-bool sf_feature_delta(const Position *old, const Position *pos,
+-                      SFFeatures sub[2], SFFeatures add[2]);
+ #endif
+--- a/src/sfnet.c
++++ b/src/sfnet.c
+@@ -165,66 +165,54 @@
+ typedef struct {
+     _Alignas(64) uint16_t sums[L1];
+     uint32_t psqt[BUCKETS];
++    SFFeatures prev;
++    uint64_t stamp;
+ } Cache;
+ 
+-// A pair of accumulators plus just the board portion of Position. The
+-// large search histories are never copied. An index collision can only
+-// trigger a fresh difference calculation or rebuild, never a stale score.
+-enum { SNAP_BYTES = offsetof(Position, castlingRightsMask) - offsetof(Position, byTypeBB) };
+-typedef struct {
+-    Cache c[2];
+-    uint8_t snapshot[SNAP_BYTES];
+-    uint64_t stamp;
+-} Pair;
+-static _Thread_local Pair pairs_cache[64];
+-static _Thread_local Position scratch;
++// A history-independent incremental accumulator. Keep the last feature
++// multiset per perspective in each search thread. Compute sparse multiset
++// differences in a zero-restored workspace, including on takebacks, null
++// moves, transpositions, arbitrary FEN changes and network replacement.
++static _Thread_local Cache cache[2][32];
++static _Thread_local int16_t delta[TPP];
+ 
+ #ifdef SFNET_MULTIVERSION
+ // Accumulate a tile in registers across changed rows. Each weight row
+ // participates exactly once, including duplicates in the threat multiset.
+ static bool wide;
+ __attribute__((target("avx512f,avx512bw")))
+-static void apply_delta(Cache *c, const SFFeatures *sub, const SFFeatures *add) {
+-    __m256i p = _mm256_load_si256((const __m256i *)c->psqt);
+-    for (unsigned i=0; i<sub->n_psq; ++i)
+-        p = _mm256_sub_epi32(p, _mm256_load_si256((const __m256i *)net->psqt[sub->psq[i]]));
+-    for (unsigned i=0; i<add->n_psq; ++i)
+-        p = _mm256_add_epi32(p, _mm256_load_si256((const __m256i *)net->psqt[add->psq[i]]));
+-    for (unsigned i=0; i<sub->n_threat; ++i)
+-        p = _mm256_sub_epi32(p, _mm256_load_si256((const __m256i *)net->tppt[sub->threat[i]]));
+-    for (unsigned i=0; i<add->n_threat; ++i)
+-        p = _mm256_add_epi32(p, _mm256_load_si256((const __m256i *)net->tppt[add->threat[i]]));
+-    _mm256_store_si256((__m256i *)c->psqt,p);
+-
+-    // One read and one write of each tile, regardless of how many
+-    // piece-square and threat rows have been added or removed.
+-    enum { N = 16 };
+-    for (int off=0; off<L1; off+=N*32) {
+-        __m512i v[N];
+-        for (int k=0;k<N;k++) v[k]=_mm512_load_si512(c->sums+off+k*32);
+-        for (unsigned i=0;i<sub->n_psq;i++) {
+-            const int16_t *w = net->psq[sub->psq[i]] + off;
+-            for (int k=0;k<N;k++) v[k]=_mm512_sub_epi16(v[k], _mm512_load_si512(w+k*32));
+-        }
+-        for (unsigned i=0;i<add->n_psq;i++) {
+-            const int16_t *w = net->psq[add->psq[i]] + off;
+-            for (int k=0;k<N;k++) v[k]=_mm512_add_epi16(v[k], _mm512_load_si512(w+k*32));
+-        }
+-        for (unsigned i=0;i<sub->n_threat;i++) {
+-            const int8_t *w = net->tpp[sub->threat[i]] + off;
+-            for (int k=0;k<N;k++) {
+-                __m256i x = _mm256_load_si256((const __m256i *)(w+k*32));
+-                v[k] = _mm512_sub_epi16(v[k], _mm512_cvtepi8_epi16(x));
++static void apply_delta(Cache *c, const uint16_t *sub, unsigned ns,
++                        const uint16_t *add, unsigned na, int psq) {
++    for (unsigned i=0; i<ns; ++i) {
++        const int32_t *p = psq ? net->psqt[sub[i]] : net->tppt[sub[i]];
++        for (int j=0;j<BUCKETS;j++) c->psqt[j]-=p[j];
++    }
++    for (unsigned i=0; i<na; ++i) {
++        const int32_t *p = psq ? net->psqt[add[i]] : net->tppt[add[i]];
++        for (int j=0;j<BUCKETS;j++) c->psqt[j]+=p[j];
++    }
++    for (int off=0;off<L1;off+=256) {
++        __m512i v[8];
++        for (int k=0;k<8;k++) v[k]=_mm512_load_si512(c->sums+off+k*32);
++        for (unsigned i=0;i<ns;i++) {
++            int id=sub[i];
++            for (int k=0;k<8;k++) {
++                int j=off+k*32;
++                __m512i x=psq ? _mm512_load_si512(net->psq[id]+j) :
++                    _mm512_cvtepi8_epi16(_mm256_load_si256((const __m256i *)(net->tpp[id]+j)));
++                v[k]=_mm512_sub_epi16(v[k],x);
+             }
+         }
+-        for (unsigned i=0;i<add->n_threat;i++) {
+-            const int8_t *w = net->tpp[add->threat[i]] + off;
+-            for (int k=0;k<N;k++) {
+-                __m256i x = _mm256_load_si256((const __m256i *)(w+k*32));
+-                v[k] = _mm512_add_epi16(v[k], _mm512_cvtepi8_epi16(x));
++        for (unsigned i=0;i<na;i++) {
++            int id=add[i];
++            for (int k=0;k<8;k++) {
++                int j=off+k*32;
++                __m512i x=psq ? _mm512_load_si512(net->psq[id]+j) :
++                    _mm512_cvtepi8_epi16(_mm256_load_si256((const __m256i *)(net->tpp[id]+j)));
++                v[k]=_mm512_add_epi16(v[k],x);
+             }
+         }
+-        for (int k=0;k<N;k++) _mm512_store_si512(c->sums+off+k*32,v[k]);
++        for (int k=0;k<8;k++) _mm512_store_si512(c->sums+off+k*32,v[k]);
+     }
+ }
+ __attribute__((target("avx512f,avx512bw")))
+@@ -241,9 +229,37 @@
+ }
+ #endif
+ 
+-static void update(Cache *restrict c, const uint16_t *sub, unsigned ns,
+-                   const uint16_t *add, unsigned na, int isPsq) {
++static void update(Cache *restrict c, const uint16_t *old, unsigned oldN,
++                   const uint16_t *now, unsigned n, int isPsq) {
++    // Most moves leave contiguous sections of the list unchanged.
++    while (oldN >= 4 && n >= 4 && !memcmp(old, now, 8)) {
++        old += 4; now += 4; oldN -= 4; n -= 4;
++    }
++    while (oldN >= 4 && n >= 4 && !memcmp(old + oldN - 4, now + n - 4, 8)) {
++        oldN -= 4; n -= 4;
++    }
++    for (unsigned i = 0; i < oldN; ++i) --delta[old[i]];
++    for (unsigned i = 0; i < n; ++i) ++delta[now[i]];
++
++    uint16_t sub[512], add[512];
++    unsigned ns = 0, na = 0;
++    for (unsigned i = 0; i < oldN; ++i) {
++        unsigned id = old[i];
++        if (delta[id] >= 0) continue;
++        ++delta[id]; sub[ns++] = id;
++    }
++    for (unsigned i = 0; i < n; ++i) {
++        unsigned id = now[i];
++        if (delta[id] <= 0) continue;
++        --delta[id]; add[na++] = id;
++    }
+     if (!(ns+na)) return;
++#ifdef SFNET_MULTIVERSION
++    if (wide) {
++        apply_delta(c,sub,ns,add,na,isPsq);
++        return;
++    }
++#endif
+     for (unsigned i = 0; i < ns; ++i) {
+         unsigned id = sub[i];
+         const int32_t *p = isPsq ? net->psqt[id] : net->tppt[id];
+@@ -268,17 +284,25 @@
+     return x < 0 ? 0 : x > high ? high : x;
+ }
+ 
+-static uint32_t transform(Cache *c, const SFFeatures *sub, const SFFeatures *add,
+-                          uint8_t *x, int bucket) {
++static uint32_t transform(const SFFeatures *f, int color, uint8_t *x, int bucket) {
++    Cache *c = &cache[color][f->psq[0] / 704];
++    SFFeatures *p = &c->prev;
++    if (c->stamp != generation) {
++        memcpy(c->sums, net->bias, sizeof c->sums);
++        memset(c->psqt, 0, sizeof c->psqt);
++        p->n_psq = p->n_threat = 0;
++        c->stamp = generation;
++    }
++    update(c, p->psq, p->n_psq, f->psq, f->n_psq, 1);
++    update(c, p->threat, p->n_threat, f->threat, f->n_threat, 0);
++    p->n_psq = f->n_psq;
++    p->n_threat = f->n_threat;
++    memcpy(p->psq, f->psq, f->n_psq * sizeof *f->psq);
++    memcpy(p->threat, f->threat, f->n_threat * sizeof *f->threat);
+ #ifdef SFNET_MULTIVERSION
+-    if (wide) {
+-        apply_delta(c,sub,add);
+-        activate_pair(c->sums,x);
+-        return c->psqt[bucket];
+-    }
++    if (wide) activate_pair(c->sums,x);
++    else
+ #endif
+-    update(c, sub->psq, sub->n_psq, add->psq, add->n_psq, 1);
+-    update(c, sub->threat, sub->n_threat, add->threat, add->n_threat, 0);
+     for (int i = 0; i < L1/2; ++i) {
+         int a = clipped((int16_t)c->sums[i], 255);
+         int b = clipped((int16_t)c->sums[i + L1/2], 255);
+@@ -292,6 +316,27 @@
+ typedef void Layer(const uint8_t *, int, const int32_t *, const int8_t (*)[128], int32_t *);
+ static Layer *layer;
+ #ifdef SFNET_MULTIVERSION
++__attribute__((target("avx512f,avx512bw,avx512vnni")))
++static void layer_vnni(const uint8_t *x, int n, const int32_t *bias,
++                       const int8_t w[][128], int32_t result[32]) {
++    __m512i a = _mm512_load_si512(bias), b = _mm512_load_si512(bias + 16);
++    for (int offset = 0; offset < n; offset += 64) {
++        __m512i block = _mm512_loadu_si512(x + offset);
++        unsigned mask = _mm512_test_epi32_mask(block, block);
++        while (mask) {
++            unsigned i = offset / 4 + __builtin_ctz(mask);
++            mask &= mask - 1;
++            int32_t v;
++            memcpy(&v, x + i*4, 4);
++            __m512i y = _mm512_set1_epi32(v);
++            a = _mm512_dpbusd_epi32(a, y, _mm512_load_si512(w[i]));
++            b = _mm512_dpbusd_epi32(b, y, _mm512_load_si512(w[i] + 64));
++        }
++    }
++    _mm512_storeu_si512(result, a);
++    _mm512_storeu_si512(result + 16, b);
++}
++
+ __attribute__((target("avx2")))
+ static void layer_avx2(const uint8_t *x, int n, const int32_t *bias,
+                        const int8_t w[][128], int32_t result[32]) {
+@@ -327,60 +372,13 @@
+     }
+ }
+ 
+-#ifdef SFNET_MULTIVERSION
+-// VNNI short head. Keep all 32 lanes of both hidden layers resident
+-// and preserve their original order for the direct skip connection.
+-#define VNNI_ATTR __attribute__((target("avx512f,avx512bw,avx512vnni")))
+-static bool use_vnni;
+-VNNI_ATTR static inline __m512i activated(__m512i a, __m512i b, int shift) {
+-    __m512i y = _mm512_inserti64x4(_mm512_castsi256_si512(_mm512_cvtsepi32_epi16(a)),
+-                                   _mm512_cvtsepi32_epi16(b), 1);
+-    __m512i q = _mm512_srli_epi16(_mm512_mulhi_epi16(y,y), 2*shift - 9);
+-    __m512i c = _mm512_srli_epi16(_mm512_max_epi16(y,_mm512_setzero_si512()), shift);
+-    return _mm512_inserti64x4(_mm512_castsi256_si512(_mm512_cvtsepi16_epi8(q)),
+-                              _mm512_cvtsepi16_epi8(c), 1);
+-}
+-VNNI_ATTR static int propagate_vnni(const Head *h, const uint8_t x[L1]) {
+-    __m512i a = _mm512_load_si512(h->b0), b = _mm512_load_si512(h->b0+16);
+-    for (unsigned offset=0; offset<L1; offset+=64) {
+-        __m512i block = _mm512_loadu_si512(x+offset);
+-        unsigned mask = _mm512_test_epi32_mask(block, block);
+-        while (mask) {
+-            unsigned i = offset / 4 + __builtin_ctz(mask);
+-            mask &= mask - 1;
+-            int32_t v;
+-            memcpy(&v, x+i*4, 4);
+-            __m512i y = _mm512_set1_epi32(v);
+-            a = _mm512_dpbusd_epi32(a, y, _mm512_load_si512(h->w0[i]));
+-            b = _mm512_dpbusd_epi32(b, y, _mm512_load_si512(h->w0[i]+64));
+-        }
+-    }
+-    __m128i skip = _mm512_extracti32x4_epi32(b, 3);
+-    int diff = _mm_extract_epi32(skip, 2) - _mm_extract_epi32(skip, 3);
+-    __m512i z = activated(a,b,7);
+-    _Alignas(64) int32_t bytes[16];
+-    _mm512_store_si512(bytes,z);
+-    a = _mm512_load_si512(h->b1);
+-    b = _mm512_load_si512(h->b1+16);
+-    for (int i=0; i<16; ++i) {
+-        __m512i y = _mm512_set1_epi32(bytes[i]);
+-        a = _mm512_dpbusd_epi32(a,y,_mm512_load_si512(h->w1[i]));
+-        b = _mm512_dpbusd_epi32(b,y,_mm512_load_si512(h->w1[i]+64));
+-    }
+-    __m512i last = activated(a,b,6);
+-    __m512i sum = _mm512_dpbusd_epi32(_mm512_setzero_si512(), z, _mm512_load_si512(h->w2));
+-    sum = _mm512_dpbusd_epi32(sum, last, _mm512_load_si512(h->w2+64));
+-    int64_t y = (int64_t)_mm512_reduce_add_epi32(sum) + h->b2 + diff;
+-    return (int)(y * 600 / 16384);
+-}
+-#endif
+-
+ static void select_kernels(void) {
+     layer = layer_portable;
+ #ifdef SFNET_MULTIVERSION
+     wide = __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw");
+     if (__builtin_cpu_supports("avx2")) layer = layer_avx2;
+-    use_vnni = wide && __builtin_cpu_supports("avx512vnni");
++    if (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw")
++        && __builtin_cpu_supports("avx512vnni")) layer = layer_vnni;
+ #endif
+ }
+ 
+@@ -393,9 +391,6 @@
+ }
+ 
+ static int propagate(const Head *h, const uint8_t x[L1]) {
+-#ifdef SFNET_MULTIVERSION
+-    if (use_vnni) return propagate_vnni(h,x);
+-#endif
+     int32_t a[32], b[32];
+     uint8_t z[128];
+     layer(x, L1, h->b0, h->w0, a);
+@@ -409,29 +404,15 @@
+ }
+ 
+ static int run(const Position *pos, int *psqt) {
+-    SFFeatures sub[2], add[2];
++    SFFeatures f[2];
+     uint8_t x[L1];
+     *psqt = 0;
+     if (!net || !pieces_cp(WHITE, KING) || !pieces_cp(BLACK, KING)) return 0;
+     int bucket = clipped((popcount(pieces()) - 1) / 4, 7);
+     int s = pos->sideToMove;
+-    unsigned slot = (square_of(WHITE,KING) + 11u * square_of(BLACK,KING)) & 63u;
+-    Pair *entry = &pairs_cache[slot];
+-    if (entry->stamp == generation)
+-        memcpy((char *)&scratch + offsetof(Position, byTypeBB), entry->snapshot, SNAP_BYTES);
+-    if (entry->stamp != generation || !sf_feature_delta(&scratch, pos, sub, add)) {
+-        sf_features(pos, add);
+-        for (int k=0; k<2; ++k) {
+-            Cache *c = &entry->c[k];
+-            memcpy(c->sums, net->bias, sizeof c->sums);
+-            memset(c->psqt, 0, sizeof c->psqt);
+-            sub[k].n_psq = sub[k].n_threat = 0;
+-        }
+-        entry->stamp = generation;
+-    }
+-    memcpy(entry->snapshot, (const char *)pos + offsetof(Position, byTypeBB), SNAP_BYTES);
+-    uint32_t us = transform(&entry->c[s], sub+s, add+s, x, bucket);
+-    uint32_t them = transform(&entry->c[1-s], sub+1-s, add+1-s, x + L1/2, bucket);
++    sf_features(pos, f);
++    uint32_t us = transform(&f[s], s, x, bucket);
++    uint32_t them = transform(&f[1-s], 1-s, x + L1/2, bucket);
+     *psqt = (int32_t)(us - them) / 32;
+     return propagate(&net->head[bucket], x);
+ }
+--- a/src/timeman.c
++++ b/src/timeman.c
+@@ -47,62 +47,49 @@
+   // to nodes, and use resulting values in time management formulas.
+   // WARNING: Given npms (nodes per millisecond) must be much lower then
+   // the real engine speed to avoid time losses.
+-  // A fixed depth or node limit must not start a game clock. A fixed
+-  // movetime can instead be converted directly into a 64-bit node limit.
+-  if (npmsec && Limits.movetime) {
+-    uint64_t budget = (uint64_t)npmsec * Limits.movetime;
+-    if (!Limits.nodes || budget < Limits.nodes)
+-      Limits.nodes = budget;
+-    Limits.movetime = 0;
+-  }
+-  if (!Limits.time[us])
+-    Limits.time[!us] = 0; // no clock for the moving side
+-  if (npmsec && Limits.time[us]) {
+-    if (Time.availableNodes < 0) // Only once at game start
++  if (npmsec) {
++    if (!Time.availableNodes) // Only once at game start
+       Time.availableNodes = npmsec * Limits.time[us]; // Time is in msec
+ 
+     // Convert from millisecs to nodes
+-    Limits.time[us] = (int)clamp(Time.availableNodes, (int64_t)1, (int64_t)INT_MAX/2);
++    Limits.time[us] = (int)Time.availableNodes;
+     Limits.inc[us] *= npmsec;
+     Limits.npmsec = npmsec;
+   }
+ 
+   Time.startTime = Limits.startTime;
+ 
+-  // Scale the planning horizon for sub-second clocks. Preserve the
+-  // GUI's explicit moves-to-go horizon for cyclic time controls.
+-  const int unit = max(1,npmsec);
+-  const int ms = max(1, Limits.time[us] / unit);
++  // Maximum move horizon of 50 moves
+   int mtg = Limits.movestogo ? min(Limits.movestogo, PARAM(TimeHorizon)) : PARAM(TimeHorizon);
+-  if (!Limits.movestogo && ms < PARAM(TimePanic))
+-    mtg = max(1, mtg * ms / max(1, PARAM(TimePanic)));
+ 
+-  // An overhead estimate larger than the increment should not cancel
+-  // the entire planning budget for small but nonzero increments.
+-  const int64_t overhead = (int64_t)moveOverhead * unit;
+-  const int64_t reserve = Limits.inc[us]
+-      ? min(overhead,(int64_t)Limits.inc[us] * PARAM(TimeIncrement) / 100)
+-      : min(overhead,(int64_t)Limits.time[us]/(3*mtg));
+-  int64_t timeLeft = max((int64_t)1,(int64_t)Limits.time[us] - overhead
+-                            + ((int64_t)Limits.inc[us]-reserve)*(mtg-1));
+-  timeLeft = max((int64_t)1,slowMover*timeLeft*PARAM(TimeScale)/10000);
+-
+-  if (!Limits.movestogo) {
+-    double logSec = log10(ms*0.001);
+-    double slope = min(0.0029869 + 0.00033554 * logSec,0.004905);
+-    optScale = min(0.012112 + pow(ply+3.22713,0.46866)*slope,
+-                   0.19404*Limits.time[us]/timeLeft);
+-    maxScale = min(6.873, max(3.3744+3.0608*logSec,3.1441)+ply/12.352);
+-  } else {
+-    optScale = min((0.88+ply/116.4)/mtg,0.88*Limits.time[us]/timeLeft);
+-    maxScale = 1.3+0.11*mtg;
++  // Make sure that timeLeft > 0 since we may use it as a divisor
++  TimePoint timeLeft = max((int64_t)1, (int64_t)Limits.time[us] + (int64_t)Limits.inc[us] * (mtg - 1) - moveOverhead * (2 + mtg));
++
++  // A user may scale time usage by setting UCI option "Slow Mover".
++  // Default is 100 and changing this value will probably lose Elo.
++  timeLeft = max((int64_t)1, slowMover * timeLeft * PARAM(TimeScale) / 10000);
++
++  // x basetime (+z increment)
++  // If there is a healthy increment, timeLeft can exceed actual available
++  // game time for the current move, so also cap to 20% of available game time.
++  if (Limits.movestogo == 0) {
++    optScale = min(0.0084 + pow(ply + 3.0, 0.5) * 0.0042,
++                    0.2 * Limits.time[us] / (double)timeLeft);
++    maxScale = min(7.0, 4.0 + ply / 12.0);
+   }
+-  Time.optimumTime = max(1.0, optScale*timeLeft);
+-  Time.maximumTime = max(1.0,min(0.01*PARAM(TimeCap)*Limits.time[us]-overhead,
+-                                 maxScale*Time.optimumTime));
++  // x moves in y seconds (+z increment)
++  else {
++    optScale = min((0.8 + ply / 120.0) / mtg,
++                     0.8 * Limits.time[us] / (double)timeLeft);
++    maxScale = min(6.3, 1.5 + 0.11 * mtg);
++  }
++
++  // Never use more than 80% of the available time for this move
++  Time.optimumTime = optScale * timeLeft;
++  Time.maximumTime = min(0.01 * PARAM(TimeCap) * Limits.time[us] - moveOverhead, maxScale * Time.optimumTime);
+ 
+   if (use_time_management()) {
+-    int strength = log(max(1.0, Time.optimumTime * (double)Threads.numThreads / 10)) * 60;
++    int strength = log(max(1, (int)(Time.optimumTime * Threads.numThreads  / 10))) * 60;
+     Time.tempoNNUE = clamp((strength + 264) / 24, 18, 30);
+   } else
+     Time.tempoNNUE = 28; // default for no time given
+--- a/src/tt.c
++++ b/src/tt.c
+@@ -127,26 +127,24 @@
+   TTEntry *tte = tt_first_entry(key);
+   uint16_t key16 = key; // Use the low 16 bits as key inside the cluster
+ 
+-  for (int i = 0; i < ClusterSize; i++) {
+-    const unsigned depth = atomic_load_explicit(&tte[i].depth8,memory_order_relaxed);
+-    if (!depth || atomic_load_explicit(&tte[i].key16,memory_order_relaxed)==key16) {
+-      *found = depth != 0;
++  for (int i = 0; i < ClusterSize; i++)
++    if (tte[i].key16 == key16 || !tte[i].depth8) {
++//      if ((tte[i].genBound8 & 0xF8) != TT.generation8 && tte[i].key16)
++      atomic_store_explicit(&tte[i].genBound8, TT.generation8 | (tte[i].genBound8 & 0x7), memory_order_relaxed); // Refresh
++      *found = tte[i].depth8;
+       return &tte[i];
+     }
+-  }
+ 
+-  int lowest = INT_MAX;
++  // Find an entry to be replaced according to the replacement strategy
+   TTEntry *replace = tte;
+-  for (int i = 0; i < ClusterSize; i++) {
+-    uint8_t gen = atomic_load_explicit(&tte[i].genBound8,memory_order_relaxed);
+-    unsigned age = (uint8_t)(TT.generation8 - (gen & 0xf8)) >> 3;
+-    int priority = (int)atomic_load_explicit(&tte[i].depth8,memory_order_relaxed)
+-                 - (int)age * PARAM(TTAge);
+-    if (priority < lowest) {
+-      lowest = priority;
++  for (int i = 1; i < ClusterSize; i++)
++    // Due to our packed storage format for generation and its cyclic
++    // nature we add 263 (256 is the modulus plus 7 to keep the unrelated
++    // lowest three bits from affecting the result) to calculate the entry
++    // age correctly even after generation8 overflows into the next cycle.
++    if ( replace->depth8 - (((263 + TT.generation8 - replace->genBound8) & 0xF8) >> 3) * PARAM(TTAge)
++        >  tte[i].depth8 - (((263 + TT.generation8 -   tte[i].genBound8) & 0xF8) >> 3) * PARAM(TTAge))
+       replace = &tte[i];
+-    }
+-  }
+ 
+   *found = false;
+   return replace;
+--- a/src/tt.h
++++ b/src/tt.h
+@@ -84,11 +84,9 @@
+     atomic_store_explicit(&tte->move16, (uint16_t)m, memory_order_relaxed);
+ 
+   // Don't overwrite more valuable entries
+-  // Age on write rather than on probe. Read-only probes avoid bouncing
+-  // shared hash lines between workers, particularly at the top of the tree.
+-  if (b == BOUND_EXACT || (uint16_t)k != tte->key16
+-      || d - DEPTH_OFFSET + (pv ? PARAM(TTPV) : 0) > tte->depth8 - PARAM(TTDepthBonus)
+-      || (PARAM(TTFresh) && (tte->genBound8 & 0xf8) != TT.generation8))
++  if (  (uint16_t)k != tte->key16
++      || d - DEPTH_OFFSET > tte->depth8 - PARAM(TTDepthBonus)
++      || b == BOUND_EXACT)
+   {
+     assert(d > DEPTH_OFFSET && d < 256 + DEPTH_OFFSET);
+ 

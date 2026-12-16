@@ -1,0 +1,8 @@
+$ taskset -c 7,8 python3 tests/state.py ./cerebrum --all960 --random 300 --malformed 500 
+Cerebrum 0.2.0 64: 19 UCI options
+OK FEN, d, flip, key consistency: 1279 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 507 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
+exit 0

@@ -1,0 +1,42 @@
+--- a/src/search.c
++++ b/src/search.c
+@@ -703,8 +703,6 @@
+ {
+   const bool PvNode = NT == PV;
+   const bool rootNode = PvNode && ss->ply == 0;
+-  // Repeated positive extensions must never index reductions beyond MAX_MOVES.
+-  depth = min(depth, MAX_PLY - 1);
+   const Depth maxNextDepth = rootNode ? depth : depth + 1;
+ 
+   // Check if we have an upcoming move which draws by repetition, or if the
+@@ -957,7 +955,7 @@
+              ? (ss->staticEval > (ss-4)->staticEval || (ss-4)->staticEval == VALUE_NONE)
+              :  ss->staticEval > (ss-2)->staticEval;
+ 
+-  // The selective variant uses the change since our previous turn
++  // The selective variant uses the sign of the last two static changes
+   // and the available hash move. Keep the old path for paired ablation.
+   if (PARAM(SearchSelective)) {
+     if (!PvNode && !excludedMove && !ss->ttPv && abs(beta) < VALUE_KNOWN_WIN) {
+@@ -1090,7 +1088,7 @@
+     ss->ttPv = ttPv;
+   }
+ 
+-  // Step 10. Internal iterative reduction when no hash move is available.
++  // Step 10. If the position is not in TT, decrease depth by 2
+   if (depth >= PARAM(IIRDepth) && !ttMove && (PvNode || (PARAM(SearchSelective) && cutNode)))
+     depth -= PARAM(SearchSelective) ? 1 : 2;
+ 
+@@ -1630,12 +1628,6 @@
+   assert(0 <= ss->ply && ss->ply < MAX_PLY);
+ 
+   if (PARAM(QSelective) && !InCheck) {
+-    // Detect stalemate before stand pat in bare-king or blocked pawn endings.
+-    // This scratch region is free until our own move picker starts.
+-    if (!non_pawn_material_c(stm())
+-        && !(shift_bb(pawn_push(stm()), pieces_cp(stm(), PAWN)) & ~pieces())
+-        && generate_legal(pos, (ss-1)->endMoves) == (ss-1)->endMoves)
+-      return VALUE_DRAW;
+     // As in modern Stockfish, use captures and promotions in quiet nodes;
+     // deep captures are not restricted to immediate recaptures.
+     depth = DEPTH_QS_NO_CHECKS;

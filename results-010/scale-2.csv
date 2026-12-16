@@ -1,0 +1,17 @@
+engine,name,threads,hash_mb,run,kind,limit,position,move,depth,nodes,wall_ms,wall_nps,reported_nps
+A,Cerebrum 0.1.0 64 BMI2,2,16,0,search,350,e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4 d2d4 e4d6,b5c6,16,384881,350.22,1098971,1096527
+B,Stockfish 19,2,16,0,search,350,e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4 d2d4 e4d6,b5c6,22,682889,349.433,1954277,1951111
+B,Stockfish 19,2,16,0,search,350,e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 e1g1 d7d6,c2c3,21,636549,350.446,1816395,1818711
+A,Cerebrum 0.1.0 64 BMI2,2,16,0,search,350,e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 e1g1 d7d6,c2c3,14,268648,350.02,767523,765378
+A,Cerebrum 0.1.0 64 BMI2,2,16,0,search,350,e2e4 e7e5 b1c3 g8f6 f2f4 d7d5 f4e5 f6e4,g1f3,14,225629,367.947,613210,619859
+B,Stockfish 19,2,16,0,search,350,e2e4 e7e5 b1c3 g8f6 f2f4 d7d5 f4e5 f6e4,g1f3,19,608832,350.937,1734874,1739520
+B,Stockfish 19,2,16,0,search,350,e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6,c1e3,19,608289,349.719,1739366,1737968
+A,Cerebrum 0.1.0 64 BMI2,2,16,0,search,350,e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6,f2f3,13,312764,349.457,895001,891065
+B,Stockfish 19,2,16,1,search,350,e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4 d2d4 e4d6,b5c6,22,688991,350.483,1965835,1968545
+A,Cerebrum 0.1.0 64 BMI2,2,16,1,search,350,e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4 d2d4 e4d6,b5c6,16,366433,349.4,1048749,1043968
+A,Cerebrum 0.1.0 64 BMI2,2,16,1,search,350,e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 e1g1 d7d6,c2c3,14,228420,353.69,645819,648920
+B,Stockfish 19,2,16,1,search,350,e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 e1g1 d7d6,c2c3,20,652746,350.044,1864754,1864988
+B,Stockfish 19,2,16,1,search,350,e2e4 e7e5 b1c3 g8f6 f2f4 d7d5 f4e5 f6e4,g1f3,20,686615,349.812,1962813,1961757
+A,Cerebrum 0.1.0 64 BMI2,2,16,1,search,350,e2e4 e7e5 b1c3 g8f6 f2f4 d7d5 f4e5 f6e4,g1f3,15,305739,350.128,873222,871051
+A,Cerebrum 0.1.0 64 BMI2,2,16,1,search,350,e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6,c1e3,15,316423,350.05,903937,901490
+B,Stockfish 19,2,16,1,search,350,e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6,c1e3,18,664784,350.371,1897370,1899382

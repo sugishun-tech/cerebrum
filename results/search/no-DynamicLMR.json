@@ -1,0 +1,97 @@
+{
+  "settings": {
+    "engine": "./select",
+    "baseline": "./select",
+    "arg_a": [],
+    "set_a": [],
+    "arg_b": [
+      "--extended"
+    ],
+    "set_b": [
+      "Cerebrum.DynamicLMR=0"
+    ],
+    "games": 32,
+    "threads": 1,
+    "hash": 16,
+    "jobs": 3,
+    "nodes": 1800,
+    "tc": null,
+    "time_ratio": 1.0,
+    "max_plies": 512,
+    "suite": "train",
+    "seed": 42,
+    "out": "results/no-DynamicLMR",
+    "sprt": null,
+    "force": false
+  },
+  "chess_version": "2.0.0",
+  "sha256_a": "e8d658a6a55850198c912038fea85c37b9b0be88dbcdb7f215250cfabc6828e3",
+  "sha256_b": "e8d658a6a55850198c912038fea85c37b9b0be88dbcdb7f215250cfabc6828e3",
+  "sha256_openings": "16950c7800e61ba2c6d4dcd3d4a3bc0aea28d54cbdbd13acdfa7cf4e97b5224a",
+  "opening_count": 30,
+  "sampling": "iid with replacement",
+  "pairs": 16,
+  "pentanomial": [
+    1,
+    6,
+    2,
+    6,
+    1
+  ],
+  "score": 0.5,
+  "elo": 0.0,
+  "score_ci95": [
+    0.1961017244402252,
+    0.8038982755597749
+  ],
+  "elo_ci95": [
+    -245.0878737450124,
+    245.08787374501247
+  ],
+  "pair_variance": 0.08333333333333333,
+  "wins": 10,
+  "draws": 12,
+  "losses": 10,
+  "terminations": {
+    "checkmate": 20,
+    "threefold_repetition": 5,
+    "insufficient_material": 6,
+    "fifty_moves": 1
+  },
+  "engines": {
+    "A": {
+      "moves": 2364,
+      "infos": 2364,
+      "ms": 8440.736533997551,
+      "depth": 22906,
+      "nps": 1227145977,
+      "nodes": 4245606,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Cerebrum 0.1.0 64 BMI2",
+      "mean_depth": 9.689509306260575,
+      "mean_nps": 519097.2829949239,
+      "mean_ms": 3.5705315287637696
+    },
+    "B": {
+      "moves": 2364,
+      "infos": 2364,
+      "ms": 8278.258450990506,
+      "depth": 22522,
+      "nps": 1236779457,
+      "nodes": 4244151,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Cerebrum 0.1.0 64 BMI2",
+      "mean_depth": 9.527072758037225,
+      "mean_nps": 523172.3591370558,
+      "mean_ms": 3.50180137520749
+    }
+  },
+  "distinct_openings": 12,
+  "finished": true
+}

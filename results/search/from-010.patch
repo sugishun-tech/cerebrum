@@ -1,0 +1,226 @@
+--- a/src/search.c
++++ b/src/search.c
+@@ -1,6 +1,8 @@
+ /*
+   Stockfish, a UCI chess playing engine derived from Glaurung 2.1
+-  Copyright (C) 2004-2020 The Stockfish developers
++  Copyright (C) 2004-2026 The Stockfish developers
++  Selective search adapted from Stockfish sf_19/src/search.cpp
++  Copyright (C) 2026 The Cerebrum contributors
+ 
+   Stockfish is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+@@ -701,6 +703,8 @@
+ {
+   const bool PvNode = NT == PV;
+   const bool rootNode = PvNode && ss->ply == 0;
++  // Repeated positive extensions must never index reductions beyond MAX_MOVES.
++  depth = min(depth, MAX_PLY - 1);
+   const Depth maxNextDepth = rootNode ? depth : depth + 1;
+ 
+   // Check if we have an upcoming move which draws by repetition, or if the
+@@ -953,8 +957,23 @@
+              ? (ss->staticEval > (ss-4)->staticEval || (ss-4)->staticEval == VALUE_NONE)
+              :  ss->staticEval > (ss-2)->staticEval;
+ 
+-  // Step 7. Futility pruning: child node
+-  if (   !PvNode
++  // The selective variant uses the change since our previous turn
++  // and the available hash move. Keep the old path for paired ablation.
++  if (PARAM(SearchSelective)) {
++    if (!PvNode && !excludedMove && !ss->ttPv && abs(beta) < VALUE_KNOWN_WIN) {
++      if (depth <= 3 && eval < alpha - PARAM(RazorQuadratic) * depth * depth)
++        return qsearch_NonPV_false(pos, ss, alpha, 0);
++
++      if (depth < PARAM(FutilityDepth) && eval >= beta && eval < VALUE_KNOWN_WIN
++          && (!ttMove || is_capture_or_promotion(pos,ttMove))) {
++        int unit = PARAM(FutilityMargin) * PARAM(RFPPercent) / 100;
++        int margin = (unit + min(depth,10)*2 - (!ss->ttHit ? unit / 4 : 0)) * depth;
++        margin -= 2 * improving * unit;
++        if (eval - margin >= beta)
++          return beta + (eval - beta) * PARAM(FailHighWeight) / 100;
++      }
++    }
++  } else if (   !PvNode
+       &&  depth < PARAM(FutilityDepth)
+       &&  eval - futility_margin(depth, improving) >= beta
+       &&  eval < VALUE_KNOWN_WIN)  // Do not return unproven wins
+@@ -963,6 +982,7 @@
+   // Step 8. Null move search with verification search (is omitted in PV nodes)
+   if (   !PvNode
+       && PARAM(NullMove)
++      && (!PARAM(SearchSelective) || (cutNode && beta > -1500))
+       && (ss-1)->currentMove != MOVE_NULL
+       && (ss-1)->statScore < 24185
+       && eval >= beta
+@@ -977,6 +997,8 @@
+     // Null move dynamic reduction based on depth and value
+     Depth R = (PARAM(NullBase) + PARAM(NullSlope) * depth) / 256 + min((eval - beta) / PARAM(NullDivisor), 3);
+ 
++    if (PARAM(SearchSelective))
++      R += 1 + (depth >= 9);
+     ss->currentMove = MOVE_NULL;
+     ss->history = &(*pos->counterMoveHistory)[0][0][0][0];
+ 
+@@ -1009,6 +1031,9 @@
+     }
+   }
+ 
++  if (PARAM(SearchSelective) && ss->staticEval >= beta)
++    improving = true;
++
+   probCutBeta = beta + PARAM(ProbCutMargin) - PARAM(ProbCutImproving) * improving;
+ 
+   // Step 9. ProbCut
+@@ -1057,15 +1082,17 @@
+                 && ttValue != VALUE_NONE))
+             tte_save(tte, posKey, value_to_tt(value, ss->ply), ttPv,
+                 BOUND_LOWER, depth - 3, move, rawEval);
++          if (PARAM(SearchSelective) && abs(value) < VALUE_TB_WIN_IN_MAX_PLY)
++            return value - (probCutBeta - beta);
+           return value;
+         }
+       }
+     ss->ttPv = ttPv;
+   }
+ 
+-  // Step 10. If the position is not in TT, decrease depth by 2
+-  if (PvNode && depth >= PARAM(IIRDepth) && !ttMove)
+-    depth -= 2;
++  // Step 10. Internal iterative reduction when no hash move is available.
++  if (depth >= PARAM(IIRDepth) && !ttMove && (PvNode || (PARAM(SearchSelective) && cutNode)))
++    depth -= PARAM(SearchSelective) ? 1 : 2;
+ 
+ moves_loop: // When in check search starts from here
+ 
+@@ -1344,10 +1371,28 @@
+           r -= ss->statScore / PARAM(LMRHistory);
+       }
+ 
++      if (PARAM(DynamicLMR)) {
++        if (cutNode && !ttMove) r++;
++        if (givesCheck) r--;
++        if (captureOrPromotion) {
++          int hist = (*pos->captureHistory)[movedPiece][to_sq(move)][type_of_p(captured_piece())];
++          r -= clamp(hist / 3400, -1, 1);
++        } else if (!inCheck) {
++          // Scale from the quiet history score, net of the existing term.
++          r -= ss->statScore / max(PARAM(LMRHistory) / 2, 1)
++             - ss->statScore / PARAM(LMRHistory);
++        }
++      }
+       Depth d = clamp(newDepth - r, 1, newDepth + (r < -1 && moveCount <= 5));
+ 
+       value = -search_NonPV(pos, ss+1, -(alpha+1), d, 1);
+ 
++      if (PARAM(DynamicLMR) && value > alpha && d < newDepth && abs(bestValue) < VALUE_KNOWN_WIN) {
++        if (value > bestValue + PARAM(LMRResearch) && ss->ply < 2 * pos->rootDepth)
++          newDepth++;
++        else if (value < bestValue + 7 && newDepth > 1)
++          newDepth--;
++      }
+       doFullDepthSearch = value > alpha && d < newDepth;
+       didLMR = true;
+     } else {
+@@ -1584,6 +1629,17 @@
+ 
+   assert(0 <= ss->ply && ss->ply < MAX_PLY);
+ 
++  if (PARAM(QSelective) && !InCheck) {
++    // Detect stalemate before stand pat in bare-king or blocked pawn endings.
++    // This scratch region is free until our own move picker starts.
++    if (!non_pawn_material_c(stm())
++        && !(shift_bb(pawn_push(stm()), pieces_cp(stm(), PAWN)) & ~pieces())
++        && generate_legal(pos, (ss-1)->endMoves) == (ss-1)->endMoves)
++      return VALUE_DRAW;
++    // As in modern Stockfish, use captures and promotions in quiet nodes;
++    // deep captures are not restricted to immediate recaptures.
++    depth = DEPTH_QS_NO_CHECKS;
++  }
+   // Decide whether or not to include checks: this fixes also the type of
+   // TT entry depth that we are going to use. Note that in qsearch we use
+   // only two types of depth in TT: DEPTH_QS_CHECKS or DEPTH_QS_NO_CHECKS.
+@@ -1632,13 +1688,15 @@
+         tte_save(tte, posKey, value_to_tt(bestValue, ss->ply), false,
+             BOUND_LOWER, DEPTH_NONE, 0, rawEval);
+ 
++      if (PARAM(QSelective) && abs(bestValue) < VALUE_KNOWN_WIN && abs(beta) < VALUE_KNOWN_WIN)
++        return beta + (bestValue - beta) * PARAM(FailHighWeight) / 100;
+       return bestValue;
+     }
+ 
+     if (PvNode && bestValue > alpha)
+       alpha = bestValue;
+ 
+-    futilityBase = bestValue + PARAM(QMargin);
++    futilityBase = (PARAM(QSelective) ? ss->staticEval : bestValue) + PARAM(QMargin);
+   }
+ 
+   ss->history = &(*pos->counterMoveHistory)[0][0][0][0];
+@@ -1647,12 +1705,16 @@
+   // to search the moves. Because the depth is <= 0 here, only captures,
+   // queen promotions and checks (only if depth >= DEPTH_QS_CHECKS) will
+   // be generated.
++  if (PARAM(QSelective) && !InCheck && ttMove && !is_capture_or_promotion(pos,ttMove))
++    ttMove = 0;
+   mp_init_q(pos, ttMove, depth, to_sq((ss-1)->currentMove));
+ 
+   // Loop through the moves until no moves remain or a beta cutoff occurs
+   while ((move = next_move(pos, 0))) {
+     assert(move_is_ok(move));
+ 
++    if (PARAM(QSelective) && !is_legal(pos, move))
++      continue;
+     givesCheck = gives_check(pos, ss, move);
+ 
+     moveCount++;
+@@ -1660,6 +1722,7 @@
+     // Futility pruning and moveCount pruning
+     if (    bestValue > VALUE_TB_LOSS_IN_MAX_PLY
+         && !givesCheck
++        && (!PARAM(QSelective) || to_sq(move) != to_sq((ss-1)->currentMove))
+         &&  futilityBase > -VALUE_KNOWN_WIN
+         && type_of_m(move) != PROMOTION)
+     {
+@@ -1673,22 +1736,23 @@
+         continue;
+       }
+ 
+-      if (futilityBase <= alpha && !see_test(pos, move, 1)) {
+-        bestValue = max(bestValue, futilityBase);
++      if (PARAM(QSelective) ? !see_test(pos, move, alpha - futilityBase)
++                            : (futilityBase <= alpha && !see_test(pos, move, 1))) {
++        bestValue = max(bestValue, min(alpha, futilityBase));
+         continue;
+       }
+     }
+ 
+     // Do not search moves with negative SEE values
+     if (    bestValue > VALUE_TB_LOSS_IN_MAX_PLY
+-        && !see_test(pos, move, 0))
++        && !see_test(pos, move, PARAM(QSelective) ? -PARAM(QSeeMargin) : 0))
+       continue;
+ 
+     // Speculative prefetch as early as possible
+     prefetch(tt_first_entry(key_after(pos, move)));
+ 
+     // Check for legality just before making the move
+-    if (!is_legal(pos, move)) {
++    if (!PARAM(QSelective) && !is_legal(pos, move)) {
+       moveCount--;
+       continue;
+     }
+--- a/src/params.def
++++ b/src/params.def
+@@ -54,3 +54,11 @@
+ P(CorrectionRate,8,1,32,2,experimental,"Update weight per ply in 1/256 units")
+ P(NullReeval,1,0,1,1,search,"Recompute NNUE after passing the turn")
+ P(EvalCache,0,0,1,1,experimental,"Direct mapped per-worker score cache")
++P(SearchSelective,1,0,1,1,search,"Selective razoring and fail-high treatment")
++P(RazorQuadratic,285,120,700,24,prune,"Razoring threshold per depth squared")
++P(RFPPercent,24,10,100,3,prune,"Selective reverse futility slope percent")
++P(FailHighWeight,42,0,100,5,prune,"Static excess retained at early cutoff in percent")
++P(QSelective,1,0,1,1,search,"Capture-only quiescence with protected recaptures")
++P(QSeeMargin,48,0,140,6,prune,"Allowed SEE deficit in selective quiescence")
++P(DynamicLMR,1,0,1,1,lmr,"History-aware LMR and adaptive verification")
++P(LMRResearch,52,20,200,8,lmr,"Score gain threshold for a deeper LMR verification")

@@ -1,0 +1,10 @@
+Cerebrum 0.1.0 64 by Cerebrum, Cfish and Stockfish contributors
+readyok
+info string Pure NNUE evaluation using nn-1a298aa575a0.nnue enabled.
+info depth 1 seldepth 1 multipv 1 score cp 33 nodes 50 nps 4545 tbhits 0 time 11 pv d2d4
+info depth 2 seldepth 2 multipv 1 score cp 33 nodes 138 nps 10615 tbhits 0 time 13 pv d2d4 b7b6
+info depth 3 seldepth 3 multipv 1 score cp 62 nodes 415 nps 19761 tbhits 0 time 21 pv d2d4 c7c6 e2e4
+info depth 4 seldepth 4 multipv 1 score cp 59 nodes 739 nps 24633 tbhits 0 time 30 pv d2d4 e7e6 e2e4 d7d6
+info depth 5 seldepth 5 multipv 1 score cp 67 nodes 990 nps 26756 tbhits 0 time 37 pv d2d4 e7e6 e2e4 d7d6 f1e2
+info depth 6 seldepth 6 multipv 1 score cp 46 nodes 2714 nps 29824 tbhits 0 time 91 pv e2e4 c7c5 g1f3 e7e6 d2d4 c5d4 f3d4
+bestmove e2e4 ponder c7c5

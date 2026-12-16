@@ -1,0 +1,4 @@
+perft A 4 median wall nps 300939718.5
+perft B 4 median wall nps 199061549.0
+search A 32 median wall nps 459603.0
+search B 32 median wall nps 957903.5

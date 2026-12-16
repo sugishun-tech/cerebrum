@@ -1,0 +1,13 @@
+$ taskset -c 7,8 env ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 tests/check.py ./cerebrum-asan --reference ../../sf --strict-options --seed 38927 --random 100 --all960 --stress 40 --fuzz 100 --timeout 90 
+python-chess 2.0.0, seed 38927, random 100, all960 True
+Cerebrum 0.2.0 64: 19 UCI options
+Stockfish 19: 19 UCI options
+OK perft: 1072 python-chess divide comparisons (653258 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 40 stop/ponder cycles, WDL tested
+OK random UCI sequences: 48 divide, 52 restricted searches
+PASS
+exit 0

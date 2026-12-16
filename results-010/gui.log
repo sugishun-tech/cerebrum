@@ -1,0 +1,6 @@
+OK setup None plies 10 MultiPV 3
+OK setup 0 plies 10 MultiPV 3
+OK setup 43 plies 10 MultiPV 3
+OK setup 501 plies 10 MultiPV 3
+OK setup 959 plies 10 MultiPV 3
+PASS python-chess client 2.0.0

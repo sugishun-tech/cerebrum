@@ -1,0 +1,4 @@
+perft A 3 median wall nps 293546735
+perft B 3 median wall nps 298927475
+search A 18 median wall nps 690066.0
+search B 18 median wall nps 682768.5

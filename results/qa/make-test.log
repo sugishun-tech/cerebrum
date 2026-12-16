@@ -1,0 +1,34 @@
+$ taskset -c 7,8 make -s test 
+nn-1a298aa575a0.nnue: OK
+python-chess 2.0.0, seed 2026, random 24, all960 False
+Cerebrum 0.2.0 64: 19 UCI options
+OK perft: 36 python-chess divide comparisons (208144 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 8 stop/ponder cycles, WDL tested
+PASS
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.519s
+
+OK
+OK 66 parameters incl. both boundaries and rejection
+OK extended UCI and config parser
+OK export, external reload, fallback, spaces in paths and debug log
+PASS
+OK setup None plies 10 MultiPV 3
+OK setup 0 plies 10 MultiPV 3
+OK setup 43 plies 10 MultiPV 3
+OK setup 501 plies 10 MultiPV 3
+OK setup 959 plies 10 MultiPV 3
+PASS python-chess client 2.0.0
+Cerebrum 0.2.0 64: 19 UCI options
+OK FEN, d, flip, key consistency: 83 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 71 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
+OK
+exit 0

@@ -1,0 +1,8 @@
+$ taskset -c 7,8 env ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 tests/state.py ./cerebrum-asan --random 100 --malformed 500 --timeout 90 
+Cerebrum 0.2.0 64: 19 UCI options
+OK FEN, d, flip, key consistency: 119 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 507 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
+exit 0

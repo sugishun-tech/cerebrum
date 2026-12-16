@@ -1,0 +1,4 @@
+perft A 5 median wall nps 305011319
+perft B 5 median wall nps 189994396
+search A 60 median wall nps 676763.5
+search B 60 median wall nps 958202.5

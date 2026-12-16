@@ -1,0 +1,9 @@
+Python 3.12.16
+chess 2.0.0
+gcc (Debian 14.2.0-19) 14.2.0
+pid 5's current affinity list: 7,8
+9a4c2f0b5aa10ea4dfb4dde747e4385d72ea0d6acd17491a816ecb496ccbe892  ./cerebrum
+9974f24bafffdcc42f53ebfa8b06c4c44c52d132d09a9b9e79555add04c82d88  ./cerebrum-native
+0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19  ../../sf
+b3888efbc90728a3b0e2ad543c6e5caa16ecfbd54f416dc8167dfa3a9474d308  config.toml
+f1d5d7f6db7c72bc1dfcd5e7e7e61ef3e64af6c501130a130c97127adeae2379  ./cerebrum-asan

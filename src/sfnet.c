@@ -1,0 +1,468 @@
+/*
+ * Cerebrum C implementation of the Stockfish 19 evaluator.
+ * Derived from src/nnue, src/evaluate.cpp and src/uci.cpp in Stockfish sf_19.
+ * Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS).
+ * Copyright (C) 2026 The Cerebrum contributors.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Provided without warranty. See LICENSE for the GNU GPL.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(SFNET_SCALAR)
+#define SFNET_MULTIVERSION
+#include <immintrin.h>
+#endif
+#include "position.h"
+#include "sfnet.h"
+#include "sf_features.h"
+
+enum { L1 = 1024, PSQ = 22528, THREAT = 59808, PAIR = 4560,
+       TPP = THREAT + PAIR, BUCKETS = 8 };
+typedef struct {
+    _Alignas(64) int32_t b0[32], b1[32];
+    int8_t w0[L1/4][128], w1[64/4][128], w2[128];
+    int32_t b2;
+} Head;
+typedef struct {
+    _Alignas(64) int16_t bias[L1], psq[PSQ][L1];
+    int8_t tpp[TPP][L1];
+    int32_t psqt[PSQ][BUCKETS], tppt[TPP][BUCKETS];
+    Head head[BUCKETS];
+} Net;
+
+static Net *net;
+static void select_kernels(void);
+static uint64_t generation;
+static bool initialized;
+
+typedef struct { const uint8_t *ptr; size_t left; } Reader;
+
+static bool take(Reader *r, void *dst, size_t n) {
+    if (n > r->left) return false;
+    if (dst) memcpy(dst, r->ptr, n);
+    r->ptr += n;
+    r->left -= n;
+    return true;
+}
+
+// Debian x86-64 target. Refuse big-endian input hosts instead of silently
+// misreading the little-endian headers and int32 dense biases.
+static bool tag(Reader *r, uint32_t expected) {
+    uint32_t v;
+    return take(r, &v, 4) && v == expected;
+}
+
+static bool leb(Reader *r, void *dst, size_t n, int bits) {
+    static const char marker[] = "COMPRESSED_LEB128";
+    uint32_t bytes;
+    if (r->left < sizeof marker - 1 ||
+        memcmp(r->ptr, marker, sizeof marker - 1) ||
+        !take(r, NULL, sizeof marker - 1) || !take(r, &bytes, 4) ||
+        bytes < n || bytes > r->left) return false;
+    const uint8_t *p = r->ptr, *end = p + bytes;
+    uint8_t *out = dst;
+    for (size_t i = 0; i < n; ++i) {
+        int64_t value = 0;
+        int shift = 0;
+        uint8_t c;
+        do {
+            if (p == end || shift >= bits) return false;
+            c = *p++;
+            value |= (int64_t)(c & 127) << shift;
+            shift += 7;
+        } while (c & 128);
+        if (c & 64) value -= INT64_C(1) << shift;
+        if (bits == 16) {
+            if (value < INT16_MIN || value > INT16_MAX) return false;
+            int16_t x = (int16_t)value;
+            memcpy(out, &x, 2);
+            out += 2;
+        } else {
+            if (value < INT32_MIN || value > INT32_MAX) return false;
+            int32_t x = (int32_t)value;
+            memcpy(out, &x, 4);
+            out += 4;
+        }
+    }
+    return p == end && take(r, NULL, bytes);
+}
+
+// Prepack each group of four input bytes against all 32 destinations.
+// This gives both SIMD kernels contiguous aligned loads.
+static bool load_layer(Reader *r, int32_t bias[32], int8_t w[][128], int n) {
+    if (!take(r, bias, 32 * 4) || r->left < (size_t)n * 32) return false;
+    for (int j = 0; j < 32; ++j) {
+        // Keep head arithmetic bounded even for untrusted input weights.
+        if (bias[j] < -100000000 || bias[j] > 100000000) return false;
+        for (int i = 0; i < n / 4; ++i)
+            memcpy(w[i] + 4*j, r->ptr + j*n + 4*i, 4);
+    }
+    return take(r, NULL, 32*n);
+}
+
+static bool unpack(Reader r, Net *m) {
+    uint32_t length;
+    if (!tag(&r, 0x6a448afa) || !tag(&r, 0xa85b2205) ||
+        !take(&r, &length, 4) || !take(&r, NULL, length) ||
+        !tag(&r, 0xcb685313) ||
+        !leb(&r, m->bias, L1, 16) ||
+        !take(&r, m->tpp, THREAT * L1) ||
+        !leb(&r, m->tppt, THREAT * BUCKETS, 32) ||
+        !take(&r, m->tpp + THREAT, PAIR * L1) ||
+        !leb(&r, m->tppt + THREAT, PAIR * BUCKETS, 32) ||
+        !leb(&r, m->psq, PSQ * L1, 16) ||
+        !leb(&r, m->psqt, PSQ * BUCKETS, 32)) return false;
+    for (int k = 0; k < BUCKETS; ++k) {
+        Head *h = &m->head[k];
+        if (!tag(&r, 0x63337116) ||
+            !load_layer(&r, h->b0, h->w0, L1) ||
+            !load_layer(&r, h->b1, h->w1, 64) ||
+            !take(&r, &h->b2, 4) ||
+            !take(&r, h->w2, sizeof h->w2)) return false;
+    }
+    return !r.left;
+}
+
+bool sfnet_load_memory(const void *data, size_t size) {
+    if (!data || size < TPP * L1 || size > 256u * 1024 * 1024) return false;
+    Net *next = aligned_alloc(64, sizeof(Net));
+    if (!next) return false;
+    if (!unpack((Reader){data, size}, next)) {
+        free(next);
+        return false;
+    }
+    if (!initialized) {
+        sf_features_init();
+        select_kernels();
+        initialized = true;
+    }
+    free(net);
+    net = next;
+    ++generation;
+    return true;
+}
+
+bool sfnet_load(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    long length = fseek(f, 0, SEEK_END) ? -1 : ftell(f);
+    bool ok = false;
+    if (length >= TPP * L1 && length <= 256 * 1024 * 1024 &&
+        !fseek(f, 0, SEEK_SET)) {
+        size_t n = (size_t)length;
+        void *data = malloc(n);
+        ok = data && fread(data, 1, n, f) == n && sfnet_load_memory(data, n);
+        free(data);
+    }
+    fclose(f);
+    return ok;
+}
+
+bool sfnet_loaded(void) { return net != NULL; }
+void sfnet_free(void) { free(net); net = NULL; }
+
+typedef struct {
+    _Alignas(64) uint16_t sums[L1];
+    uint32_t psqt[BUCKETS];
+} Cache;
+
+// A pair of accumulators plus just the board portion of Position. The
+// large search histories are never copied. An index collision can only
+// trigger a fresh difference calculation or rebuild, never a stale score.
+enum { SNAP_BYTES = offsetof(Position, castlingRightsMask) - offsetof(Position, byTypeBB) };
+typedef struct {
+    Cache c[2];
+    uint8_t snapshot[SNAP_BYTES];
+    uint64_t stamp;
+} Pair;
+static _Thread_local Pair pairs_cache[64];
+static _Thread_local Position scratch;
+
+#ifdef SFNET_MULTIVERSION
+// Accumulate a tile in registers across changed rows. Each weight row
+// participates exactly once, including duplicates in the threat multiset.
+static bool wide;
+__attribute__((target("avx512f,avx512bw")))
+static void apply_delta(Cache *c, const SFFeatures *sub, const SFFeatures *add) {
+    __m256i p = _mm256_load_si256((const __m256i *)c->psqt);
+    for (unsigned i=0; i<sub->n_psq; ++i)
+        p = _mm256_sub_epi32(p, _mm256_load_si256((const __m256i *)net->psqt[sub->psq[i]]));
+    for (unsigned i=0; i<add->n_psq; ++i)
+        p = _mm256_add_epi32(p, _mm256_load_si256((const __m256i *)net->psqt[add->psq[i]]));
+    for (unsigned i=0; i<sub->n_threat; ++i)
+        p = _mm256_sub_epi32(p, _mm256_load_si256((const __m256i *)net->tppt[sub->threat[i]]));
+    for (unsigned i=0; i<add->n_threat; ++i)
+        p = _mm256_add_epi32(p, _mm256_load_si256((const __m256i *)net->tppt[add->threat[i]]));
+    _mm256_store_si256((__m256i *)c->psqt,p);
+
+    // One read and one write of each tile, regardless of how many
+    // piece-square and threat rows have been added or removed.
+    enum { N = 16 };
+    for (int off=0; off<L1; off+=N*32) {
+        __m512i v[N];
+        for (int k=0;k<N;k++) v[k]=_mm512_load_si512(c->sums+off+k*32);
+        for (unsigned i=0;i<sub->n_psq;i++) {
+            const int16_t *w = net->psq[sub->psq[i]] + off;
+            for (int k=0;k<N;k++) v[k]=_mm512_sub_epi16(v[k], _mm512_load_si512(w+k*32));
+        }
+        for (unsigned i=0;i<add->n_psq;i++) {
+            const int16_t *w = net->psq[add->psq[i]] + off;
+            for (int k=0;k<N;k++) v[k]=_mm512_add_epi16(v[k], _mm512_load_si512(w+k*32));
+        }
+        for (unsigned i=0;i<sub->n_threat;i++) {
+            const int8_t *w = net->tpp[sub->threat[i]] + off;
+            for (int k=0;k<N;k++) {
+                __m256i x = _mm256_load_si256((const __m256i *)(w+k*32));
+                v[k] = _mm512_sub_epi16(v[k], _mm512_cvtepi8_epi16(x));
+            }
+        }
+        for (unsigned i=0;i<add->n_threat;i++) {
+            const int8_t *w = net->tpp[add->threat[i]] + off;
+            for (int k=0;k<N;k++) {
+                __m256i x = _mm256_load_si256((const __m256i *)(w+k*32));
+                v[k] = _mm512_add_epi16(v[k], _mm512_cvtepi8_epi16(x));
+            }
+        }
+        for (int k=0;k<N;k++) _mm512_store_si512(c->sums+off+k*32,v[k]);
+    }
+}
+__attribute__((target("avx512f,avx512bw")))
+static void activate_pair(const uint16_t *sums,uint8_t *x) {
+    __m512i zero=_mm512_setzero_si512(), cap=_mm512_set1_epi16(255);
+    for (int i=0; i<L1/2; i+=32) {
+        __m512i a=_mm512_load_si512(sums+i);
+        __m512i b=_mm512_load_si512(sums+i+L1/2);
+        a=_mm512_max_epi16(zero,_mm512_min_epi16(cap,a));
+        b=_mm512_max_epi16(zero,_mm512_min_epi16(cap,b));
+        __m512i z=_mm512_srli_epi16(_mm512_mullo_epi16(a,b),9);
+        _mm256_storeu_si256((__m256i *)(x+i),_mm512_cvtepi16_epi8(z));
+    }
+}
+#endif
+
+static void update(Cache *restrict c, const uint16_t *sub, unsigned ns,
+                   const uint16_t *add, unsigned na, int isPsq) {
+    if (!(ns+na)) return;
+    for (unsigned i = 0; i < ns; ++i) {
+        unsigned id = sub[i];
+        const int32_t *p = isPsq ? net->psqt[id] : net->tppt[id];
+        for (int j = 0; j < BUCKETS; ++j) c->psqt[j] -= p[j];
+        if (isPsq)
+            for (int j = 0; j < L1; ++j) c->sums[j] -= net->psq[id][j];
+        else
+            for (int j = 0; j < L1; ++j) c->sums[j] -= net->tpp[id][j];
+    }
+    for (unsigned i = 0; i < na; ++i) {
+        unsigned id = add[i];
+        const int32_t *p = isPsq ? net->psqt[id] : net->tppt[id];
+        for (int j = 0; j < BUCKETS; ++j) c->psqt[j] += p[j];
+        if (isPsq)
+            for (int j = 0; j < L1; ++j) c->sums[j] += net->psq[id][j];
+        else
+            for (int j = 0; j < L1; ++j) c->sums[j] += net->tpp[id][j];
+    }
+}
+
+static int clipped(int x, int high) {
+    return x < 0 ? 0 : x > high ? high : x;
+}
+
+static uint32_t transform(Cache *c, const SFFeatures *sub, const SFFeatures *add,
+                          uint8_t *x, int bucket) {
+#ifdef SFNET_MULTIVERSION
+    if (wide) {
+        apply_delta(c,sub,add);
+        activate_pair(c->sums,x);
+        return c->psqt[bucket];
+    }
+#endif
+    update(c, sub->psq, sub->n_psq, add->psq, add->n_psq, 1);
+    update(c, sub->threat, sub->n_threat, add->threat, add->n_threat, 0);
+    for (int i = 0; i < L1/2; ++i) {
+        int a = clipped((int16_t)c->sums[i], 255);
+        int b = clipped((int16_t)c->sums[i + L1/2], 255);
+        x[i] = (uint8_t)(a * b >> 9);
+    }
+    return c->psqt[bucket];
+}
+
+// CPU dispatch occurs only at initialization. The portable executable
+// itself requires no AVX support. SFNET_SCALAR forces the reference kernel.
+typedef void Layer(const uint8_t *, int, const int32_t *, const int8_t (*)[128], int32_t *);
+static Layer *layer;
+#ifdef SFNET_MULTIVERSION
+__attribute__((target("avx2")))
+static void layer_avx2(const uint8_t *x, int n, const int32_t *bias,
+                       const int8_t w[][128], int32_t result[32]) {
+    __m256i a[4];
+    for (int k = 0; k < 4; ++k)
+        a[k] = _mm256_load_si256((const __m256i *)(bias + k*8));
+    for (int i = 0; i < n/4; ++i) {
+        int32_t v;
+        memcpy(&v, x + i*4, 4);
+        if (n > 64 && !v) continue;
+        __m256i y = _mm256_set1_epi32(v);
+        for (int k = 0; k < 4; ++k) {
+            __m256i wk = _mm256_load_si256((const __m256i *)(w[i] + k*32));
+            __m256i pair = _mm256_maddubs_epi16(y, wk);
+            a[k] = _mm256_add_epi32(a[k], _mm256_madd_epi16(pair, _mm256_set1_epi16(1)));
+        }
+    }
+    for (int k = 0; k < 4; ++k)
+        _mm256_storeu_si256((__m256i *)(result + k*8), a[k]);
+}
+#endif
+
+static void layer_portable(const uint8_t *x, int n, const int32_t *bias,
+                           const int8_t w[][128], int32_t result[32]) {
+    memcpy(result, bias, 32 * sizeof *bias);
+    for (int i = 0; i < n/4; ++i) {
+        const uint8_t *a = x + 4*i;
+        if (!(a[0] | a[1] | a[2] | a[3])) continue;
+        for (int j = 0; j < 32; ++j) {
+            const int8_t *b = w[i] + j*4;
+            result[j] += a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+        }
+    }
+}
+
+#ifdef SFNET_MULTIVERSION
+// VNNI short head. Keep all 32 lanes of both hidden layers resident
+// and preserve their original order for the direct skip connection.
+#define VNNI_ATTR __attribute__((target("avx512f,avx512bw,avx512vnni")))
+static bool use_vnni;
+VNNI_ATTR static inline __m512i activated(__m512i a, __m512i b, int shift) {
+    __m512i y = _mm512_inserti64x4(_mm512_castsi256_si512(_mm512_cvtsepi32_epi16(a)),
+                                   _mm512_cvtsepi32_epi16(b), 1);
+    __m512i q = _mm512_srli_epi16(_mm512_mulhi_epi16(y,y), 2*shift - 9);
+    __m512i c = _mm512_srli_epi16(_mm512_max_epi16(y,_mm512_setzero_si512()), shift);
+    return _mm512_inserti64x4(_mm512_castsi256_si512(_mm512_cvtsepi16_epi8(q)),
+                              _mm512_cvtsepi16_epi8(c), 1);
+}
+VNNI_ATTR static int propagate_vnni(const Head *h, const uint8_t x[L1]) {
+    __m512i a = _mm512_load_si512(h->b0), b = _mm512_load_si512(h->b0+16);
+    for (unsigned offset=0; offset<L1; offset+=64) {
+        __m512i block = _mm512_loadu_si512(x+offset);
+        unsigned mask = _mm512_test_epi32_mask(block, block);
+        while (mask) {
+            unsigned i = offset / 4 + __builtin_ctz(mask);
+            mask &= mask - 1;
+            int32_t v;
+            memcpy(&v, x+i*4, 4);
+            __m512i y = _mm512_set1_epi32(v);
+            a = _mm512_dpbusd_epi32(a, y, _mm512_load_si512(h->w0[i]));
+            b = _mm512_dpbusd_epi32(b, y, _mm512_load_si512(h->w0[i]+64));
+        }
+    }
+    __m128i skip = _mm512_extracti32x4_epi32(b, 3);
+    int diff = _mm_extract_epi32(skip, 2) - _mm_extract_epi32(skip, 3);
+    __m512i z = activated(a,b,7);
+    _Alignas(64) int32_t bytes[16];
+    _mm512_store_si512(bytes,z);
+    a = _mm512_load_si512(h->b1);
+    b = _mm512_load_si512(h->b1+16);
+    for (int i=0; i<16; ++i) {
+        __m512i y = _mm512_set1_epi32(bytes[i]);
+        a = _mm512_dpbusd_epi32(a,y,_mm512_load_si512(h->w1[i]));
+        b = _mm512_dpbusd_epi32(b,y,_mm512_load_si512(h->w1[i]+64));
+    }
+    __m512i last = activated(a,b,6);
+    __m512i sum = _mm512_dpbusd_epi32(_mm512_setzero_si512(), z, _mm512_load_si512(h->w2));
+    sum = _mm512_dpbusd_epi32(sum, last, _mm512_load_si512(h->w2+64));
+    int64_t y = (int64_t)_mm512_reduce_add_epi32(sum) + h->b2 + diff;
+    return (int)(y * 600 / 16384);
+}
+#endif
+
+static void select_kernels(void) {
+    layer = layer_portable;
+#ifdef SFNET_MULTIVERSION
+    wide = __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw");
+    if (__builtin_cpu_supports("avx2")) layer = layer_avx2;
+    use_vnni = wide && __builtin_cpu_supports("avx512vnni");
+#endif
+}
+
+static void activate(const int32_t *in, uint8_t *out, int shift) {
+    for (int i = 0; i < 32; ++i) {
+        int v = in[i] < -32768 ? -32768 : in[i] > 32767 ? 32767 : in[i];
+        out[i] = clipped(v*v >> (2*shift + 7), 127);
+        out[i+32] = clipped(v >> shift, 127);
+    }
+}
+
+static int propagate(const Head *h, const uint8_t x[L1]) {
+#ifdef SFNET_MULTIVERSION
+    if (use_vnni) return propagate_vnni(h,x);
+#endif
+    int32_t a[32], b[32];
+    uint8_t z[128];
+    layer(x, L1, h->b0, h->w0, a);
+    activate(a, z, 7);
+    layer(z, 64, h->b1, h->w1, b);
+    activate(b, z+64, 6);
+    int sum = 0;
+    for (int j = 0; j < 128; ++j) sum += h->w2[j] * z[j];
+    int64_t y = (int64_t)sum + h->b2 + a[30] - a[31];
+    return (int)(y * 600 / 16384);
+}
+
+static int run(const Position *pos, int *psqt) {
+    SFFeatures sub[2], add[2];
+    uint8_t x[L1];
+    *psqt = 0;
+    if (!net || !pieces_cp(WHITE, KING) || !pieces_cp(BLACK, KING)) return 0;
+    int bucket = clipped((popcount(pieces()) - 1) / 4, 7);
+    int s = pos->sideToMove;
+    unsigned slot = (square_of(WHITE,KING) + 11u * square_of(BLACK,KING)) & 63u;
+    Pair *entry = &pairs_cache[slot];
+    if (entry->stamp == generation)
+        memcpy((char *)&scratch + offsetof(Position, byTypeBB), entry->snapshot, SNAP_BYTES);
+    if (entry->stamp != generation || !sf_feature_delta(&scratch, pos, sub, add)) {
+        sf_features(pos, add);
+        for (int k=0; k<2; ++k) {
+            Cache *c = &entry->c[k];
+            memcpy(c->sums, net->bias, sizeof c->sums);
+            memset(c->psqt, 0, sizeof c->psqt);
+            sub[k].n_psq = sub[k].n_threat = 0;
+        }
+        entry->stamp = generation;
+    }
+    memcpy(entry->snapshot, (const char *)pos + offsetof(Position, byTypeBB), SNAP_BYTES);
+    uint32_t us = transform(&entry->c[s], sub+s, add+s, x, bucket);
+    uint32_t them = transform(&entry->c[1-s], sub+1-s, add+1-s, x + L1/2, bucket);
+    *psqt = (int32_t)(us - them) / 32;
+    return propagate(&net->head[bucket], x);
+}
+
+int sfnet_raw(const Position *pos) {
+    int psqt;
+    int v = run(pos, &psqt);
+    return v + psqt;
+}
+
+static int scaled_eval(const Position *pos, int units) {
+    int psqt;
+    int positional = run(pos, &psqt);
+    int64_t v = psqt + positional;
+    v -= v * abs(psqt - positional) / 18236;
+    int p = popcount(pieces_p(PAWN)), n = popcount(pieces_p(KNIGHT));
+    int b = popcount(pieces_p(BISHOP)), r = popcount(pieces_p(ROOK));
+    int q = popcount(pieces_p(QUEEN));
+    v += v * (534*p + 781*n + 825*b + 1276*r + 2538*q) / 91000;
+    v -= v * rule50_count() / 199;
+    // Zero optimism. Match SF19 static eval, with Cfish units instead
+    // of integer centipawns so as not to lose search resolution.
+    double m = (17 + clipped(p + 3*(n+b) + 5*r + 9*q - 17, 61)) / 58.0;
+    double a = ((-142.72052667*m + 372.35176398)*m - 340.71073572)*m + 415.23490212;
+    if (v > 31506) v = 31506;
+    if (v < -31506) v = -31506;
+    double scaled = v * units / a;
+    const int bound = VALUE_TB_WIN_IN_MAX_PLY - 2;
+    return scaled < -bound ? -bound : scaled > bound ? bound :
+           (int)(scaled + (scaled < 0 ? -0.5 : 0.5));
+}
+
+int sfnet_eval(const Position *pos) { return scaled_eval(pos, PawnValueEg); }
+int sfnet_cp(const Position *pos) { return scaled_eval(pos, 100); }
