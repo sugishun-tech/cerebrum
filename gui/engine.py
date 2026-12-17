@@ -283,6 +283,11 @@ class Engine(QObject):
             self._send(f"{_position(self._board)}\ngo movetime {ms}")
         elif self._state in ("thinking", "overtime", "discard"):
             if line.startswith("info ") and self._state != "discard":
+                # Cerebrum rolls back an invalid position. Its next
+                # bestmove may still look legal on the requested board.
+                if line.startswith(("info string Invalid position", "info string Invalid move")):
+                    self._fail(f"{self._name} が局面または棋譜を受け付けなかった")
+                    return
                 summary = _summary(line, self._board.turn)
                 if summary and summary != self._last_info:
                     self._last_info = summary

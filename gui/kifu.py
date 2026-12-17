@@ -72,7 +72,11 @@ QToolTip { color:#fff; background:#253735; border:0; padding:4px; }
 
 
 def executable(path):
-    return bool(path) and Path(path).is_file() and os.access(path, os.X_OK)
+    try:
+        return bool(path) and Path(path).is_file() and os.access(path, os.X_OK)
+    except (OSError, ValueError):
+        # A stale setting or an overlong pasted name must not abort a Qt slot.
+        return False
 
 
 def discover(slot):
@@ -279,7 +283,7 @@ class Window(QWidget):
             cfg = json.loads(self.store.read_text(encoding="utf8"))
             if not isinstance(cfg, dict):
                 cfg = {}
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             cfg = {}
 
         def number(key, default, limit):
@@ -374,6 +378,7 @@ class Window(QWidget):
         head.addStretch()
         self.step = label("", "muted")
         head.addWidget(self.step)
+        self._table_state = []
         self.table = QTableWidget(0, 3)
         t = self.table
         t.setHorizontalHeaderLabels(["手数", "白", "黒"])
@@ -527,6 +532,8 @@ class Window(QWidget):
     def replace(self, game, review=True):
         self.stop()
         self.game = game
+        self.table.setRowCount(0)
+        self._table_state.clear()
         self.paused = review and any(self.roles.values())
         self.refresh()
 
@@ -576,15 +583,26 @@ class Window(QWidget):
     def redraw_list(self):
         t = self.table
         t.setUpdatesEnabled(False)
-        t.clearContents()
-        t.setRowCount(0)
-        current = None
-        last_number = None
-        for n, side, san, ply in self.game.notation():
-            if n != last_number:
-                last_number = n
-                row = t.rowCount()
-                t.insertRow(row)
+        # Reuse unchanged Qt cells on every CPU turn and history step.
+        # A branch can replace the last move without changing the length.
+        length, index = self.game.length, self.game.index
+        offset = int(not self.game.board.root().turn)
+        rows = (length + offset + 1) // 2 if length else 0
+        t.setRowCount(rows)
+        if length < len(self._table_state) and rows and (length + offset) % 2:
+            t.takeItem(rows - 1, 2)  # shortened line ends after White
+        del self._table_state[length:]
+        for entry in self.game.notation():
+            n, side, san, ply = entry
+            state = (entry, ply == index, ply > index)
+            if ply > len(self._table_state):
+                self._table_state.append(state)
+            elif self._table_state[ply - 1] == state:
+                continue
+            else:
+                self._table_state[ply - 1] = state
+            row = (ply - 1 + offset) // 2
+            if (side or ply == 1) and not t.item(row, 0):
                 num = QTableWidgetItem(str(n))
                 num.setTextAlignment(Qt.AlignCenter)
                 num.setForeground(QColor("#687a74"))
@@ -593,21 +611,18 @@ class Window(QWidget):
             item = QTableWidgetItem(san)
             item.setTextAlignment(Qt.AlignCenter)
             item.setData(Qt.UserRole, ply)
-            if ply == self.game.index:
+            if ply == index:
                 item.setBackground(QColor(GREEN))
                 item.setForeground(QColor("white"))
-                current = item
-            if ply > self.game.index:
+            if ply > index:
                 item.setForeground(QColor("#80928b"))
             t.setItem(row, 1 if side else 2, item)
-        if current:
-            t.scrollToItem(current, QAbstractItemView.PositionAtCenter)
+        t.setUpdatesEnabled(True)
+        self.empty.setVisible(length == 0)
+        if index:
+            QTimer.singleShot(0, self.reveal_current)
         else:
             t.scrollToTop()
-        t.setUpdatesEnabled(True)
-        self.empty.setVisible(self.game.length == 0)
-        if current:
-            QTimer.singleShot(0, self.reveal_current)
         self.center_hint()
 
     def center_hint(self):
@@ -672,6 +687,9 @@ class Window(QWidget):
                     )
                 )
             )
+            if (not cpu and not self.error and not self.game.future
+                    and self.game.import_result != "*"):
+                self.detail.setText(f"PGN の結果 {self.game.import_result}。着手すると続きを編集")
         self.toggle.setText(
             "対局終了"
             if self.finished

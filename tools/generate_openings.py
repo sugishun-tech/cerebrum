@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build the v2 held-out opening set. No game results or Cerebrum output used."""
+"""Build a paired opening set. No game results or Cerebrum output used."""
 import argparse
 from pathlib import Path
 import random
@@ -114,17 +114,18 @@ f4 d5 Nf3 Nf6 e3
 """.strip().splitlines()
 
 
-def prior():
+def prior(fresh=False):
     ends = set()
     seen = set()
-    for suffix in ("train", "test"):
+    for suffix in (("train", "test", "v2") if fresh else ("train", "test")):
         path = Path(__file__).with_name(f"openings-{suffix}.txt")
         for line in path.read_text().splitlines():
             b = chess.Board()
             for move in line.partition("#")[0].split():
                 b.push_uci(move)
                 seen.add(b.epd())
-            ends.add(b.epd())
+            if b.move_stack:
+                ends.add(b.epd())
     return ends, seen
 
 
@@ -133,10 +134,10 @@ def balanced(b):
                for piece in chess.PIECE_TYPES)
 
 
-def generate(sf):
+def generate(sf, fresh=False):
     sf.configure({"Threads": 1, "Hash": 16})
-    rng = random.Random(20261217)
-    ends, avoid = prior()
+    rng = random.Random(603019 if fresh else 20261217)
+    ends, avoid = prior(fresh)
     families = []
     for san in SEEDS:
         b = chess.Board()
@@ -147,7 +148,7 @@ def generate(sf):
         else:
             families.append((b, rng.choice([10, 12, 14, 16])))
     lines = []
-    for _ in range(4):
+    for _ in range(10 if fresh else 4):
         rng.shuffle(families)
         for start, length in families:
             b = start.copy()
@@ -174,8 +175,8 @@ def generate(sf):
     raise RuntimeError(f"Only {len(lines)} usable positions")
 
 
-def verify(lines):
-    ends, avoid = prior()
+def verify(lines, fresh=False):
+    ends, avoid = prior(fresh)
     if len(lines) != 128:
         raise ValueError(f"Expected 128 positions, got {len(lines)}")
     for line in lines:
@@ -192,17 +193,20 @@ def verify(lines):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--stockfish", help="Stockfish 19 executable. Omit to validate the supplied file.")
-    p.add_argument("--path", type=Path, default=Path(__file__).with_name("openings-v2.txt"))
+    p.add_argument("--fresh", action="store_true", help="use the v3 seed and exclude v2 starting positions")
+    p.add_argument("--path", type=Path)
     args = p.parse_args()
+    if not args.path:
+        args.path = Path(__file__).with_name("openings-v3.txt" if args.fresh else "openings-v2.txt")
     if args.stockfish:
         with chess.engine.SimpleEngine.popen_uci(args.stockfish) as sf:
             if sf.id["name"] != "Stockfish 19":
                 p.error("Expected Stockfish 19")
-            lines = generate(sf)
-        verify(lines)
+            lines = generate(sf, args.fresh)
+        verify(lines, args.fresh)
         args.path.write_text("# Held out for fixed paired evaluation. See docs/match.md.\n"
                              + "\n".join(lines) + "\n", encoding="ascii")
     else:
         lines = [line.partition("#")[0].strip() for line in args.path.read_text().splitlines()]
-        verify([line for line in lines if line])
+        verify([line for line in lines if line], args.fresh)
     print("PASS 128 legal, balanced, distinct opening positions")

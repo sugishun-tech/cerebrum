@@ -61,7 +61,7 @@ This distribution of Stockfish consists of the following files:
 
 ## Contributing
 
-__See [Contributing Guide](CONTRIBUTING.md).__
+__See [Contributing Guide](https://github.com/official-stockfish/Stockfish/blob/edb0d9db6731067ec50ce619ff372b463bc4dd5d/CONTRIBUTING.md).__
 
 ### Donating hardware
 

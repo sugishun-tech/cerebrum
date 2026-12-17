@@ -60,6 +60,61 @@ def contact_check(engine):
     print("OK defended contact check and smothered mate, both colors")
 
 
+def forcing_lines(engine):
+    # The third position is from the 0.5.0 vs Stockfish 19 match,
+    # game 27. Nb6+ is both a check and a queen fork. Losing material
+    # on b6 does not price the open a-file.
+    cases = [
+        ("4k1r1/8/8/8/8/3N2qp/4n2P/5R1K w - - 0 1", 1,
+         "d3f4 g3g1 f1g1 g8g1"),
+        ("r1b1k2r/p4pp1/2pP4/2b5/3q2n1/1P4Pp/P1PNB2P/1RBQ1R1K w kq - 3 18", 1,
+         "e2f3 d4g1 f1g1 g4f2"),
+        ("1k1r3r/pp1q4/6p1/P3Qnn1/2N5/2P2B1p/1P5P/2R2R1K b - - 0 31", 2,
+         "b8a8 c4b6 a7b6 a5b6"),
+    ]
+    for fen, depth, line in cases:
+        for mirror in (False, True):
+            b = chess.Board(fen)
+            moves = [chess.Move.from_uci(m) for m in line.split()]
+            if mirror:
+                b = b.mirror()
+                moves = [chess.Move(m.from_square ^ 56, m.to_square ^ 56) for m in moves]
+            engine.send("ucinewgame")
+            engine.ready()
+            _, info = engine.search("fen " + b.fen(),
+                                    f"depth {depth} searchmoves {moves[0].uci()}")
+            pv = info[-1].split(" pv ")[1].split()
+            require(pv[:len(moves)] == [m.uci() for m in moves], info)
+            for m in pv:
+                b.push_uci(m)
+            if depth == 1:
+                require(b.is_checkmate() and scores(info)[-1] == ("mate", "-2"), info)
+    print("OK queen sacrifice, smothered mate and checking knight fork in both orientations")
+
+
+def match_tactics(engine):
+    # Fixed-node regression targets from the archived games. The position
+    # is loaded without prior searches. These are not uniqueness claims.
+    cases = [
+        # dev/base #4 and #33: attack h7, save the queen from Rxd4.
+        ("2rq1rk1/1b3ppp/pp1bp3/n2p4/P2P1B1P/2PBPN2/4QPP1/R4RK1 w - - 1 16", 52000, "Bxh7+"),
+        ("r3kb1r/pp3pp1/2n1p1b1/2p3Pp/3qpB2/2N2P1P/PPP1Q1B1/2KR3R b kq - 1 15", 13000, "Qb4"),
+        # sf #82: deflect the queen, then take the d5 rook.
+        ("1r4k1/4bpp1/p2q3p/3r4/4RP2/1P1p1Q1P/P2B1PK1/3R4 w - - 4 29", 13000, "Rxe7"),
+        # fresh #13, #36, #82: passed pawn, defend, set up Nb3+.
+        ("3r1bk1/p1r4b/1qpnPp1p/5N1Q/4B1P1/3P4/PP5P/R4R1K w - - 5 28", 13000, "e7"),
+        ("1n2r3/p3pk2/4qpp1/2R4p/5B1P/3Q2P1/P3PP2/6K1 b - - 0 34", 13000, "Nc6"),
+        ("5rk1/pQ2Bppb/1nn1p3/3pP2B/q1pP3P/P1P5/2PKNPP1/2R5 b - - 2 23", 13000, "Na5"),
+    ]
+    for fen, nodes, expected in cases:
+        b = chess.Board(fen)
+        engine.send("ucinewgame")
+        engine.ready()
+        move, info = engine.search("fen " + fen, f"nodes {nodes}")
+        require(move == b.parse_san(expected).uci(), (fen, expected, move, info[-2:]))
+    print(f"OK {len(cases)} independent tactical decisions from wins and losses")
+
+
 def draws(engine):
     for piece in "np":
         fen = f"7k/5K{piece}1/8/8/3BQ3/8/8/8 w - - 0 1"
@@ -118,6 +173,8 @@ if __name__ == "__main__":
         node_limits(uci)
         horizon(uci)
         contact_check(uci)
+        forcing_lines(uci)
+        match_tactics(uci)
         draws(uci)
         endings(uci)
         multipv(uci)

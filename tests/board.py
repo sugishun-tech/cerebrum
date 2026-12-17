@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Regressions for special moves, castling rights, and drawn material."""
 import argparse
+from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
 
 import chess
 
@@ -86,6 +89,35 @@ def check_draws(e):
     print("OK halfmove clock 255→256 and four insufficient material cases")
 
 
+def check_syzygy_fallback(e):
+    """A failed lazy DTZ load must preserve WDL for both colors."""
+    e.mode(False)
+    with TemporaryDirectory() as tmp:
+        # Tiny synthetic KQvK table. Its two constant WDL streams give
+        # opposite scores, used only for the winning position below.
+        wdl = bytes.fromhex("71 e8 23 5d 31 00 ee 66 55 00 80 04 80 00")
+        Path(tmp, "KQvK.rtbw").write_bytes(wdl.ljust(80, b"\x00"))
+        dtz = Path(tmp, "KQvK.rtbz")
+        dtz.write_bytes(bytes(80))
+        e.option("SyzygyPath", tmp)
+        e.ready()
+        dtz.unlink()  # unavailable after discovery, before lazy loading
+        board = chess.Board("8/8/8/8/8/4K3/Q7/6k1 w - - 0 1")
+        for b in (board, board, board.mirror(), board):
+            e.send("position fen " + fen(b))
+            e.send("d")
+            report = "\n".join(e.ready())
+            require(re.search(r"Tablebases WDL:\s+2 \(1\)", report), report)
+            require(re.search(r"Tablebases DTZ:\s+0 \(0\)", report), report)
+        e.send("ucinewgame")
+        e.ready()
+        _, lines = e.search("fen " + fen(board), "depth 2")
+        require(any(re.search(r"tbhits [1-9]", line) for line in lines), lines)
+        e.option("SyzygyPath", "<empty>")
+        e.ready()
+    print("OK independent WDL fallback after DTZ load failure")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("engine", nargs="?", default="./cerebrum")
@@ -104,6 +136,7 @@ def main():
         check_castling(e, args.full)
         check_rights(e)
         check_draws(e)
+        check_syzygy_fallback(e)
 
 
 if __name__ == "__main__":

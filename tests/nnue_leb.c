@@ -13,7 +13,45 @@ static bool decode(uint32_t bytes, size_t n) {
     return leb(&r, out, n, 16) && !r.left;
 }
 
+// The large-block decoder reads eight input bytes at a time. Exercise
+// both phases of pair crossings, tails, and a scalar-only third byte.
+static void groups(void) {
+    enum { N = 8199 };
+    static uint8_t data[21+3*N] = "COMPRESSED_LEB128";
+    static int16_t ref[N], got[N + 1];
+    uint32_t rng = 2931;
+    for (unsigned run=0; run<24; ++run) {
+        uint32_t bytes=0;
+        for (int i=0; i<N; ++i) {
+            rng = rng * 1664525u + 1013904223u;
+            int x = (rng >> 18) - 8192;
+            if ((rng & 15) < (run % 17)) x = (rng >> 25) - 64;
+            if (run>16 && i==4096+(int)run) x=INT16_MIN;
+            ref[i]=x;
+            for (;;) {
+                bool last = x>=-64 && x<64;
+                data[21+bytes++] = (x&127) | (last ? 0 : 128);
+                if (last) break;
+                x >>= 7;
+            }
+        }
+        memcpy(data+17,&bytes,4);
+        Reader r={data,21+bytes};
+        got[N]=32767;
+        assert(leb(&r,got,N,16) && !r.left && !memcmp(got,ref,sizeof ref));
+        assert(got[N]==32767);
+        r=(Reader){data,21+bytes};
+        assert(!leb(&r,got,N-1,16));
+        --bytes;
+        memcpy(data+17,&bytes,4);
+        r=(Reader){data,21+bytes};
+        assert(!leb(&r,got,N,16));
+    }
+    puts("PASS 24 large LEB128 blocks including split pairs, tails and truncation");
+}
+
 int main(void) {
+    groups();
     uint8_t *p = buf+21;
     for (int x=INT16_MIN; x<=INT16_MAX; ++x) {
         int v=x;

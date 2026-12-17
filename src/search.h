@@ -33,6 +33,7 @@
 
 struct RootMove {
   int pvSize;
+  Value averageScore; // smoothed aspiration anchor for this move
   Value score;
   Value previousScore;
   int scoreDepth; // iteration producing this root score, independent of the current search
@@ -57,8 +58,9 @@ typedef struct RootMoves RootMoves;
 /// if we have to ponder while it's our opponent's turn to move.
 
 struct LimitsType {
-  int time[2];
-  int inc[2];
+  // The UCI input is in milliseconds, nodestime may scale it by 10000.
+  int64_t time[2];
+  int64_t inc[2];
   int npmsec;
   int movestogo;
   int depth;

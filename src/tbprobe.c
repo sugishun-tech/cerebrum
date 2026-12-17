@@ -37,6 +37,7 @@ static const char *tbSuffix[] = { ".rtbw", ".rtbm", ".rtbz" };
 static uint32_t tbMagic[] = { 0x5d23e871, 0x88ac504b, 0xa50c66d7 };
 
 enum { WDL, DTM, DTZ };
+enum { TB_UNLOADED, TB_READY, TB_FAILED };
 enum { PIECE_ENC, FILE_ENC, RANK_ENC };
 
 struct PairsData {
@@ -64,7 +65,7 @@ struct BaseEntry {
   Key key;
   const uint8_t *data[3];
   map_t mapping[3];
-  atomic_bool ready[3];
+  atomic_uchar state[3];
   uint8_t num;
   bool symmetric, hasPawns, hasDtm, hasDtz;
   union {
@@ -181,9 +182,9 @@ static bool test_tb(const char *str, const char *suffix)
   if (fd != FD_ERR) {
     size_t size = file_size(fd);
     close_file(fd);
-    if ((size & 63) != 16) {
-      fprintf(stderr, "Incomplete tablebase file %s.%s\n", str, suffix);
-      printf("info string Incomplete tablebase file %s.%s\n", str, suffix);
+    if (size < 80 || (size & 63) != 16) {
+      fprintf(stderr, "Incomplete tablebase file %s%s\n", str, suffix);
+      printf("info string Incomplete tablebase file %s%s\n", str, suffix);
       fd = FD_ERR;
     }
   }
@@ -196,13 +197,13 @@ static const void *map_tb(const char *name, const char *suffix, map_t *mapping)
   if (fd == FD_ERR)
     return NULL;
 
-  const void *data = map_file(fd, mapping);
-  if (data == NULL) {
-    fprintf(stderr, "Could not map %s%s into memory.\n", name, suffix);
-    exit(EXIT_FAILURE);
-  }
-
+  // The file may have changed since SyzygyPath was set. Treat a failed
+  // map like a missing table so the engine can fall back to search.
+  size_t size = file_size(fd);
+  const void *data = size >= 80 && (size & 63) == 16 ? map_file(fd, mapping) : NULL;
   close_file(fd);
+  if (!data)
+    fprintf(stderr, "Could not map %s%s into memory.\n", name, suffix);
 
   return data;
 }
@@ -264,7 +265,7 @@ static void init_tb(char *str)
     TB_MaxCardinalityDTM = max(TB_MaxCardinalityDTM, be->num);
 
   for (int type = 0; type < 3; type++)
-    atomic_init(&be->ready[type], false);
+    atomic_init(&be->state[type], TB_UNLOADED);
 
   if (!be->hasPawns) {
     int j = 0;
@@ -301,7 +302,7 @@ INLINE struct EncInfo *first_ei(struct BaseEntry *be, const int type)
 static void free_tb_entry(struct BaseEntry *be)
 {
   for (int type = 0; type < 3; type++) {
-    if (atomic_load_explicit(&be->ready[type], memory_order_relaxed)) {
+    if (atomic_load_explicit(&be->state[type], memory_order_relaxed) == TB_READY) {
       unmap_file(be->data[type], be->mapping[type]);
       int num = num_tables(be, type);
       struct EncInfo *ei = first_ei(be, type);
@@ -310,8 +311,8 @@ static void free_tb_entry(struct BaseEntry *be)
         if (type != DTZ)
           free(ei[num + t].precomp);
       }
-      atomic_store_explicit(&be->ready[type], false, memory_order_relaxed);
     }
+    atomic_store_explicit(&be->state[type], TB_UNLOADED, memory_order_relaxed);
   }
 }
 
@@ -920,7 +921,11 @@ static struct PairsData *setup_pairs(const uint8_t **ptr, size_t tb_size,
 
   uint8_t blockSize = data[1];
   uint8_t idxBits = data[2];
-  uint32_t realNumBlocks = read_le_u32(&data[4]);
+  // A block header can start on a two-byte boundary. A uint32_t
+  // dereference here is undefined even on an x86-64 host.
+  uint32_t realNumBlocks;
+  memcpy(&realNumBlocks, data + 4, sizeof realNumBlocks);
+  realNumBlocks = from_le_u32(realNumBlocks);
   uint32_t numBlocks = realNumBlocks + data[3];
   int maxLen = data[8];
   int minLen = data[9];
@@ -951,8 +956,6 @@ static struct PairsData *setup_pairs(const uint8_t **ptr, size_t tb_size,
     d->base[i] = (d->base[i + 1] + read_le_u16((uint8_t *)(d->offset + i)) - read_le_u16((uint8_t *)(d->offset + i + 1))) / 2;
   for (int i = 0; i < h; i++)
     d->base[i] <<= 64 - (minLen + i);
-
-  d->offset -= d->minLen;
 
   return d;
 }
@@ -1111,7 +1114,7 @@ static const uint8_t *decompress_pairs(struct PairsData *d, size_t idx)
 
   int m = d->minLen;
   const uint16_t *offset = d->offset;
-  uint64_t *base = d->base - m;
+  const uint64_t *base = d->base;
   uint8_t *symLen = d->symLen;
   uint32_t sym, bitCnt;
 
@@ -1120,10 +1123,11 @@ static const uint8_t *decompress_pairs(struct PairsData *d, size_t idx)
   ptr += 2;
   bitCnt = 0; // number of "empty bits" in code
   for (;;) {
-    int l = m;
-    while (code < base[l]) l++;
-    sym = from_le_u16(offset[l]);
-    sym += (code - base[l]) >> (64 - l);
+    int i = 0;
+    while (code < base[i]) ++i;
+    int l = m + i;
+    sym = from_le_u16(offset[i]);
+    sym += (code - base[i]) >> (64 - l);
     if (litIdx < (int)symLen[sym] + 1) break;
     litIdx -= (int)symLen[sym] + 1;
     code <<= l;
@@ -1187,21 +1191,25 @@ INLINE int probe_table(Position *pos, int s, int *success, const int type)
     return 0;
   }
 
-  // Use double-checked locking to reduce locking overhead
-  if (!atomic_load_explicit(&be->ready[type], memory_order_acquire)) {
+  // A material set has independent WDL, DTM and DTZ files. Keep its
+  // hash entries immutable while probing, even when loading one file
+  // fails. Otherwise another worker may race the deletion, and a bad
+  // DTZ file would also disable a perfectly usable WDL fallback.
+  unsigned state = atomic_load_explicit(&be->state[type], memory_order_acquire);
+  if (state == TB_UNLOADED) {
     LOCK(tbMutex);
-    if (!atomic_load_explicit(&be->ready[type], memory_order_relaxed)) {
+    state = atomic_load_explicit(&be->state[type], memory_order_relaxed);
+    if (state == TB_UNLOADED) {
       char str[16];
       prt_str(pos, str, be->key != key);
-      if (!init_table(be, str, type)) {
-        tbHash[hashIdx].ptr = NULL; // mark as deleted
-        *success = 0;
-        UNLOCK(tbMutex);
-        return 0;
-      }
-      atomic_store_explicit(&be->ready[type], true, memory_order_release);
+      state = init_table(be, str, type) ? TB_READY : TB_FAILED;
+      atomic_store_explicit(&be->state[type], state, memory_order_release);
     }
     UNLOCK(tbMutex);
+  }
+  if (state == TB_FAILED) {
+    *success = 0;
+    return 0;
   }
 
   bool bside, flip;
@@ -1683,7 +1691,8 @@ int TB_probe_dtz(Position *pos, int *success)
   // DTZ table with the current value of wdl.
 
   int dtz = probe_dtz_table(pos, wdl, success);
-  if (*success >= 0)
+  if (*success == 0) return 0;
+  if (*success > 0)
     return WdlToDtz[wdl + 2] + ((wdl > 0) ? dtz : -dtz);
 
   // *success < 0 means we need to probe DTZ for the other side to move.

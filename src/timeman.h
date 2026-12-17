@@ -30,8 +30,8 @@
 
 struct TimeManagement {
   TimePoint startTime;
-  int optimumTime;
-  int maximumTime;
+  TimePoint optimumTime;
+  TimePoint maximumTime;
   int64_t availableNodes;
   int tempoNNUE;
 };

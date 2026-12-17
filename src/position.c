@@ -1027,7 +1027,8 @@ void do_null_move(Position *pos)
   }
 
   st->key ^= zob.side;
-  st->rule50++;
+  // A speculative pass is not a played halfmove. Keep the real
+  // 50-move clock, in particular do not turn 99 into a draw.
   prefetch(tt_first_entry(key()));
   st->pliesFromNull = 0;
   st->capturedPiece = 0;
@@ -1106,20 +1107,24 @@ bool see_test(const Position *pos, Move m, int value)
     stm = !stm;
     attackers &= occ;
     if (!(stmAttackers = attackers & pieces_c(stm))) break;
-    Bitboard pinned = stmAttackers & blockers_for_king(pos, stm);
-    if (unlikely(pinned && (pos->st->pinnersForKing[stm] & occ))) {
-      // A pinned slider can still recapture along the pin. Another pin
-      // elsewhere must not keep a piece pinned when its pinner is gone.
-      Square king = square_of(stm, KING);
-      while (pinned) {
-        Square s = pop_lsb(&pinned);
-        Bitboard line = LineBB[king][s];
-        if (!(line & sq_bb(to))
-            && (line & pos->st->pinnersForKing[stm] & occ & attacks_bb_queen(s, occ)))
-          stmAttackers &= ~sq_bb(s);
+    // A recapture vacates its origin. This can reveal a new pin or
+    // a discovered check even if the original position had no pins.
+    // The target is occupied throughout the swap, so a capture along
+    // the checking ray is still possible. BetweenBB includes its endpoint.
+    Square king = square_of(stm, KING);
+    Bitboard snipers = ((PseudoAttacks[ROOK][king] & pieces_pp(ROOK, QUEEN))
+                      | (PseudoAttacks[BISHOP][king] & pieces_pp(BISHOP, QUEEN)))
+                     & pieces_c(!stm) & occ;
+    while (snipers) {
+      Square s = pop_lsb(&snipers);
+      Bitboard ray = (between_bb(king, s) ^ sq_bb(s)) & (occ | sq_bb(to));
+      if (!ray) {
+        stmAttackers &= pieces_p(KING);
+        break;
       }
-      if (!stmAttackers) break;
+      if (!more_than_one(ray)) stmAttackers &= ~ray;
     }
+    if (!stmAttackers) break;
     if (unlikely(swap < res) && (!(stmAttackers & promoters)
         || swap + QueenValueMg - PawnValueMg < res))
       break;

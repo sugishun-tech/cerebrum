@@ -1,0 +1,52 @@
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum
+c85a18b359dbc404a11893c1576da093c3f4d6c7b63369e496782f2dc5a473fe  cerebrum
++ ./cerebrum bench 16 1 11 default depth
++ tail -4
+===========================
+Total time (ms) : 1693
+Nodes searched  : 720003
+Nodes/second    : 425282
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum-native
+345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296  cerebrum-native
++ tail -4
++ ./cerebrum-native bench 16 1 11 default depth
+===========================
+Total time (ms) : 1115
+Nodes searched  : 720003
+Nodes/second    : 645742
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum-avx2
+45777fccad717e66b79523aa2c2da2d31c87a75fcf171e51b07887f0a249f2fa  cerebrum-avx2
++ ./cerebrum-avx2 bench 16 1 11 default depth
++ tail -4
+===========================
+Total time (ms) : 1178
+Nodes searched  : 720003
+Nodes/second    : 611207
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum-frozen
+723c6ad262b2d0c104cf6d22558122723bec778dfb6b0bc3842d60d712f14012  cerebrum-frozen
++ tail -4
++ ./cerebrum-frozen bench 16 1 11 default depth
+===========================
+Total time (ms) : 968
+Nodes searched  : 720003
+Nodes/second    : 743804
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum-pgo
+1ea22636979319aa62302f42d797459a4fc457e2927a660da0c6b84174ff84a2  cerebrum-pgo
++ ./cerebrum-pgo bench 16 1 11 default depth
++ tail -4
+===========================
+Total time (ms) : 1134
+Nodes searched  : 720003
+Nodes/second    : 634923
++ python3 tests/nnue.py ./cerebrum ../sf --final --random 256 --all960
+python-chess 2.0.0, seed 2026, random 256, all960 True, final True
+Cerebrum 0.6.0 64: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=1276, position+history=242, mismatches=0/1518
+samples by bucket [(0, 10), (1, 12), (2, 9), (3, 10), (4, 36), (5, 62), (6, 75), (7, 1062)]
+PASS

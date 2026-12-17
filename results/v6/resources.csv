@@ -1,0 +1,13 @@
+binary,run,ready_ms,peak_rss_kib
+./cerebrum-native,0,53.51,237424
+../Cerebrum-0.5.0/cerebrum-native,0,98.39,237416
+../sf,0,740.08,324568
+../sf,1,366.21,324320
+../Cerebrum-0.5.0/cerebrum-native,1,255.41,237408
+./cerebrum-native,1,81.4,237424
+./cerebrum-native,2,59.84,237424
+../Cerebrum-0.5.0/cerebrum-native,2,118.51,237416
+../sf,2,617.57,324588
+../sf,3,408.24,324576
+../Cerebrum-0.5.0/cerebrum-native,3,109.64,237416
+./cerebrum-native,3,155.74,237416

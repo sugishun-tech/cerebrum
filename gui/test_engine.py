@@ -136,6 +136,16 @@ for line in sys.stdin:
         self.engine.wait_for_exit()
         self.assertFalse(self.events or self.errors)
 
+    def test_rejected_position_discards_even_a_legal_reply(self):
+        self.fake("""
+            reply('info string Invalid position')
+            reply('bestmove e2e4')
+        """)
+        self.engine.play(chess.Board(), 100)
+        self.assertTrue(wait_until(lambda: self.errors))
+        self.assertIn("局面", self.errors[0])
+        self.assertFalse(self.moves)
+
     def test_broken_engine(self):
         self.fake("reply('bestmove e2e5')")
         self.engine.play(chess.Board(), 100)

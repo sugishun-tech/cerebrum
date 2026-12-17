@@ -1,0 +1,94 @@
+{
+  "settings": {
+    "engine": "./cerebrum-native",
+    "baseline": "../Cerebrum-0.5.0/cerebrum-native",
+    "arg_a": [],
+    "set_a": [],
+    "arg_b": [],
+    "set_b": [],
+    "games": 128,
+    "threads": 1,
+    "hash": 16,
+    "jobs": 2,
+    "nodes": 6500,
+    "tc": null,
+    "time_ratio": 1.0,
+    "max_plies": 512,
+    "suite": "v3",
+    "pairs_unique": true,
+    "seed": 11632,
+    "out": "results/v6/directnodes",
+    "sprt": null,
+    "force": false
+  },
+  "chess_version": "2.0.0",
+  "sha256_a": "345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296",
+  "sha256_b": "d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f",
+  "sha256_openings": "ffa41f6208e3a4c2d299e7fe2c19ec77b6ae11d595bebdc0b2e48ec82e57736d",
+  "opening_count": 128,
+  "sampling": "fixed without replacement",
+  "pairs": 64,
+  "pentanomial": [
+    3,
+    17,
+    25,
+    16,
+    3
+  ],
+  "score": 0.49609375,
+  "elo": -2.7143957373168446,
+  "score_ci95": [
+    0.3314029534402564,
+    0.6613645985458331
+  ],
+  "elo_ci95": [
+    -121.92323172741166,
+    116.28343455449888
+  ],
+  "pair_variance": 0.05653211805555555,
+  "wins": 27,
+  "draws": 73,
+  "losses": 28,
+  "terminations": {
+    "threefold_repetition": 37,
+    "checkmate": 55,
+    "insufficient_material": 27,
+    "fifty_moves": 9
+  },
+  "engines": {
+    "A": {
+      "moves": 8915,
+      "infos": 8915,
+      "ms": 110188.17679989297,
+      "depth": 106587,
+      "nps": 6103110020,
+      "nodes": 57366083,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Cerebrum 0.6.0 64 BMI2",
+      "mean_depth": 11.955916993830623,
+      "mean_nps": 684588.8973639932,
+      "mean_ms": 12.359862793033424
+    },
+    "B": {
+      "moves": 8924,
+      "infos": 8924,
+      "ms": 112399.40607711105,
+      "depth": 107830,
+      "nps": 6068381665,
+      "nodes": 57349534,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Cerebrum 0.5.0 64 BMI2",
+      "mean_depth": 12.083146571044376,
+      "mean_nps": 680006.9100179292,
+      "mean_ms": 12.59518221392997
+    }
+  },
+  "distinct_openings": 64,
+  "finished": true
+}

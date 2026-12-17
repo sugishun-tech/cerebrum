@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Audit v5 diagnostic tables against the PGNs, without running any engines.
+"""Audit v5 or v6 diagnostic tables against the PGNs, without running any engines.
 
 This checks provenance, joins, move legality and calculated fields. It cannot
 verify that a reported engine evaluation is correct or that a move caused a loss.
@@ -161,7 +161,61 @@ def check_scores(path, points, replay=None):
     print(f'PASS {path.name}: {len(rows)} actual replies{extra}')
 
 
+def verify_v6(root):
+    def executable(stem, side):
+        data = json.loads((root / (stem + '.json')).read_text())
+        return data['engines'][side]['name'], data['sha256_' + side.lower()]
+
+    old = executable('dev/base', 'A')
+    new, sf = executable('sf', 'A'), executable('sf', 'B')
+    turns = {}
+    total = 0
+    for stem in ('dev/base', 'dev/baseclock', 'sf', 'clock', 'fresh', 'long',
+                 'direct', 'directnodes'):
+        require(executable(stem, 'A') == (old if stem.startswith('dev/') else new) and
+                executable(stem, 'B') == (old if stem.startswith('direct') else sf),
+                f'Binary mismatch in {stem}')
+        source = root / (stem + '.pgn')
+        games = pgn(source)
+        total += len(games)
+        turns[stem] = check_turns(root / (stem + '-turns.csv'), games, source.name, sf)
+    print(f'Total: {total} decisive games, {sum(map(len, turns.values()))} alternatives')
+    base = turns['dev/base']
+    prior = check_replay(root / 'dev/base-replay.csv', base, old, original=True)
+    replay = check_replay(root / 'new-replay.csv', base, new)
+    check_scores(root / 'recheck.csv', base, replay)
+    for stem in ('sf', 'fresh'):
+        check_scores(root / (stem + '-recheck.csv'), turns[stem])
+        check_replay(root / (stem + '-replay.csv'), turns[stem], new, original=True)
+    traces = {}
+    with (root / 'iterations.csv').open(encoding='utf-8', newline='') as f:
+        for r in csv.DictReader(f):
+            n = int(r['game'])
+            signature = (r['engine'], r['sha256'])
+            require(signature in (old, new), 'unknown engine in trace')
+            origin = (prior if signature == old else replay)[n]
+            where = f'iterations.csv #{n}: {signature[0]}'
+            require(r['ply'] == origin['ply'] and r['limit'] == origin['nodes']
+                    and r['bestmove'] == origin['warm'], where + ' replay mismatch')
+            require(r['unit'] in ('mate', 'cp') and r['bound'] in
+                    ('exact', 'upperbound', 'lowerbound') and int(r['depth']) > 0
+                    and re.fullmatch(r'[+-]?\d+', r['score']), where + ' invalid score')
+            k = n, signature
+            require(traces.get(k, 0) <= int(r['nodes']) <= int(r['limit']),
+                    where + ' non-monotone node count')
+            traces[k] = int(r['nodes'])
+            b = base[n][1].copy(stack=False)
+            moves = [b.push_san(t) for t in r['pv'].split() if not re.fullmatch(r'\d+\.(?:\.\.)?', t)]
+            require(moves and base[n][1].variation_san(moves) == r['pv'], where + ' PV')
+    expect = {(n, sig) for n in (4, 6, 27, 29, 33, 64, 68, 72, 96) for sig in (old, new)}
+    require(traces.keys() == expect and all(v == 6500 for v in traces.values()),
+            'incomplete iteration traces')
+    print(f'PASS iterations.csv: {len(traces)} complete traces')
+
+
 def verify(root):
+    if root.name == 'v6':
+        return verify_v6(root)
     # The two baseline matches and earlier loss cases are shared by both builds.
     pilot = root.parent / 'v5' if root.name == 'release' else root
     final = root != pilot

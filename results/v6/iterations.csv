@@ -1,0 +1,182 @@
+game,ply,limit,depth,nodes,unit,score,bound,pv,bestmove,engine,sha256
+4,30,6500,1,37,cp,-2,exact,15... Rxc3,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,2,76,cp,-1,exact,15... Rxc3 16. Bxa6 Bxa6,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,3,118,cp,-1,exact,15... Rxc3 16. Bxa6 Bxa6,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,4,164,cp,-1,exact,15... Rxc3 16. Bxa6 Bxa6 17. Qxa6,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,5,212,cp,-1,exact,15... Rxc3 16. Bxa6 Bxa6 17. Qxa6 Nc4,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,6,295,cp,-1,exact,15... Rxc3 16. Bxa6 Bxa6 17. Qxa6 Nc4 18. h5,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,7,402,cp,-1,exact,15... Rxc3 16. Bxa6 Bxa6 17. Qxa6 Nc4 18. h5 Bd6,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,8,592,cp,-1,exact,15... Rxc3 16. Bxa6 Bxa6 17. Qxa6 Nc4 18. h5 Bd6 19. Bxd6 Qxd6 20. Rac1,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,9,2622,cp,-12,exact,15... Rxc3 16. Ne5 Nc4 17. Nxc4 dxc4 18. Bxc4 a5 19. Rfc1 Rxc1+ 20. Rxc1,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,10,5317,cp,-5,exact,15... Rxc3 16. Ne5 Nc4 17. Nxc4 dxc4 18. Bxc4 a5 19. h5 Bd6,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,10,6500,cp,-5,exact,15... Rxc3 16. Ne5 Nc4 17. Nxc4 dxc4 18. Bxc4 a5 19. h5 Bd6,c8c3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,1,89,cp,-29,exact,17. Ng4,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,2,163,cp,130,exact,17. Rb1 Ne5 18. cxb4,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,3,248,cp,-42,exact,17. fxe6 fxe6 18. Rxf8+ Qxf8,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,4,321,cp,-42,exact,17. fxe6 fxe6 18. Rxf8+ Qxf8,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,5,823,cp,-108,exact,17. fxe6 fxe6 18. Nf4 Bxc3 19. Nxe6 Rxf1+ 20. Bxf1,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,6,1025,cp,-108,exact,17. fxe6 fxe6 18. Nf4 Bxc3 19. Nxe6 Rxf1+ 20. Bxf1,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,7,1462,cp,-100,exact,17. fxe6 fxe6 18. Rxf8+ Qxf8 19. Nf4 Bxc3,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,8,1946,cp,-64,exact,17. cxb4 Bxa1 18. Ng4 Bg7 19. Bg5,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,9,4767,cp,-57,exact,17. fxe6 fxe6 18. Rxf8+ Qxf8 19. Nf4 Bxc3 20. Ra3 Bd4 21. Nxe6,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+6,33,6500,10,6500,cp,-64,upperbound,17. fxe6 fxe6,f5e6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,1,16,cp,25,exact,31... Qc7,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,2,48,cp,17,exact,31... Ka8 32. Rcd1 Nxf3 33. Rxd7 Nxe5 34. Nxe5 Rxd7 35. Nxd7,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,3,66,cp,17,exact,31... Ka8 32. Rcd1 Nxf3,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,4,101,cp,17,exact,31... Ka8 32. Rcd1 Nxf3 33. Rxd7,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,5,140,cp,17,exact,31... Ka8 32. Rcd1 Nxf3 33. Rxd7 Nxe5,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,6,190,cp,17,exact,31... Ka8 32. Rcd1 Nxf3 33. Rxd7 Nxe5 34. Nxe5,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,7,294,cp,17,exact,31... Ka8 32. Rcd1 Nxf3 33. Rxd7 Nxe5 34. Rxd8+ Rxd8 35. Nxe5,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,8,792,cp,11,exact,31... Qc7 32. Rce1 Qxe5 33. Nxe5 Rd2 34. Nxg6 Rhd8 35. Ne5,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,9,1689,cp,12,exact,31... Qc7 32. Rce1 Qxe5 33. Nxe5 Rhe8 34. Bg4 a6 35. Nf3 Nxf3 36. Rxe8,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,10,3324,cp,16,exact,31... Ka8 32. Rfd1 Nxf3 33. Rxd7 Nxe5 34. Nxe5 Rxd7 35. Nxd7 Re8 36. b4,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+27,62,6500,11,6500,cp,-8,upperbound,31... Ka8 32. Nb6+,b8a8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,1,95,cp,97,exact,26. Qxg7 Nfxd5 27. cxd5 Kxd5,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,2,150,cp,97,exact,26. Qxg7 Nfxd5,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,3,207,cp,97,exact,26. Qxg7 Nfxd5 27. cxd5,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,4,262,cp,97,exact,26. Qxg7 Nfxd5 27. cxd5 Kxd5,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,5,421,cp,124,exact,26. fxe5+ Kc7,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,6,500,cp,130,exact,26. fxe5+ Kc7 27. Qf7 Rf8 28. Qxg7 Nxd5 29. cxd5 Rxf5 30. Rxf5 Bxf5,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,7,782,cp,105,exact,26. fxe5+ Kc7 27. Qf7 Rf8 28. Qxg7 Nxd5 29. cxd5 Kb8,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,8,1913,cp,93,exact,26. Qxg7 Nfxd5 27. cxd5 Kc7 28. Rc1 Kb6 29. b4 axb4 30. axb4 Bxb4,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,9,2739,cp,104,exact,26. Qxg7 Nfxd5 27. cxd5 Kc7 28. Rc1 Kb6 29. b4 axb4 30. axb4 Bxb4,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,10,4190,cp,125,exact,26. Qxg7 Nfxd5 27. cxd5 Kc7 28. Rc1 Kb6 29. b4 axb4 30. axb4 Bxb4,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+29,51,6500,11,6500,cp,142,exact,26. Qxg7,g6g7,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,1,58,cp,77,exact,15... exf3 16. Qxf3,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,2,111,cp,77,exact,15... exf3 16. Qxf3,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,3,165,cp,77,exact,15... exf3 16. Qxf3 Qb4,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,4,226,cp,84,exact,15... exf3 16. Qxf3 Qb4,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,5,286,cp,89,exact,15... exf3 16. Qxf3 Qb4 17. a3 Qb6,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,6,368,cp,107,exact,15... exf3 16. Qxf3 Qb4 17. a3 Qb6,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,7,580,cp,126,exact,15... exf3 16. Qxf3 Qb4 17. a3 Qb6,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,8,841,cp,160,exact,15... exf3 16. Qxf3 Qb4 17. a3 Qb6,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,9,2463,cp,173,exact,15... exf3 16. Qxf3 Qb4 17. a3 Qb6 18. Na4 Qa6,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+33,30,6500,10,6500,cp,-16,upperbound,15... exf3 16. Qxf3,e4f3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+64,42,6500,1,32,cp,-81,exact,21... Kh8,c6e8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+64,42,6500,2,87,cp,-90,exact,21... Qf7 22. Qh4,c6e8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+64,42,6500,3,140,cp,-90,exact,21... Qf7 22. Qh4 b5,c6e8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+64,42,6500,4,201,cp,-90,exact,21... Qf7 22. Qh4 b5 23. Ng4 bxc4,c6e8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+64,42,6500,5,284,cp,-90,exact,21... Qf7 22. Qh4 b5 23. Ng4 bxc4,c6e8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+64,42,6500,6,867,cp,-102,exact,21... Qf7 22. Qh4 b5 23. Ng4 bxa4 24. Rg3,c6e8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+64,42,6500,7,4691,cp,-113,exact,21... Qf7 22. Qh4 Rfb8 23. Rg3 Kf8 24. h3,c6e8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+64,42,6500,8,6500,cp,-109,exact,21... Be8 22. Nd5 Qd8 23. Qg4 Kh8 24. a5,c6e8,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,1,29,cp,221,exact,28. Qxb4,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,2,63,cp,354,exact,28. Qxb4 Re1+ 29. Nxe1,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,3,102,cp,137,exact,28. Qxb4 Qg3 29. Bd2,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,4,144,cp,224,exact,28. Qxb4 Qg3,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,5,200,cp,304,exact,28. Qxb4 Qg3,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,6,875,cp,123,exact,28. Qxb4 h4 29. Ne5 Qg3 30. Bd2 h3,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,7,2481,cp,58,exact,28. Qd3 h4 29. Kh1 Re1+ 30. Nxe1 Rxe1+ 31. Bf1,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,8,3329,cp,100,exact,28. Qd3 h4 29. Kh1 Re1+ 30. Nxe1 Rxe1+ 31. Bf1,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,9,4457,cp,117,exact,28. Qd3 Qg3 29. Kh1 h4 30. Bf1 Rxh2+ 31. Nxh2 Bc3 32. Qxg3 hxg3,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+68,55,6500,10,6500,cp,83,upperbound,28. Qd3 Qg3,c3d3,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+72,67,6500,1,32,cp,-23,exact,34. Kh2,b2b4,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+72,67,6500,2,96,cp,-16,exact,34. b4 Kf6,b2b4,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+72,67,6500,3,141,cp,-9,exact,34. b4 Kf6 35. b5,b2b4,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+72,67,6500,4,352,cp,-24,exact,34. Rc3 h5 35. gxh5,b2b4,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+72,67,6500,5,807,cp,-6,exact,34. Kf1 Kh6 35. Rh2+ Kg5 36. Rxh7,b2b4,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+72,67,6500,6,1584,cp,-24,exact,34. b4 h5 35. gxh5 Qg5+ 36. Rg2 Qxh5,b2b4,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+72,67,6500,7,2360,cp,-5,exact,34. Kh2 b5 35. Kg3,b2b4,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+72,67,6500,8,5162,cp,-24,exact,34. b4 h5 35. gxh5 Qg5+ 36. Rg2 Qxh5 37. Re7+ Kf6 38. Rxc7,b2b4,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+72,67,6500,9,6500,cp,-30,upperbound,34. b4 h5,b2b4,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+96,56,6500,1,71,cp,-17,exact,28... b6,b7b6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+96,56,6500,2,112,cp,-3,exact,28... b6 29. Be3,b7b6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+96,56,6500,3,169,cp,-27,exact,28... b6 29. Be3 Qd6,b7b6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+96,56,6500,4,251,cp,-23,exact,28... b6 29. Be3 Qd6 30. b5,b7b6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+96,56,6500,5,669,cp,-86,exact,28... Qe6 29. Qxe6 Bxe6 30. Rxd8+ Bxd8,b7b6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+96,56,6500,6,890,cp,-86,exact,28... Qe6 29. Qxe6 Bxe6 30. Rxd8+ Bxd8 31. Bxb7,b7b6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+96,56,6500,7,1154,cp,-86,exact,28... Qe6 29. Qxe6 Bxe6 30. Rxd8+ Bxd8 31. Bxb7 Bxh3 32. Bd6 Bd7,b7b6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+96,56,6500,8,2828,cp,-122,exact,28... b6 29. Qa7 Bxh3 30. Qxc7 Rxa8 31. Bxa8 bxc5 32. Qxc5 Bd7,b7b6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+96,56,6500,9,6500,cp,-145,upperbound,28... b6 29. Qa7,b7b6,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f
+4,30,6500,1,37,cp,-9,exact,15... Rxc3,c8c3,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+4,30,6500,2,78,cp,4,exact,15... Rxc3 16. Rac1,c8c3,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+4,30,6500,3,123,cp,-12,exact,15... Rxc3 16. Rac1 Rxc1 17. Rxc1,c8c3,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+4,30,6500,4,169,cp,-12,exact,15... Rxc3 16. Rac1 Rxc1 17. Rxc1,c8c3,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+4,30,6500,5,270,cp,-4,exact,15... Rxc3 16. h5 h6,c8c3,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+4,30,6500,6,584,cp,-2,exact,15... Rxc3 16. h5 h6 17. Ne5,c8c3,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+4,30,6500,7,864,cp,2,exact,15... Rxc3 16. Rac1 Rxc1 17. Rxc1 Nc4 18. Ne5,c8c3,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+4,30,6500,8,1203,cp,-2,exact,15... Rxc3 16. Bxa6 Bxa6 17. Qxa6 Nc4 18. Rac1 Rxc1 19. Rxc1,c8c3,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+4,30,6500,9,6500,cp,-36,exact,15... Rxc3 16. Rac1 Rxc1 17. Rxc1 Nc4 18. Ng5 Bxg5 19. hxg5 b5 20. axb5,c8c3,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,1,89,cp,-26,exact,17. Ng4,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,2,173,cp,128,exact,17. Rb1 Ne5 18. cxb4,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,3,252,cp,-47,exact,17. fxe6 fxe6 18. Rxf8+ Qxf8,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,4,315,cp,-47,exact,17. fxe6 fxe6 18. Rxf8+ Qxf8,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,5,768,cp,-108,exact,17. fxe6 fxe6 18. Nf4 Bxc3 19. Nxe6 Rxf1+ 20. Bxf1,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,6,1322,cp,-117,exact,17. fxe6 fxe6 18. d4 Nd3 19. Nf4 Nxf4 20. Rxf4 Rxf4,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,7,1581,cp,-95,exact,17. fxe6 fxe6 18. Rxf8+ Qxf8 19. Nc4,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,8,1727,cp,-62,exact,17. fxe6 fxe6 18. Rxf8+ Qxf8 19. Nc4,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,9,2697,cp,-66,exact,17. fxe6 fxe6 18. Rxf8+ Nxf8 19. Nc4 Nc6 20. Bg5 Qc7,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,10,6292,cp,-34,exact,17. f6 Bxf6 18. Ng4 Bg7 19. cxb4 Bxa1 20. Bg5,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+6,33,6500,10,6500,cp,-34,exact,17. f6 Bxf6 18. Ng4 Bg7 19. cxb4 Bxa1 20. Bg5,f5f6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,1,15,cp,4,exact,31... Qc7 32. Qxc7+ Kxc7,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,2,31,cp,4,exact,31... Qc7 32. Qxc7+ Kxc7,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,3,43,cp,4,exact,31... Qc7 32. Qxc7+ Kxc7,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,4,59,cp,10,exact,31... Qc7 32. Qxc7+ Kxc7 33. Bg4,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,5,102,cp,-3,exact,31... Qc7 32. Qxc7+ Kxc7 33. Bg4 Rhe8,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,6,212,cp,3,exact,31... Qc7 32. Rce1 Nxf3 33. Qxc7+ Kxc7 34. Rxf3,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,7,602,cp,3,exact,31... Kc8 32. Qc5+ Kb8 33. Rcd1 Qc7 34. Qxc7+ Kxc7,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,8,1553,cp,3,exact,31... Kc8 32. Qc5+ Kb8 33. Qe5+ Qc7 34. Qxc7+ Kxc7 35. Rce1 Rhe8,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,9,3362,cp,13,exact,31... Kc8 32. Qc5+ Kb8 33. Rcd1 Qe6 34. Qe5+ Qxe5 35. Nxe5,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,10,5369,cp,26,exact,31... Qc7 32. Qxc7+ Kxc7 33. Rce1 Rh4 34. Ne5 Ra4 35. Rg1 Nxf3,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+27,62,6500,10,6500,cp,26,exact,31... Qc7 32. Qxc7+ Kxc7 33. Rce1 Rh4 34. Ne5 Ra4 35. Rg1 Nxf3,d7c7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,1,116,cp,92,exact,26. fxe5+ Kc7,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,2,158,cp,92,exact,26. fxe5+ Kc7,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,3,203,cp,90,exact,26. fxe5+ Kc7 27. Qxg7,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,4,679,cp,-53,exact,26. fxe5+ Kc7 27. Qxg7 Nxd5 28. cxd5,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,5,857,cp,-53,exact,26. fxe5+ Kc7 27. Qxg7 Nxd5 28. cxd5,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,6,996,cp,-19,exact,26. Qxg7 Nfxd5 27. cxd5 Nxf5,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,7,1140,cp,22,exact,26. Qxg7 Nfxd5 27. cxd5 Nxf5,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,8,1462,cp,78,exact,26. Qxg7 Nfxd5 27. cxd5 Bxf5 28. b4,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,9,1975,cp,110,exact,26. Qxg7 Nfxd5 27. cxd5 Bxf5 28. b4 axb4 29. axb4,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,10,4146,cp,154,exact,26. Qxg7 Nfxd5 27. cxd5 Bxf5 28. b4 axb4 29. fxe5+ Kc7,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+29,51,6500,11,6500,cp,136,exact,26. Qxg7 Nfxd5,g6g7,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,1,62,cp,-13,exact,15... exf3 16. Qxf3,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,2,116,cp,-13,exact,15... exf3 16. Qxf3,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,3,186,cp,65,exact,15... Qb4 16. fxe4 Nd4,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,4,493,cp,-37,exact,15... Qb4 16. Nb5 Nd4 17. Nc7+ Ke7,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,5,578,cp,-37,exact,15... Qb4 16. Nb5 Nd4 17. Nc7+ Ke7,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,6,972,cp,-80,exact,15... exf3 16. Qxf3 Qb4 17. Qxc6+ bxc6 18. Bxc6+ Ke7,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,7,1845,cp,7,exact,15... Qb4 16. Nb5 Rc8 17. Nc7+ Rxc7 18. Bxc7,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,8,2630,cp,-4,exact,15... Qb4 16. Nb5 Rc8 17. Nc7+ Rxc7 18. Bxc7 Be7 19. fxe4,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,9,2964,cp,21,exact,15... Qb4 16. Nb5 Rc8 17. Nc7+ Rxc7 18. Bxc7 Be7,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,10,3587,cp,65,exact,15... Qb4 16. Nb5 Rc8 17. Nc7+ Rxc7 18. Bxc7 Nd4,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,11,4828,cp,49,exact,15... Qb4 16. Nb5 Rc8 17. a3 exf3 18. Nc7+ Rxc7 19. Bxc7 Nd4 20. Bxf3,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+33,30,6500,11,6500,cp,49,exact,15... Qb4 16. Nb5 Rc8 17. a3 exf3 18. Nc7+ Rxc7 19. Bxc7 Nd4 20. Bxf3,d4b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+64,42,6500,1,32,cp,-79,exact,21... Kh8,g8h8,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+64,42,6500,2,68,cp,-95,exact,21... Kh8 22. Ng4,g8h8,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+64,42,6500,3,160,cp,-85,exact,21... b6 22. Ng4 Be8,g8h8,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+64,42,6500,4,360,cp,-80,exact,21... Qf7 22. Qh4,g8h8,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+64,42,6500,5,677,cp,-94,exact,21... Kh8 22. Ng4 Be8 23. Qh4,g8h8,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+64,42,6500,6,1879,cp,-91,exact,21... Kh7 22. a5 b5 23. axb6 Qxb6,g8h8,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+64,42,6500,7,2282,cp,-87,exact,21... Kh8 22. a5 b5 23. axb6 Qxb6 24. Ng4,g8h8,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+64,42,6500,8,6500,cp,-132,upperbound,21... Kh8 22. Ng4,g8h8,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,1,29,cp,244,exact,28. Qxb4,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,2,61,cp,147,exact,28. Qxb4 Qg3,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,3,96,cp,148,exact,28. Qxb4 Qg3 29. Bd2,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,4,137,cp,174,exact,28. Qxb4 Qg3 29. Bd2,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,5,193,cp,185,exact,28. Qxb4 Qg3 29. Bd2 h4,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,6,270,cp,218,exact,28. Qxb4 Qg3 29. Bd2 h4,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,7,380,cp,262,exact,28. Qxb4 Qg3 29. Bd2 h4,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,8,3224,cp,32,exact,28. Qxb4 h4 29. Rb1 h3 30. Rb2 Rxg2+ 31. Rbxg2 Qxf3,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,9,4437,cp,121,exact,28. Qxb4 h4 29. Bd2 h3 30. Ne1 hxg2,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,10,5238,cp,160,exact,28. Qxb4 h4 29. Bd2 h3 30. Ne1 Qg3 31. Rxh3 Qf2+ 32. Kh1 Rxd2,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+68,55,6500,11,6500,cp,94,lowerbound,28. Qxb4 h4,c3b4,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,1,31,cp,-28,exact,34. b4,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,2,68,cp,-28,exact,34. b4 h5,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,3,112,cp,-28,exact,34. b4 h5 35. gxh5,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,4,167,cp,-28,exact,34. b4 h5 35. gxh5 Qg5+ 36. Kf2,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,5,226,cp,-28,exact,34. b4 h5 35. gxh5 Qg5+ 36. Kf2,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,6,416,cp,-28,exact,34. b4 h5 35. gxh5 Qg5+ 36. Kf2 Qf5+ 37. Ke3,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,7,1884,cp,-22,exact,34. Kf2 Kh6 35. Kg3 Kg5 36. Rf2 Qd7,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,8,2962,cp,-23,exact,34. b4 b5 35. Kf2 Qf6+ 36. Ke2 Kh6 37. Rxc7 Kg5,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,9,5723,cp,-21,exact,34. Kg2 h5 35. gxh5 Qg5+ 36. Kf2 Qxd5 37. Re7+ Kf6 38. Rcxc7,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+72,67,6500,9,6500,cp,-21,exact,34. Kg2 h5 35. gxh5 Qg5+ 36. Kf2 Qxd5 37. Re7+ Kf6 38. Rcxc7,g1g2,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+96,56,6500,1,71,cp,-68,exact,28... Be6,c7b6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+96,56,6500,2,144,cp,-71,exact,28... Bb6 29. Qc4,c7b6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+96,56,6500,3,229,cp,-73,exact,28... Bb6 29. Rb8 Bxc5,c7b6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+96,56,6500,4,289,cp,-73,exact,28... Bb6 29. Rb8 Bxc5 30. bxc5,c7b6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+96,56,6500,5,674,cp,-92,exact,28... Qe6 29. Qxe6 Bxe6 30. Rxd8+ Bxd8 31. Bxb7 Bxh3,c7b6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+96,56,6500,6,1286,cp,-104,exact,28... Bb6 29. Bxb6 Qxb6 30. Qa5 Qd6,c7b6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+96,56,6500,7,2826,cp,-98,exact,28... Bb6 29. Bxb6 Qxb6 30. Qa5 Qd6,c7b6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+96,56,6500,8,3481,cp,-95,exact,28... Bb6 29. Bxb6 Qxb6 30. Qa5 Qd6 31. Qc5 Qxc5 32. bxc5,c7b6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296
+96,56,6500,9,6500,cp,-147,upperbound,28... Bb6 29. Bxb6,c7b6,Cerebrum 0.6.0 64 BMI2,345f2ce6948556def3cfe80d7f73871a42b3a4cbf691e938f16c8b209ac32296

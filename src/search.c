@@ -483,7 +483,6 @@ void thread_search(Position *pos)
   if (level<20) multiPV=max(multiPV,4);
   int volatility=0;
 
-
   RootMoves *rm = pos->rootMoves;
   multiPV = min(multiPV, rm->size);
   pos->ttHitAverage = ttHitAverageWindow * ttHitAverageResolution / 2;
@@ -539,7 +538,13 @@ void thread_search(Position *pos)
       // Reset aspiration window starting size
       if (pos->rootDepth >= 4) {
         Value previousScore = rm->move[pvIdx].previousScore;
-        delta = PARAM(Aspiration) + PARAM(Volatility) * volatility / 100;
+        Value avg = rm->move[pvIdx].averageScore;
+        // For volatile positions, use a wider window and an anchor
+        // between the last two estimates. Never average a mate with cp.
+        if (abs(avg) < VALUE_KNOWN_WIN && abs(previousScore) < VALUE_KNOWN_WIN)
+          previousScore = (avg + previousScore) / 2;
+        delta = PARAM(Aspiration) + PARAM(Volatility) * volatility / 100
+              + (pos->threadIdx & 7);
         alpha = max(previousScore - delta, -VALUE_INFINITE);
         beta  = min(previousScore + delta,  VALUE_INFINITE);
 
@@ -571,6 +576,10 @@ void thread_search(Position *pos)
         if (Threads.stop)
           break;
 
+        if (abs(bestValue) < VALUE_KNOWN_WIN) {
+          Value *avg = &rm->move[pvIdx].averageScore;
+          *avg = *avg == VALUE_NONE ? bestValue : (*avg + bestValue) / 2;
+        }
         // When failing high/low give some update (without cluttering
         // the UI) before a re-search.
         if (   pos->threadIdx == 0
@@ -582,19 +591,22 @@ void thread_search(Position *pos)
         // In case of failing low/high increase aspiration window and
         // re-search, otherwise exit the loop.
         if (bestValue <= alpha) {
-          beta = (alpha + beta) / 2;
+          // The previous alpha already failed. Revisit alternatives
+          // before spending another wide search on the same move.
+          beta = alpha;
           alpha = max(bestValue - delta, -VALUE_INFINITE);
 
           pos->failedHighCnt = 0;
           if (pos->threadIdx == 0)
             Threads.stopOnPonderhit = false;
         } else if (bestValue >= beta) {
+          alpha = max(beta - delta, alpha);
           beta = min(bestValue + delta, VALUE_INFINITE);
           pos->failedHighCnt++;
         } else
           break;
 
-        delta += delta / 4 + PARAM(AspirationGrowth);
+        delta += delta / 2 + PARAM(AspirationGrowth);
 
         assert(alpha >= -VALUE_INFINITE && beta <= VALUE_INFINITE);
       }
@@ -630,9 +642,9 @@ skip_search:
 
     // Helpers must not end a mate search before the main thread has
     // produced a move. MultiPV's last search need not be the best line.
-    if (   Limits.mate
-        && rm->move[0].score >= VALUE_MATE_IN_MAX_PLY
-        && VALUE_MATE - rm->move[0].score <= 2 * Limits.mate)
+    if (   Limits.mate && !Threads.stop
+        && abs(rm->move[0].score) >= VALUE_MATE_IN_MAX_PLY
+        && VALUE_MATE - abs(rm->move[0].score) <= 2 * Limits.mate)
       Threads.stop = true;
 
     if (!Threads.stop && level<20 && pos->rootDepth==1+(int)level)
@@ -644,8 +656,10 @@ skip_search:
         && !Threads.stop
         && !Threads.stopOnPonderhit)
     {
-      double fallingEval = (318 + 6 * (mainThread.previousScore - bestValue)
-                                + 6 * (mainThread.iterValue[iterIdx] - bestValue)) / 825.0;
+      // Only the first PV is the actual choice in a MultiPV search.
+      bestValue = rm->move[0].score;
+      double fallingEval = (440 + 5 * (mainThread.previousScore - bestValue)
+                                + 5 * (mainThread.iterValue[iterIdx] - bestValue)) / 825.0;
       fallingEval = clamp(fallingEval, 0.5, 1.5);
 
       // If the best move is stable over several iterations, reduce time
@@ -670,9 +684,10 @@ skip_search:
       if (pos->completedDepth >= 8 && multiPV == 1)
         totalTime *= 1.0 - clamp((effort - 0.62) * 0.9, 0.0, 0.30);
 
-      // In the case of a single legal move, cap total time to 500ms.
-      if (rm->size == 1)
-        totalTime = min(500.0 * max(1, Limits.npmsec), totalTime);
+      // Preserve clock for the next decision on forced replies.
+      // This cap only applies to managed clocks outside ponder.
+      if (rm->size == 1 && !Threads.ponder)
+        totalTime = min(2.0 * max(1, Limits.npmsec), totalTime);
 
       // Stop the search if we have exceeded the totalTime
       if (time_elapsed() > totalTime) {
@@ -1253,15 +1268,15 @@ moves_loop: // When in check search starts from here
       {
         // Never discard a high-value capture solely on the basis of
         // its history. This applies to exchanges and defensive captures.
-        if (!givesCheck && type_of_m(move) == NORMAL && lmrDepth < 1
+        if (!inCheck && !givesCheck && type_of_m(move) == NORMAL && lmrDepth < 1
             && type_of_p(piece_on(to_sq(move))) == PAWN
             && (*pos->captureHistory)[movedPiece][to_sq(move)][PAWN] < 0)
           continue;
 
         // SEE cannot price a forced reply to a protected contact check.
-        // Preserve queen sacrifices that can seal the king's last flight.
+        // Keep knight forks and queen sacrifices against a boxed king.
         if (type_of_m(move) != PROMOTION
-            && !(givesCheck && boxed_check(pos, move))
+            && !(givesCheck && forcing_check(pos, move))
             && (alpha >= VALUE_DRAW || non_pawn_material_c(stm()) != PieceValue[MG][movedPiece])
             && !see_test(pos, move, -PARAM(SEEThreshold) * depth))
           continue;
@@ -1270,7 +1285,7 @@ moves_loop: // When in check search starts from here
 
         int follow = (*cmh)[movedPiece][to_sq(move)] + (*fmh)[movedPiece][to_sq(move)];
         int history = follow + 2 * (*pos->mainHistory)[stm()][from_to(move)];
-        if (follow < -3900 * depth) continue;
+        if (!inCheck && follow < -3900 * depth) continue;
         lmrDepth = max(0, lmrDepth + history / 7500);
 
         // Futility pruning: parent node
@@ -1701,12 +1716,29 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
   if (exact != VALUE_NONE) return exact;
 
   // In sparse endings a quiet rook or queen check can start a forcing
-  // sequence even when no capture is available. Look one ply beyond
-  // the normal horizon only once. An evasion never resets this budget.
+  // sequence even when no capture is available. Include these checks
+  // at the first quiescence ply.
   bool checks = PARAM(QSelective) && !InCheck && depth == 0 &&
                 popcount(pieces()) <= 9 && pieces_cpp(stm(), ROOK, QUEEN);
-  if (PARAM(QSelective) && !InCheck && !checks)
-    depth = DEPTH_QS_NO_CHECKS;
+  // A protected contact check can force a smothered mate even
+  // in a crowded position. Only open the quiet-check phase for a
+  // boxed-in king, and only at the first quiescence ply.
+  if (PARAM(QSelective) && !InCheck && depth == 0 && !checks && pieces_cp(stm(), QUEEN)) {
+    Bitboard flights = attacks_from_king(ss->ksq) & ~pieces_c(!stm())
+                     & ~pawn_attacks_bb(pieces_cp(stm(), PAWN), stm());
+    checks = !more_than_one(flights);
+  }
+  // A queen sacrifice can force a defender to occupy the king's
+  // last flight square. Allow the knight follow-up after the evasion.
+  // A new budget requires the loss of another queen, so a cycle of
+  // quiet checks cannot renew it indefinitely.
+  if (PARAM(QSelective) && !InCheck && depth < 0 && type_of_p(captured_piece()) == QUEEN
+      && (ss-1)->checkersBB && pieces_cp(stm(), KNIGHT)
+      && !(attacks_from_king(ss->ksq) & ~pieces_c(!stm())
+           & ~pawn_attacks_bb(pieces_cp(stm(), PAWN), stm())))
+    checks = true;
+  if (PARAM(QSelective) && !InCheck)
+    depth = checks ? DEPTH_QS_CHECKS : DEPTH_QS_NO_CHECKS;
   // Decide whether or not to include checks: this fixes also the type of
   // TT entry depth that we are going to use. Note that in qsearch we use
   // only two types of depth in TT: DEPTH_QS_CHECKS or DEPTH_QS_NO_CHECKS.
@@ -1775,7 +1807,7 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
   // to search the moves. Because the depth is <= 0 here, only captures,
   // promotions and checks (only if depth >= DEPTH_QS_CHECKS) will
   // be generated.
-  if (PARAM(QSelective) && !InCheck && ttMove && !is_capture_or_promotion(pos,ttMove))
+  if (!InCheck && ttMove && !is_capture_or_promotion(pos,ttMove))
     ttMove = 0;
   mp_init_q(pos, ttMove, depth, to_sq((ss-1)->currentMove));
 
@@ -1816,6 +1848,7 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
     // Do not search moves with negative SEE values
     if (    bestValue > VALUE_TB_LOSS_IN_MAX_PLY
         && !(InCheck && PvNode) && type_of_m(move) != PROMOTION
+        && !(givesCheck && forcing_check(pos, move))
         && !see_test(pos, move, PARAM(QSelective) ? -PARAM(QSeeMargin) : 0))
       continue;
 
@@ -1835,7 +1868,7 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
                                            [moved_piece(move)]
                                            [to_sq(move)];
 
-    if (  !captureOrPromotion && !checks && !(InCheck && PvNode)
+    if (  !captureOrPromotion && !checks && !givesCheck && !(InCheck && PvNode)
         && bestValue > VALUE_TB_LOSS_IN_MAX_PLY
         && (*(ss-1)->history)[moved_piece(move)][to_sq(move)] < CounterMovePruneThreshold
         && (*(ss-2)->history)[moved_piece(move)][to_sq(move)] < CounterMovePruneThreshold)
@@ -2063,7 +2096,7 @@ static void check_time(void)
   if (Threads.ponder)
     return;
   int reserve = PARAM(TimeReserve) * max(1, Limits.npmsec);
-  if ((use_time_management() && elapsed > max(0, time_maximum() - reserve))
+  if ((use_time_management() && elapsed > max((int64_t)0, time_maximum() - reserve))
       || (Limits.movetime && elapsed >= Limits.movetime))
     Threads.stop = true;
 }
@@ -2274,6 +2307,7 @@ void start_thinking(Position *root, bool ponderMode)
     for (int i = 0; i < rm->size; i++) {
       rm->move[i].pvSize = 1;
       rm->move[i].effort = 0;
+      rm->move[i].averageScore = VALUE_NONE;
       rm->move[i].pv[0] = moves->move[i].pv[0];
       rm->move[i].score = -VALUE_INFINITE;
       rm->move[i].previousScore = -VALUE_INFINITE;

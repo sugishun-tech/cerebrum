@@ -62,7 +62,10 @@ void time_init(Color us, int ply)
       Time.availableNodes = npmsec * Limits.time[us]; // Time is in msec
 
     // Convert from millisecs to nodes
-    Limits.time[us] = (int)clamp(Time.availableNodes, (int64_t)1, (int64_t)INT_MAX/2);
+    // Bound carry-over after repeated increments by the maximum UCI
+    // input in milliseconds, not by the range of a 32-bit node counter.
+    Time.availableNodes = min(Time.availableNodes, (int64_t)INT_MAX * npmsec);
+    Limits.time[us] = max(Time.availableNodes, 1);
     Limits.inc[us] *= npmsec;
     Limits.npmsec = npmsec;
   }
@@ -72,7 +75,7 @@ void time_init(Color us, int ply)
   // Scale the planning horizon for sub-second clocks. Preserve the
   // GUI's explicit moves-to-go horizon for cyclic time controls.
   const int unit = max(1,npmsec);
-  const int ms = max(1, Limits.time[us] / unit);
+  const int ms = (int)max(Limits.time[us] / unit, 1);
   int mtg = Limits.movestogo ? min(Limits.movestogo, PARAM(TimeHorizon)) : PARAM(TimeHorizon);
   if (!Limits.movestogo && ms < PARAM(TimePanic))
     mtg = max(1, mtg * ms / max(1, PARAM(TimePanic)));
@@ -85,7 +88,11 @@ void time_init(Color us, int ply)
       : min(overhead,(int64_t)Limits.time[us]/(3*mtg));
   int64_t timeLeft = max((int64_t)1,(int64_t)Limits.time[us] - overhead
                             + ((int64_t)Limits.inc[us]-reserve)*(mtg-1));
-  timeLeft = max((int64_t)1,slowMover*timeLeft*PARAM(TimeScale)/10000);
+  // In the worst case timeLeft is 90 * INT_MAX * 10000. Split the
+  // quotient and remainder before multiplying by up to 200000.
+  const int64_t scale = slowMover * PARAM(TimeScale);
+  timeLeft = max((int64_t)1, (timeLeft / 10000) * scale
+                           + (timeLeft % 10000) * scale / 10000);
 
   if (!Limits.movestogo) {
     double logSec = log10(ms*0.001);
@@ -106,7 +113,7 @@ void time_init(Color us, int ply)
     // synthetic clock the next poll could overshoot the whole budget,
     // so apply a tight node cap, preserving any smaller explicit limit.
     int margin = PARAM(TimeReserve) * unit;
-    int remaining = Time.maximumTime - margin;
+    int64_t remaining = Time.maximumTime - margin;
     if (Limits.npmsec && !Threads.ponder && remaining < PARAM(TimePoll)) {
       uint64_t budget = remaining > 0 ? remaining : min(Time.maximumTime, PARAM(TimePoll));
       if (!Limits.nodes || budget < Limits.nodes)

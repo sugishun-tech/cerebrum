@@ -5,11 +5,58 @@
 #include <string.h>
 #include "movegen.h"
 #include "position.h"
+#include "tt.h"
+
+// Only the null-move prefetch needs a table in this standalone test.
+static Cluster cluster;
+TranspositionTable TT = {.clusterCount = 1, .table = &cluster};
 
 static Position board;
-static Stack stack[2];
+static Stack stack[34]; // initial move plus at most 30 captures
 static unsigned failures;
-static unsigned checked;
+static unsigned checked, swaps;
+
+// Slow independent reference for the SEE convention. Rebuild the list
+// of legal recaptures after every move, using the least valuable piece,
+// the lowest origin square for ties and a queen on promotion. Either
+// side may stop the exchange. This is not a minimax search of the game.
+static int exchange(Position *pos, Move move) {
+    if (type_of_m(move) == CASTLING) return 0;
+    Square to = to_sq(move);
+    int gain = type_of_m(move) == ENPASSANT ? PawnValueMg : PieceValue[MG][piece_on(to)];
+    if (type_of_m(move) == PROMOTION)
+        gain += PieceValue[MG][promotion_type(move)] - PawnValueMg;
+    do_move(pos, move, gives_check(pos, pos->st, move));
+    ExtMove list[MAX_MOVES], *end = generate_legal(pos, list);
+    Move chosen = 0;
+    int best = 64 * (KING + 1);
+    for (ExtMove *p = list; p != end; ++p) {
+        Move next = p->move;
+        if (to_sq(next) != to || !is_capture(pos, next)) continue;
+        if (type_of_m(next) == PROMOTION && promotion_type(next) != QUEEN) continue;
+        int rank = type_of_p(moved_piece(next)) * 64 + from_sq(next);
+        if (rank < best) {
+            best = rank;
+            chosen = next;
+        }
+    }
+    int cost = chosen ? exchange(pos, chosen) : 0;
+    undo_move(pos, move);
+    return gain - (cost > 0 ? cost : 0);
+}
+
+static void verify_swaps(Position *pos, const char *fen) {
+    ExtMove list[MAX_MOVES], *end = generate_legal(pos, list);
+    for (ExtMove *p = list; p != end; ++p) {
+        int score = exchange(pos, p->move);
+        if (!see_test(pos, p->move, score) || see_test(pos, p->move, score + 1)) {
+            if (failures < 10)
+                fprintf(stderr, "Wrong SEE %04x, expected %d in %s\n", p->move, score, fen);
+            failures++;
+        }
+        swaps++;
+    }
+}
 
 // At a non-check node the two move-picker phases must be disjoint and
 // complete. In particular, none of the promotions can be skipped when
@@ -34,6 +81,25 @@ static void partition(const Position *pos, const char *fen) {
         }
         seen[p->move] = 0;
     }
+    // Compare the quiet-check phase with the full (legal) list. This
+    // includes rook checks delivered by Chess960 and orthodox castling.
+    end = generate_quiet_checks(pos, list);
+    for (p = list; p < end; ++p) {
+        if (seen[p->move] || is_capture_or_promotion(pos, p->move)
+            || (is_legal(pos, p->move) && !gives_check(pos, pos->st, p->move))) {
+            fprintf(stderr, "Spurious quiet check %04x in %s\n", p->move, fen);
+            failures++;
+        }
+        seen[p->move] = 1;
+    }
+    end = generate_quiets(pos, list);
+    for (p = list; p < end; ++p) {
+        if (!seen[p->move] && is_legal(pos, p->move) && gives_check(pos, pos->st, p->move)) {
+            fprintf(stderr, "Missing quiet check %04x in %s\n", p->move, fen);
+            failures++;
+        }
+        seen[p->move] = 0;
+    }
     checked++;
 }
 
@@ -50,6 +116,18 @@ int main(void) {
          make_move(SQ_D4, SQ_E5), -QueenValueMg + RookValueMg},
         {"4k3/8/8/4r3/8/8/8/K2QR3 w - - 0 1",
          make_move(SQ_D1, SQ_D5), 0},
+        // Vacating e4 creates a pin on the e5 rook or discovers check
+        // against the king, so neither rook can play ...Rxd5.
+        {"4k3/8/8/3pr3/4B3/8/8/K3R3 w - - 0 1",
+         make_move(SQ_E4, SQ_D5), PawnValueMg},
+        {"4k3/8/8/3p1r2/4B3/8/8/K3R3 w - - 0 1",
+         make_move(SQ_E4, SQ_D5), PawnValueMg},
+        // Here a second blocker remains, so ...Rxd5 is legal.
+        {"4k3/8/4p3/3pr3/4B3/8/8/K3R3 w - - 0 1",
+         make_move(SQ_E4, SQ_D5), PawnValueMg - BishopValueMg},
+        // Castling can give a direct check with the rook on f1.
+        {"5k2/8/8/8/8/8/8/4K2R w K - 0 1",
+         make_castling(SQ_E1, SQ_H1), 0},
         // EP can win a pawn or expose the x-ray of a rook via its victim.
         {"4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
          make_enpassant(SQ_E5, SQ_D6), PawnValueMg},
@@ -103,12 +181,34 @@ int main(void) {
         }
         undo_move(pos, m);
     }
+    // A pass changes the side, breaks repetition and preserves the
+    // draw budget. A real non-zeroing move consumes the last halfmove.
+    pos_set(pos, "4k3/8/8/8/8/8/8/K2RN3 w - - 99 1", false);
+    pos->st->pliesFromNull = 3;
+    Key original = raw_key();
+    do_null_move(pos);
+    if (rule50_count() != 99 || pos->st->pliesFromNull || stm() != BLACK
+        || raw_key() != (original ^ zob.side)) {
+        fprintf(stderr, "Wrong null-move state at halfmove 99\n");
+        failures++;
+    }
+    undo_null_move(pos);
+    Move quiet = make_move(SQ_E1, SQ_F3);
+    do_move(pos, quiet, gives_check(pos, pos->st, quiet));
+    if (rule50_count() != 100 || pos->st->pliesFromNull != 4) failures++;
+    undo_move(pos, quiet);
+    if (rule50_count() != 99 || raw_key() != original) failures++;
     char fen[256];
     while (fgets(fen, sizeof fen, stdin)) {
         pos_set(pos, fen, true);
         partition(pos, fen);
+        verify_swaps(pos, fen);
     }
-    if (failures || ferror(stdin)) return 1;
-    printf("OK %zu SEE thresholds, 100 TT predictions and %u disjoint move-picker partitions\n",
+    if (failures || ferror(stdin)) {
+        fprintf(stderr, "FAILED %u errors, %u legal-move SEE comparisons\n", failures, swaps);
+        return 1;
+    }
+    printf("OK %u legal-move SEE comparisons via recursive recaptures\n", swaps);
+    printf("OK %zu SEE thresholds, 100 TT predictions and %u move-picker partitions with quiet checks\n",
            sizeof cases / sizeof cases[0], checked);
 }

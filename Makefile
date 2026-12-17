@@ -51,10 +51,10 @@ frozen: cerebrum
 	$(MAKE) MODE=frozen OUT=cerebrum-frozen EXTRA="-march=native -flto"
 pgo:
 	rm -rf build/profile build/pgo
-	$(MAKE) MODE=pgo OUT=cerebrum-pgo EXTRA="-march=native -fprofile-generate=$(CURDIR)/build/profile -fprofile-update=atomic"
-	./cerebrum-pgo bench 16 1 7 default depth
+	$(MAKE) MODE=pgo OUT=cerebrum-pgo EXTRA="-march=native -flto -fprofile-generate=$(CURDIR)/build/profile -fprofile-update=atomic"
+	./cerebrum-pgo bench 16 1 11 default depth
 	rm -rf build/pgo
-	$(MAKE) MODE=pgo OUT=cerebrum-pgo EXTRA="-march=native -fprofile-use=$(CURDIR)/build/profile -fprofile-correction"
+	$(MAKE) MODE=pgo OUT=cerebrum-pgo EXTRA="-march=native -flto -fprofile-use=$(CURDIR)/build/profile -fprofile-correction"
 asan:
 	$(MAKE) MODE=asan OUT=cerebrum-asan OPT="-O1 -g" EXTRA="-fsanitize=address,undefined -fno-omit-frame-pointer -no-pie"
 tsan:
@@ -104,7 +104,11 @@ accuracy: native
 .PHONY: test-core
 CORE_TEST_FLAGS = -std=c17 -O3 -D_GNU_SOURCE -DIS_64BIT -DUSE_SSE2 -DNNUE -pthread -Ibuild -Isrc -ffunction-sections -Wl,--gc-sections
 BOARD_TEST_SRC = src/position.c src/bitboard.c src/movegen.c src/psqt.c src/misc.c
-test-core: build/kxk_data.h build/kpk_data.h
+test-core: build/kxk_data.h build/kpk_data.h check-net
+	$(CC) $(CORE_TEST_FLAGS) tests/nnue_cache.c src/sf_features.c $(BOARD_TEST_SRC) -o build/test-cache
+	./build/test-cache $(NET)
+	$(CC) $(CORE_TEST_FLAGS) tests/clock.c src/timeman.c -lm -o build/test-clock
+	./build/test-clock
 	$(CC) $(CORE_TEST_FLAGS) tests/tt.c src/tt.c -o build/test-tt
 	./build/test-tt
 	$(CC) $(CORE_TEST_FLAGS) tests/kxk.c src/kxk.c $(BOARD_TEST_SRC) -o build/test-kxk

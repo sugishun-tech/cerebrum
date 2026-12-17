@@ -1,0 +1,108 @@
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-asan cerebrum-tsan cerebrum-frozen cerebrum-pgo cerebrum-scalar cerebrum-force-avx2
++ python3 tests/search.py ./cerebrum
+Cerebrum 0.6.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 6 independent tactical decisions from wins and losses
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-asan cerebrum-tsan cerebrum-frozen cerebrum-pgo cerebrum-scalar cerebrum-force-avx2
++ python3 tests/search.py ./cerebrum-native
+Cerebrum 0.6.0 64 BMI2: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 6 independent tactical decisions from wins and losses
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-asan cerebrum-tsan cerebrum-frozen cerebrum-pgo cerebrum-scalar cerebrum-force-avx2
++ python3 tests/search.py ./cerebrum-avx2
+Cerebrum 0.6.0 64 BMI2: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 6 independent tactical decisions from wins and losses
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-asan cerebrum-tsan cerebrum-frozen cerebrum-pgo cerebrum-scalar cerebrum-force-avx2
++ python3 tests/search.py ./cerebrum-asan
+Cerebrum 0.6.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 6 independent tactical decisions from wins and losses
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-asan cerebrum-tsan cerebrum-frozen cerebrum-pgo cerebrum-scalar cerebrum-force-avx2
++ python3 tests/search.py ./cerebrum-tsan
+Cerebrum 0.6.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 6 independent tactical decisions from wins and losses
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-asan cerebrum-tsan cerebrum-frozen cerebrum-pgo cerebrum-scalar cerebrum-force-avx2
++ python3 tests/search.py ./cerebrum-frozen
+Cerebrum 0.6.0 64 BMI2: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 6 independent tactical decisions from wins and losses
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-asan cerebrum-tsan cerebrum-frozen cerebrum-pgo cerebrum-scalar cerebrum-force-avx2
++ python3 tests/search.py ./cerebrum-pgo
+Cerebrum 0.6.0 64 BMI2: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 6 independent tactical decisions from wins and losses
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-asan cerebrum-tsan cerebrum-frozen cerebrum-pgo cerebrum-scalar cerebrum-force-avx2
++ python3 tests/search.py ./cerebrum-scalar
+Cerebrum 0.6.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 6 independent tactical decisions from wins and losses
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-asan cerebrum-tsan cerebrum-frozen cerebrum-pgo cerebrum-scalar cerebrum-force-avx2
++ python3 tests/search.py ./cerebrum-force-avx2
+Cerebrum 0.6.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 6 independent tactical decisions from wins and losses
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS

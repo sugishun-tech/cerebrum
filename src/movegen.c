@@ -200,15 +200,18 @@ kingMoves:
 
     while (b)
       (list++)->move = make_move(ksq, pop_lsb(&b));
+  }
 
-    if ((Type == QUIETS || Type == NON_EVASIONS) && can_castle_c(Us)) {
-      const int OO = make_castling_right(Us, KING_SIDE);
-      if (!castling_impeded(OO) && can_castle_cr(OO))
-        (list++)->move = make_castling(ksq, castling_rook_square(OO));
-
-      const int OOO = make_castling_right(Us, QUEEN_SIDE);
-      if (!castling_impeded(OOO) && can_castle_cr(OOO))
-        (list++)->move = make_castling(ksq, castling_rook_square(OOO));
+  // A castling rook may give check even if the king was not blocking
+  // a discovered check. Test its final square with both pieces relocated.
+  if ((Type == QUIETS || Type == NON_EVASIONS || Checks) && can_castle_c(Us)) {
+    for (int side = KING_SIDE; side <= QUEEN_SIDE; ++side) {
+      const int right = make_castling_right(Us, side);
+      if (can_castle_cr(right) && !castling_impeded(right)) {
+        Move m = make_castling(ksq, castling_rook_square(right));
+        if (!Checks || gives_check_special(pos, pos->st, m))
+          (list++)->move = m;
+      }
     }
   }
 
@@ -224,7 +227,7 @@ kingMoves:
 // generate_evasions() generates all pseudo-legal check evasions
 //
 // generate_quiet_checks() generates all pseudo-legal non-captures giving
-// check, except castling
+// check, including castling
 //
 // generate_non_evasions() generates all pseudo-legal captures and
 // non-captures.

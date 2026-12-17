@@ -69,7 +69,7 @@ static bool number(const char *s, uint64_t maximum, uint64_t *n)
 
 // pos_set() assumes a syntactically and structurally valid position. Validate
 // first, especially kings, rook files and EP before using bit scans.
-static bool parse_fen(char *fen, char **input)
+static bool parse_fen(char *fen, char **input, Square *epTarget)
 {
   char *fields[6] = {NULL, NULL, NULL, NULL, "0", "1"};
   for (int i = 0; i < 6; i++) {
@@ -142,12 +142,14 @@ static bool parse_fen(char *fen, char **input)
     if (strlen(ep) != 2 || ep[0] < 'a' || ep[0] > 'h' || ep[1] != (black ? '3' : '6'))
       return false;
     int sq = (ep[1]-'1')*8 + ep[0]-'a', push = black ? 8 : -8;
+    *epTarget = sq;
     if (board[sq] || board[sq+push] != (black ? 'P' : 'p') || board[sq-push])
       return false;
   }
   uint64_t half, full;
   if (!number(fields[4], UINT16_MAX - MAX_PLY, &half) || !number(fields[5], 32768, &full))
     return false;
+  if (*epTarget && half) return false; // A pawn push resets the halfmove clock.
   int n = snprintf(fen, 128, "%s %s %s %s %s %s", fields[0], fields[1], fields[2],
                    fields[3], fields[4], fields[5]);
   return n > 0 && n < 128;
@@ -156,10 +158,11 @@ static bool parse_fen(char *fen, char **input)
 bool position(Position *pos, char *str)
 {
   char fen[128];
+  Square epTarget = 0;
   char *kind = next_token(&str);
   if (!kind) return false;
   if (!strcmp(kind, "fen")) {
-    if (!parse_fen(fen, &str)) return false;
+    if (!parse_fen(fen, &str, &epTarget)) return false;
   } else if (!strcmp(kind, "startpos")) {
     strcpy(fen, StartFEN);
   } else return false;
@@ -184,6 +187,25 @@ bool position(Position *pos, char *str)
     const Position *pos = &trial; // position.h macros use this local name
     if ((attackers_to(square_of(!stm(), KING)) & pieces_c(stm())) ||
         popcount(checkers()) > 2) return false;
+    // A double check needs a discovered slider and two different lines
+    // of attack. One move cannot create two pawn/knight attacks.
+    Square king = square_of(stm(), KING);
+    if (more_than_one(checkers()) &&
+        (more_than_one(checkers() & pieces_pp(PAWN, KNIGHT)) ||
+         aligned(make_move(lsb(checkers()), msb(checkers())), king)))
+      return false;
+
+    // The EP field identifies the previous move, even if no capture is
+    // legal and pos_set() has discarded the EP square from the key.
+    // Undo the push in the occupancy and check the pawn on its old square
+    // separately. Our king could not have been in check before that move.
+    if (epTarget) {
+      Square to = epTarget ^ 8, from = to ^ 16;
+      Bitboard before = pieces() ^ sq_bb(to) ^ sq_bb(from);
+      if ((attackers_to_occ(pos, king, before) & pieces_c(!stm()) & ~sq_bb(to)) ||
+          (attacks_from_pawn(from, !stm()) & sq_bb(king)))
+        return false;
+    }
     // Each extra piece (and each extra bishop on the same square color)
     // costs at least one missing pawn. Impossible material can exceed
     // assumptions of the move generator and the classical evaluator.
@@ -380,11 +402,10 @@ static void go(Position *pos, char *str, bool interactive)
       if (!strcmp(token, "wtime") || !strcmp(token, "btime") ||
           !strcmp(token, "winc") || !strcmp(token, "binc") ||
           !strcmp(token, "movestogo")) clock = true;
-      int max_clock = INT_MAX / max(1, option_value(OPT_NODES_TIME)) / 2;
-      if (!strcmp(token, "wtime")) Limits.time[WHITE] = clamp(v, 1, max_clock);
-      else if (!strcmp(token, "btime")) Limits.time[BLACK] = clamp(v, 1, max_clock);
-      else if (!strcmp(token, "winc")) Limits.inc[WHITE] = min(v, max_clock / 50);
-      else if (!strcmp(token, "binc")) Limits.inc[BLACK] = min(v, max_clock / 50);
+      if (!strcmp(token, "wtime")) Limits.time[WHITE] = max(v, 1);
+      else if (!strcmp(token, "btime")) Limits.time[BLACK] = max(v, 1);
+      else if (!strcmp(token, "winc")) Limits.inc[WHITE] = v;
+      else if (!strcmp(token, "binc")) Limits.inc[BLACK] = v;
       else if (!strcmp(token, "movestogo")) Limits.movestogo = v;
       else if (!strcmp(token, "depth")) Limits.depth = clamp(v, 1, MAX_PLY);
       else if (!strcmp(token, "movetime")) Limits.movetime = max(1, v);

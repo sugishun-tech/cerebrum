@@ -6,7 +6,7 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 root=$(dirname "$here")
 binary=${1:-"$root/cerebrum"}
 dest=${2:-.}
-version=${3:-0.5.0}
+version=${3:-0.6.0}
 name=cerebrum-board
 [ -x "$binary" ] || { echo 'Build Cerebrum first or pass the executable as argument 1.' >&2; exit 2; }
 [ "$(dpkg --print-architecture)" = amd64 ] || { echo 'amd64 required.' >&2; exit 2; }
@@ -20,6 +20,7 @@ install -m755 "$binary" "$app/cerebrum"
 install -m644 "$here"/board.py "$here"/engine.py "$here"/game.py "$here"/kifu.py "$app/"
 install -m644 "$here"/chess/*.py "$here"/chess/py.typed "$app/chess/"
 install -m644 "$here/README.md" "$here/LICENSE" "$doc/"
+gzip -9nc "$root/CHANGELOG.md" > "$doc/changelog.gz"
 cat "$here/NOTICE" "$root/NOTICE" > "$doc/copyright"
 install -m644 "$root/AUTHORS" "$doc/AUTHORS"
 install -Dm644 "$here/kifu-chess.desktop" "$pkg/usr/share/applications/kifu-chess.desktop"

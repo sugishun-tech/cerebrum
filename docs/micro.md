@@ -3,11 +3,7 @@
 `tools/micro.c` はエンジン本体と同じオブジェクトファイルをリンクし、単一スレッドで関数を直接呼ぶ。以下は Debian x86-64、GCC、既定のビルド設定での再現手順。
 
 ```sh
-make native
-gcc -O3 -std=c17 -D_GNU_SOURCE -DNDEBUG -DIS_64BIT -DNNUE \
-    -DNNUE_EMBEDDED -DUSE_SSE2 -march=native -flto -pthread -Isrc \
-    tools/micro.c $(find build/native -maxdepth 1 -name '*.o' ! -name main.o) \
-    -lm -o micro
+make micro
 ./micro 9 > results/micro-local.csv
 ```
 

@@ -1,0 +1,6 @@
+nodes A 72 median wall nps 586572.5
+nodes B 72 median wall nps 574859.5
+nodes C 72 median wall nps 584467.5
+perft A 6 median wall nps 272234626.5
+perft B 6 median wall nps 301585604.0
+perft C 6 median wall nps 293978913.5

@@ -80,6 +80,7 @@ try:
     click("e7")
     click("e5")
     assert not w.redo.isEnabled() and w.game.board.peek().uci() == "e7e5"
+    assert w.table.item(0, 2).text() == "e5"
     cell = w.table.visualItemRect(w.table.item(0, 1))
     QTest.mouseClick(w.table.viewport(), Qt.LeftButton, pos=cell.center())
     assert w.game.index == 1
@@ -99,6 +100,45 @@ try:
     w.parse("8/7k/1K6/7Q/8/8/8/8 b - - 100 71")
     assert w.finished
     print("PASS promotion, mate, repetition, 50-move rule, results")
+    # A player may resign or lose on time instead of claiming a draw.
+    cycle = "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8"
+    w.parse(cycle + " 0-1")
+    assert not w.finished and "0-1" in w.detail.text()
+    assert w.text_for(True).strip().endswith("0-1")
+    w.parse(cycle + " 5. e4 c5 1-0")
+    keep = w.table.item(0, 1)
+    w.jump(8)
+    assert not w.finished and w.text_for(True).strip().endswith("*")
+    click("d2")
+    click("d4")
+    assert keep is w.table.item(0, 1) and w.table.item(4, 1).text() == "d4"
+    assert w.table.item(4, 2) is None and w.game.index == w.game.length == 9
+    assert w.text_for(True).strip().endswith("d4 *")
+    fen = "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 99 71"
+    w.parse(f'[FEN "{fen}"]\n\n71... O-O 1-0')
+    assert w.table.item(0, 0).text() == "71" and w.table.item(0, 1) is None
+    assert w.table.item(0, 2).text() == "O-O"
+    assert Game.parse(w.text_for(True)).import_result == "1-0"
+    assert Game.parse("\ufeff" + fen).board.fen() == fen
+    w.parse("{https://example.org} 1. e4 (1. e5) e5 2. Nf3 *")
+    assert w.game.index == 3 and w.table.item(0, 1).text() == "e4"
+    assert w.table.item(1, 2) is None and w.table.item(1, 1).text() == "Nf3"
+    for invalid in (
+        '1. e4 1-0 e5',
+        '[Result "0-1"]\n\n1. e4 1-0',
+        "1. e4 --",
+        "1. e4 e5 2. e5",
+        f'[FEN "{chess.STARTING_FEN[:-3]}65535 1"]\n\n1. e4 *',
+        "Nf3 Nf6 Ng1 Ng8 " * 512 + "e4",
+        "1. e4" + " " * 1000000,
+    ):
+        try:
+            Game.parse(invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(invalid[:80])
+    print("PASS PGN claims, mainline bounds, black start and history cells")
     w.new.click()
     w.duration.setCurrentIndex(1)
     role(False, "Cerebrum")
@@ -137,6 +177,9 @@ try:
     assert w.game.index == 1 and w.paused
     dlg = Settings(w)
     dlg.paths["Stockfish"].setText("~missing-user-987654/file")
+    dlg.accept()
+    assert dlg.result() == 0
+    dlg.paths["Stockfish"].setText("x" * 4097)
     dlg.accept()
     assert dlg.result() == 0
     print("PASS stale response discard, mid-search undo, invalid path")

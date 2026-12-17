@@ -1,0 +1,1133 @@
+Wrong SEE, expected 126 in 4k3/8/8/3pr3/4B3/8/8/K3R3 w - - 0 1
+Wrong SEE, expected 126 in 4k3/8/8/3p1r2/4B3/8/8/K3R3 w - - 0 1
+Missing quiet check c107 in 5k2/8/8/8/8/8/8/4K2R w K - 0 1
+Wrong null-move state at halfmove 99
+Wrong SEE 07ae, expected -1757 in r4nBk/b7/4r3/2pppp1P/p1bPPnQ1/P3NP2/R2K4/7R w - c6 0 48
+
+Wrong SEE 055d, expected -126 in 3r1bn1/p1p2kr1/1p2pp2/3n2Pp/1P6/4QP2/P1BK2P1/RNBN1R2 w - - 1 28
+
+Wrong SEE 08aa, expected 0 in 1nb2bn1/1r1pk2r/p4p2/2P1pR1Q/p1B1P2P/B1N2N2/R1PP2P1/4K3 w - - 3 21
+
+Wrong SEE 0b63, expected 126 in 2Nk2bb/5r1q/4Pn1p/3P1pp1/rpP5/1P6/P2R2PP/KQ4RB b - - 2 43
+
+Wrong SEE 0b73, expected 0 in 2Nk2bb/5r1q/4Pn1p/3P1pp1/rpP5/1P6/P2R2PP/KQ4RB b - - 2 43
+
+Wrong SEE 095c, expected 126 in 2rr3b/1bk2pp1/p1n5/P2p1p1p/4P3/2NP4/1NPK2PP/b3RR1B b - - 4 28
+
+Missing quiet check c040 in 1n6/8/8/8/8/8/8/RK2k3 w A - 0 1
+
+Missing quiet check ce78 in rk2K3/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c040 in 1n6/8/8/8/8/8/8/RK3k2 w A - 0 1
+
+Missing quiet check ce78 in rk3K2/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c040 in 1n6/8/8/8/8/8/8/RK4k1 w A - 0 1
+
+Missing quiet check ce78 in rk4K1/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c040 in 1n6/8/8/8/8/8/8/RK5k w A - 0 1
+
+Missing quiet check ce78 in rk5K/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c040 in 1n6/8/8/8/8/3k4/8/RK6 w A - 0 1
+
+Missing quiet check ce78 in rk6/8/3K4/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c040 in 1n6/8/8/8/3k4/8/8/RK6 w A - 0 1
+
+Missing quiet check ce78 in rk6/8/8/3K4/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c040 in 1n6/8/8/3k4/8/8/8/RK6 w A - 0 1
+
+Missing quiet check ce78 in rk6/8/8/8/3K4/8/8/1N6 b a - 0 1
+
+Missing quiet check c040 in 1n6/8/3k4/8/8/8/8/RK6 w A - 0 1
+
+Missing quiet check ce78 in rk6/8/8/8/8/3K4/8/1N6 b a - 0 1
+
+Missing quiet check c040 in 1n6/3k4/8/8/8/8/8/RK6 w A - 0 1
+
+Missing quiet check ce78 in rk6/8/8/8/8/8/3K4/1N6 b a - 0 1
+
+Missing quiet check c040 in 1n1k4/8/8/8/8/8/8/RK6 w A - 0 1
+
+Missing quiet check ce78 in rk6/8/8/8/8/8/8/1N1K4 b a - 0 1
+
+Missing quiet check c042 in 1n6/8/8/8/8/5k2/8/1KR5 w C - 0 1
+
+Missing quiet check ce7a in 1kr5/8/5K2/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c042 in 1n6/8/8/8/5k2/8/8/1KR5 w C - 0 1
+
+Missing quiet check ce7a in 1kr5/8/8/5K2/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c042 in 1n6/8/8/5k2/8/8/8/1KR5 w C - 0 1
+
+Missing quiet check ce7a in 1kr5/8/8/8/5K2/8/8/1N6 b c - 0 1
+
+Missing quiet check c042 in 1n6/8/5k2/8/8/8/8/1KR5 w C - 0 1
+
+Missing quiet check ce7a in 1kr5/8/8/8/8/5K2/8/1N6 b c - 0 1
+
+Missing quiet check c042 in 1n6/5k2/8/8/8/8/8/1KR5 w C - 0 1
+
+Missing quiet check ce7a in 1kr5/8/8/8/8/8/5K2/1N6 b c - 0 1
+
+Missing quiet check c042 in 1n3k2/8/8/8/8/8/8/1KR5 w C - 0 1
+
+Missing quiet check ce7a in 1kr5/8/8/8/8/8/8/1N3K2 b c - 0 1
+
+Missing quiet check c043 in 1n6/8/8/8/8/5k2/8/1K1R4 w D - 0 1
+
+Missing quiet check ce7b in 1k1r4/8/5K2/8/8/8/8/1N6 b d - 0 1
+
+Missing quiet check c043 in 1n6/8/8/8/5k2/8/8/1K1R4 w D - 0 1
+
+Missing quiet check ce7b in 1k1r4/8/8/5K2/8/8/8/1N6 b d - 0 1
+
+Missing quiet check c043 in 1n6/8/8/5k2/8/8/8/1K1R4 w D - 0 1
+
+Missing quiet check ce7b in 1k1r4/8/8/8/5K2/8/8/1N6 b d - 0 1
+
+Missing quiet check c043 in 1n6/8/5k2/8/8/8/8/1K1R4 w D - 0 1
+
+Missing quiet check ce7b in 1k1r4/8/8/8/8/5K2/8/1N6 b d - 0 1
+
+Missing quiet check c043 in 1n6/5k2/8/8/8/8/8/1K1R4 w D - 0 1
+
+Missing quiet check ce7b in 1k1r4/8/8/8/8/8/5K2/1N6 b d - 0 1
+
+Missing quiet check c043 in 1n3k2/8/8/8/8/8/8/1K1R4 w D - 0 1
+
+Missing quiet check ce7b in 1k1r4/8/8/8/8/8/8/1N3K2 b d - 0 1
+
+Missing quiet check c044 in 1n6/8/8/8/8/5k2/8/1K2R3 w E - 0 1
+
+Missing quiet check ce7c in 1k2r3/8/5K2/8/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c044 in 1n6/8/8/8/5k2/8/8/1K2R3 w E - 0 1
+
+Missing quiet check ce7c in 1k2r3/8/8/5K2/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c044 in 1n6/8/8/5k2/8/8/8/1K2R3 w E - 0 1
+
+Missing quiet check ce7c in 1k2r3/8/8/8/5K2/8/8/1N6 b e - 0 1
+
+Missing quiet check c044 in 1n6/8/5k2/8/8/8/8/1K2R3 w E - 0 1
+
+Missing quiet check ce7c in 1k2r3/8/8/8/8/5K2/8/1N6 b e - 0 1
+
+Missing quiet check c044 in 1n6/5k2/8/8/8/8/8/1K2R3 w E - 0 1
+
+Missing quiet check ce7c in 1k2r3/8/8/8/8/8/5K2/1N6 b e - 0 1
+
+Missing quiet check c044 in 1n3k2/8/8/8/8/8/8/1K2R3 w E - 0 1
+
+Missing quiet check ce7c in 1k2r3/8/8/8/8/8/8/1N3K2 b e - 0 1
+
+Missing quiet check c046 in 1n6/8/8/8/8/5k2/8/1K4R1 w G - 0 1
+
+Missing quiet check ce7e in 1k4r1/8/5K2/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c046 in 1n6/8/8/8/5k2/8/8/1K4R1 w G - 0 1
+
+Missing quiet check ce7e in 1k4r1/8/8/5K2/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c046 in 1n6/8/8/5k2/8/8/8/1K4R1 w G - 0 1
+
+Missing quiet check ce7e in 1k4r1/8/8/8/5K2/8/8/1N6 b g - 0 1
+
+Missing quiet check c046 in 1n6/8/5k2/8/8/8/8/1K4R1 w G - 0 1
+
+Missing quiet check ce7e in 1k4r1/8/8/8/8/5K2/8/1N6 b g - 0 1
+
+Missing quiet check c046 in 1n6/5k2/8/8/8/8/8/1K4R1 w G - 0 1
+
+Missing quiet check ce7e in 1k4r1/8/8/8/8/8/5K2/1N6 b g - 0 1
+
+Missing quiet check c046 in 1n3k2/8/8/8/8/8/8/1K4R1 w G - 0 1
+
+Missing quiet check ce7e in 1k4r1/8/8/8/8/8/8/1N3K2 b g - 0 1
+
+Missing quiet check c047 in 1n6/8/8/8/8/5k2/8/1K5R w H - 0 1
+
+Missing quiet check ce7f in 1k5r/8/5K2/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c047 in 1n6/8/8/8/5k2/8/8/1K5R w H - 0 1
+
+Missing quiet check ce7f in 1k5r/8/8/5K2/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c047 in 1n6/8/8/5k2/8/8/8/1K5R w H - 0 1
+
+Missing quiet check ce7f in 1k5r/8/8/8/5K2/8/8/1N6 b h - 0 1
+
+Missing quiet check c047 in 1n6/8/5k2/8/8/8/8/1K5R w H - 0 1
+
+Missing quiet check ce7f in 1k5r/8/8/8/8/5K2/8/1N6 b h - 0 1
+
+Missing quiet check c047 in 1n6/5k2/8/8/8/8/8/1K5R w H - 0 1
+
+Missing quiet check ce7f in 1k5r/8/8/8/8/8/5K2/1N6 b h - 0 1
+
+Missing quiet check c047 in 1n3k2/8/8/8/8/8/8/1K5R w H - 0 1
+
+Missing quiet check ce7f in 1k5r/8/8/8/8/8/8/1N3K2 b h - 0 1
+
+Missing quiet check c080 in 1n6/8/8/8/8/8/8/R1K1k3 w A - 0 1
+
+Missing quiet check ceb8 in r1k1K3/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c080 in 1n6/8/8/8/8/8/8/R1K2k2 w A - 0 1
+
+Missing quiet check ceb8 in r1k2K2/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c080 in 1n6/8/8/8/8/8/8/R1K3k1 w A - 0 1
+
+Missing quiet check ceb8 in r1k3K1/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c080 in 1n6/8/8/8/8/8/8/R1K4k w A - 0 1
+
+Missing quiet check ceb8 in r1k4K/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c080 in 1n6/8/8/8/8/3k4/8/R1K5 w A - 0 1
+
+Missing quiet check ceb8 in r1k5/8/3K4/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c080 in 1n6/8/8/8/3k4/8/8/R1K5 w A - 0 1
+
+Missing quiet check ceb8 in r1k5/8/8/3K4/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c080 in 1n6/8/8/3k4/8/8/8/R1K5 w A - 0 1
+
+Missing quiet check ceb8 in r1k5/8/8/8/3K4/8/8/1N6 b a - 0 1
+
+Missing quiet check c080 in 1n6/8/3k4/8/8/8/8/R1K5 w A - 0 1
+
+Missing quiet check ceb8 in r1k5/8/8/8/8/3K4/8/1N6 b a - 0 1
+
+Missing quiet check c080 in 1n6/3k4/8/8/8/8/8/R1K5 w A - 0 1
+
+Missing quiet check ceb8 in r1k5/8/8/8/8/8/3K4/1N6 b a - 0 1
+
+Missing quiet check c080 in 1n1k4/8/8/8/8/8/8/R1K5 w A - 0 1
+
+Missing quiet check ceb8 in r1k5/8/8/8/8/8/8/1N1K4 b a - 0 1
+
+Missing quiet check c081 in 1n6/8/8/8/8/8/8/1RK1k3 w B - 0 1
+
+Missing quiet check ceb9 in 1rk1K3/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c081 in 1n6/8/8/8/8/8/8/1RK2k2 w B - 0 1
+
+Missing quiet check ceb9 in 1rk2K2/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c081 in 1n6/8/8/8/8/8/8/1RK3k1 w B - 0 1
+
+Missing quiet check ceb9 in 1rk3K1/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c081 in 1n6/8/8/8/8/8/8/1RK4k w B - 0 1
+
+Missing quiet check ceb9 in 1rk4K/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c081 in 1n6/8/8/8/8/3k4/8/1RK5 w B - 0 1
+
+Missing quiet check ceb9 in 1rk5/8/3K4/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c081 in 1n6/8/8/8/3k4/8/8/1RK5 w B - 0 1
+
+Missing quiet check ceb9 in 1rk5/8/8/3K4/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c081 in 1n6/8/8/3k4/8/8/8/1RK5 w B - 0 1
+
+Missing quiet check ceb9 in 1rk5/8/8/8/3K4/8/8/1N6 b b - 0 1
+
+Missing quiet check c081 in 1n6/8/3k4/8/8/8/8/1RK5 w B - 0 1
+
+Missing quiet check ceb9 in 1rk5/8/8/8/8/3K4/8/1N6 b b - 0 1
+
+Missing quiet check c081 in 1n6/3k4/8/8/8/8/8/1RK5 w B - 0 1
+
+Missing quiet check ceb9 in 1rk5/8/8/8/8/8/3K4/1N6 b b - 0 1
+
+Missing quiet check c081 in 1n1k4/8/8/8/8/8/8/1RK5 w B - 0 1
+
+Missing quiet check ceb9 in 1rk5/8/8/8/8/8/8/1N1K4 b b - 0 1
+
+Missing quiet check c083 in 1n6/8/8/8/8/8/8/k1KR4 w D - 0 1
+
+Missing quiet check cebb in K1kr4/8/8/8/8/8/8/1N6 b d - 0 1
+
+Missing quiet check c083 in 1n6/8/8/8/8/5k2/8/2KR4 w D - 0 1
+
+Missing quiet check cebb in 2kr4/8/5K2/8/8/8/8/1N6 b d - 0 1
+
+Missing quiet check c083 in 1n6/8/8/8/5k2/8/8/2KR4 w D - 0 1
+
+Missing quiet check cebb in 2kr4/8/8/5K2/8/8/8/1N6 b d - 0 1
+
+Missing quiet check c083 in 1n6/8/8/5k2/8/8/8/2KR4 w D - 0 1
+
+Missing quiet check cebb in 2kr4/8/8/8/5K2/8/8/1N6 b d - 0 1
+
+Missing quiet check c083 in 1n6/8/5k2/8/8/8/8/2KR4 w D - 0 1
+
+Missing quiet check cebb in 2kr4/8/8/8/8/5K2/8/1N6 b d - 0 1
+
+Missing quiet check c083 in 1n6/5k2/8/8/8/8/8/2KR4 w D - 0 1
+
+Missing quiet check cebb in 2kr4/8/8/8/8/8/5K2/1N6 b d - 0 1
+
+Missing quiet check c083 in 1n3k2/8/8/8/8/8/8/2KR4 w D - 0 1
+
+Missing quiet check cebb in 2kr4/8/8/8/8/8/8/1N3K2 b d - 0 1
+
+Missing quiet check c084 in 1n6/8/8/8/8/8/8/k1K1R3 w E - 0 1
+
+Missing quiet check cebc in K1k1r3/8/8/8/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c084 in 1n6/8/8/8/8/5k2/8/2K1R3 w E - 0 1
+
+Missing quiet check cebc in 2k1r3/8/5K2/8/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c084 in 1n6/8/8/8/5k2/8/8/2K1R3 w E - 0 1
+
+Missing quiet check cebc in 2k1r3/8/8/5K2/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c084 in 1n6/8/8/5k2/8/8/8/2K1R3 w E - 0 1
+
+Missing quiet check cebc in 2k1r3/8/8/8/5K2/8/8/1N6 b e - 0 1
+
+Missing quiet check c084 in 1n6/8/5k2/8/8/8/8/2K1R3 w E - 0 1
+
+Missing quiet check cebc in 2k1r3/8/8/8/8/5K2/8/1N6 b e - 0 1
+
+Missing quiet check c084 in 1n6/5k2/8/8/8/8/8/2K1R3 w E - 0 1
+
+Missing quiet check cebc in 2k1r3/8/8/8/8/8/5K2/1N6 b e - 0 1
+
+Missing quiet check c084 in 1n3k2/8/8/8/8/8/8/2K1R3 w E - 0 1
+
+Missing quiet check cebc in 2k1r3/8/8/8/8/8/8/1N3K2 b e - 0 1
+
+Missing quiet check c085 in 1n6/8/8/8/8/8/8/k1K2R2 w F - 0 1
+
+Missing quiet check cebd in K1k2r2/8/8/8/8/8/8/1N6 b f - 0 1
+
+Missing quiet check c086 in 1n6/8/8/8/8/8/8/k1K3R1 w G - 0 1
+
+Missing quiet check cebe in K1k3r1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c086 in 1n6/8/8/8/8/5k2/8/2K3R1 w G - 0 1
+
+Missing quiet check cebe in 2k3r1/8/5K2/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c086 in 1n6/8/8/8/5k2/8/8/2K3R1 w G - 0 1
+
+Missing quiet check cebe in 2k3r1/8/8/5K2/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c086 in 1n6/8/8/5k2/8/8/8/2K3R1 w G - 0 1
+
+Missing quiet check cebe in 2k3r1/8/8/8/5K2/8/8/1N6 b g - 0 1
+
+Missing quiet check c086 in 1n6/8/5k2/8/8/8/8/2K3R1 w G - 0 1
+
+Missing quiet check cebe in 2k3r1/8/8/8/8/5K2/8/1N6 b g - 0 1
+
+Missing quiet check c086 in 1n6/5k2/8/8/8/8/8/2K3R1 w G - 0 1
+
+Missing quiet check cebe in 2k3r1/8/8/8/8/8/5K2/1N6 b g - 0 1
+
+Missing quiet check c086 in 1n3k2/8/8/8/8/8/8/2K3R1 w G - 0 1
+
+Missing quiet check cebe in 2k3r1/8/8/8/8/8/8/1N3K2 b g - 0 1
+
+Missing quiet check c087 in 1n6/8/8/8/8/8/8/k1K4R w H - 0 1
+
+Missing quiet check cebf in K1k4r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c087 in 1n6/8/8/8/8/5k2/8/2K4R w H - 0 1
+
+Missing quiet check cebf in 2k4r/8/5K2/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c087 in 1n6/8/8/8/5k2/8/8/2K4R w H - 0 1
+
+Missing quiet check cebf in 2k4r/8/8/5K2/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c087 in 1n6/8/8/5k2/8/8/8/2K4R w H - 0 1
+
+Missing quiet check cebf in 2k4r/8/8/8/5K2/8/8/1N6 b h - 0 1
+
+Missing quiet check c087 in 1n6/8/5k2/8/8/8/8/2K4R w H - 0 1
+
+Missing quiet check cebf in 2k4r/8/8/8/8/5K2/8/1N6 b h - 0 1
+
+Missing quiet check c087 in 1n6/5k2/8/8/8/8/8/2K4R w H - 0 1
+
+Missing quiet check cebf in 2k4r/8/8/8/8/8/5K2/1N6 b h - 0 1
+
+Missing quiet check c087 in 1n3k2/8/8/8/8/8/8/2K4R w H - 0 1
+
+Missing quiet check cebf in 2k4r/8/8/8/8/8/8/1N3K2 b h - 0 1
+
+Missing quiet check c0c0 in 1n6/8/8/8/8/8/8/R2K1k2 w A - 0 1
+
+Missing quiet check cef8 in r2k1K2/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c0c0 in 1n6/8/8/8/8/8/8/R2K2k1 w A - 0 1
+
+Missing quiet check cef8 in r2k2K1/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c0c0 in 1n6/8/8/8/8/8/8/R2K3k w A - 0 1
+
+Missing quiet check cef8 in r2k3K/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c0c0 in 1n6/8/8/8/8/3k4/8/R2K4 w A - 0 1
+
+Missing quiet check cef8 in r2k4/8/3K4/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c0c0 in 1n6/8/8/8/3k4/8/8/R2K4 w A - 0 1
+
+Missing quiet check cef8 in r2k4/8/8/3K4/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c0c0 in 1n6/8/8/3k4/8/8/8/R2K4 w A - 0 1
+
+Missing quiet check cef8 in r2k4/8/8/8/3K4/8/8/1N6 b a - 0 1
+
+Missing quiet check c0c0 in 1n6/8/3k4/8/8/8/8/R2K4 w A - 0 1
+
+Missing quiet check cef8 in r2k4/8/8/8/8/3K4/8/1N6 b a - 0 1
+
+Missing quiet check c0c0 in 1n6/3k4/8/8/8/8/8/R2K4 w A - 0 1
+
+Missing quiet check cef8 in r2k4/8/8/8/8/8/3K4/1N6 b a - 0 1
+
+Missing quiet check c0c0 in 1n1k4/8/8/8/8/8/8/R2K4 w A - 0 1
+
+Missing quiet check cef8 in r2k4/8/8/8/8/8/8/1N1K4 b a - 0 1
+
+Missing quiet check c0c1 in 1n6/8/8/8/8/8/8/1R1K1k2 w B - 0 1
+
+Missing quiet check cef9 in 1r1k1K2/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c0c1 in 1n6/8/8/8/8/8/8/1R1K2k1 w B - 0 1
+
+Missing quiet check cef9 in 1r1k2K1/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c0c1 in 1n6/8/8/8/8/8/8/1R1K3k w B - 0 1
+
+Missing quiet check cef9 in 1r1k3K/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c0c1 in 1n6/8/8/8/8/3k4/8/1R1K4 w B - 0 1
+
+Missing quiet check cef9 in 1r1k4/8/3K4/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c0c1 in 1n6/8/8/8/3k4/8/8/1R1K4 w B - 0 1
+
+Missing quiet check cef9 in 1r1k4/8/8/3K4/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c0c1 in 1n6/8/8/3k4/8/8/8/1R1K4 w B - 0 1
+
+Missing quiet check cef9 in 1r1k4/8/8/8/3K4/8/8/1N6 b b - 0 1
+
+Missing quiet check c0c1 in 1n6/8/3k4/8/8/8/8/1R1K4 w B - 0 1
+
+Missing quiet check cef9 in 1r1k4/8/8/8/8/3K4/8/1N6 b b - 0 1
+
+Missing quiet check c0c1 in 1n6/3k4/8/8/8/8/8/1R1K4 w B - 0 1
+
+Missing quiet check cef9 in 1r1k4/8/8/8/8/8/3K4/1N6 b b - 0 1
+
+Missing quiet check c0c1 in 1n1k4/8/8/8/8/8/8/1R1K4 w B - 0 1
+
+Missing quiet check cef9 in 1r1k4/8/8/8/8/8/8/1N1K4 b b - 0 1
+
+Missing quiet check c0c2 in 1n6/8/8/8/8/8/8/2RK1k2 w C - 0 1
+
+Missing quiet check cefa in 2rk1K2/8/8/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c0c2 in 1n6/8/8/8/8/8/8/2RK2k1 w C - 0 1
+
+Missing quiet check cefa in 2rk2K1/8/8/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c0c2 in 1n6/8/8/8/8/8/8/2RK3k w C - 0 1
+
+Missing quiet check cefa in 2rk3K/8/8/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c0c2 in 1n6/8/8/8/8/3k4/8/2RK4 w C - 0 1
+
+Missing quiet check cefa in 2rk4/8/3K4/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c0c2 in 1n6/8/8/8/3k4/8/8/2RK4 w C - 0 1
+
+Missing quiet check cefa in 2rk4/8/8/3K4/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c0c2 in 1n6/8/8/3k4/8/8/8/2RK4 w C - 0 1
+
+Missing quiet check cefa in 2rk4/8/8/8/3K4/8/8/1N6 b c - 0 1
+
+Missing quiet check c0c2 in 1n6/8/3k4/8/8/8/8/2RK4 w C - 0 1
+
+Missing quiet check cefa in 2rk4/8/8/8/8/3K4/8/1N6 b c - 0 1
+
+Missing quiet check c0c2 in 1n6/3k4/8/8/8/8/8/2RK4 w C - 0 1
+
+Missing quiet check cefa in 2rk4/8/8/8/8/8/3K4/1N6 b c - 0 1
+
+Missing quiet check c0c2 in 1n1k4/8/8/8/8/8/8/2RK4 w C - 0 1
+
+Missing quiet check cefa in 2rk4/8/8/8/8/8/8/1N1K4 b c - 0 1
+
+Missing quiet check c0c4 in 1n6/8/8/8/8/8/8/k2KR3 w E - 0 1
+
+Missing quiet check cefc in K2kr3/8/8/8/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c0c4 in 1n6/8/8/8/8/8/8/1k1KR3 w E - 0 1
+
+Missing quiet check cefc in 1K1kr3/8/8/8/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c0c4 in 1n6/8/8/8/8/5k2/8/3KR3 w E - 0 1
+
+Missing quiet check cefc in 3kr3/8/5K2/8/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c0c4 in 1n6/8/8/8/5k2/8/8/3KR3 w E - 0 1
+
+Missing quiet check cefc in 3kr3/8/8/5K2/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c0c4 in 1n6/8/8/5k2/8/8/8/3KR3 w E - 0 1
+
+Missing quiet check cefc in 3kr3/8/8/8/5K2/8/8/1N6 b e - 0 1
+
+Missing quiet check c0c4 in 1n6/8/5k2/8/8/8/8/3KR3 w E - 0 1
+
+Missing quiet check cefc in 3kr3/8/8/8/8/5K2/8/1N6 b e - 0 1
+
+Missing quiet check c0c4 in 1n6/5k2/8/8/8/8/8/3KR3 w E - 0 1
+
+Missing quiet check cefc in 3kr3/8/8/8/8/8/5K2/1N6 b e - 0 1
+
+Missing quiet check c0c4 in 1n3k2/8/8/8/8/8/8/3KR3 w E - 0 1
+
+Missing quiet check cefc in 3kr3/8/8/8/8/8/8/1N3K2 b e - 0 1
+
+Missing quiet check c0c5 in 1n6/8/8/8/8/8/8/k2K1R2 w F - 0 1
+
+Missing quiet check cefd in K2k1r2/8/8/8/8/8/8/1N6 b f - 0 1
+
+Missing quiet check c0c5 in 1n6/8/8/8/8/8/8/1k1K1R2 w F - 0 1
+
+Missing quiet check cefd in 1K1k1r2/8/8/8/8/8/8/1N6 b f - 0 1
+
+Missing quiet check c0c6 in 1n6/8/8/8/8/8/8/k2K2R1 w G - 0 1
+
+Missing quiet check cefe in K2k2r1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c0c6 in 1n6/8/8/8/8/8/8/1k1K2R1 w G - 0 1
+
+Missing quiet check cefe in 1K1k2r1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c0c6 in 1n6/8/8/8/8/5k2/8/3K2R1 w G - 0 1
+
+Missing quiet check cefe in 3k2r1/8/5K2/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c0c6 in 1n6/8/8/8/5k2/8/8/3K2R1 w G - 0 1
+
+Missing quiet check cefe in 3k2r1/8/8/5K2/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c0c6 in 1n6/8/8/5k2/8/8/8/3K2R1 w G - 0 1
+
+Missing quiet check cefe in 3k2r1/8/8/8/5K2/8/8/1N6 b g - 0 1
+
+Missing quiet check c0c6 in 1n6/8/5k2/8/8/8/8/3K2R1 w G - 0 1
+
+Missing quiet check cefe in 3k2r1/8/8/8/8/5K2/8/1N6 b g - 0 1
+
+Missing quiet check c0c6 in 1n6/5k2/8/8/8/8/8/3K2R1 w G - 0 1
+
+Missing quiet check cefe in 3k2r1/8/8/8/8/8/5K2/1N6 b g - 0 1
+
+Missing quiet check c0c6 in 1n3k2/8/8/8/8/8/8/3K2R1 w G - 0 1
+
+Missing quiet check cefe in 3k2r1/8/8/8/8/8/8/1N3K2 b g - 0 1
+
+Missing quiet check c0c7 in 1n6/8/8/8/8/8/8/k2K3R w H - 0 1
+
+Missing quiet check ceff in K2k3r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c0c7 in 1n6/8/8/8/8/8/8/1k1K3R w H - 0 1
+
+Missing quiet check ceff in 1K1k3r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c0c7 in 1n6/8/8/8/8/5k2/8/3K3R w H - 0 1
+
+Missing quiet check ceff in 3k3r/8/5K2/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c0c7 in 1n6/8/8/8/5k2/8/8/3K3R w H - 0 1
+
+Missing quiet check ceff in 3k3r/8/8/5K2/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c0c7 in 1n6/8/8/5k2/8/8/8/3K3R w H - 0 1
+
+Missing quiet check ceff in 3k3r/8/8/8/5K2/8/8/1N6 b h - 0 1
+
+Missing quiet check c0c7 in 1n6/8/5k2/8/8/8/8/3K3R w H - 0 1
+
+Missing quiet check ceff in 3k3r/8/8/8/8/5K2/8/1N6 b h - 0 1
+
+Missing quiet check c0c7 in 1n6/5k2/8/8/8/8/8/3K3R w H - 0 1
+
+Missing quiet check ceff in 3k3r/8/8/8/8/8/5K2/1N6 b h - 0 1
+
+Missing quiet check c0c7 in 1n3k2/8/8/8/8/8/8/3K3R w H - 0 1
+
+Missing quiet check ceff in 3k3r/8/8/8/8/8/8/1N3K2 b h - 0 1
+
+Missing quiet check c100 in 1n6/8/8/8/8/8/8/R3K1k1 w A - 0 1
+
+Missing quiet check cf38 in r3k1K1/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c100 in 1n6/8/8/8/8/8/8/R3K2k w A - 0 1
+
+Missing quiet check cf38 in r3k2K/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c100 in 1n6/8/8/8/8/3k4/8/R3K3 w A - 0 1
+
+Missing quiet check cf38 in r3k3/8/3K4/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c100 in 1n6/8/8/8/3k4/8/8/R3K3 w A - 0 1
+
+Missing quiet check cf38 in r3k3/8/8/3K4/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c100 in 1n6/8/8/3k4/8/8/8/R3K3 w A - 0 1
+
+Missing quiet check cf38 in r3k3/8/8/8/3K4/8/8/1N6 b a - 0 1
+
+Missing quiet check c100 in 1n6/8/3k4/8/8/8/8/R3K3 w A - 0 1
+
+Missing quiet check cf38 in r3k3/8/8/8/8/3K4/8/1N6 b a - 0 1
+
+Missing quiet check c100 in 1n6/3k4/8/8/8/8/8/R3K3 w A - 0 1
+
+Missing quiet check cf38 in r3k3/8/8/8/8/8/3K4/1N6 b a - 0 1
+
+Missing quiet check c100 in 1n1k4/8/8/8/8/8/8/R3K3 w A - 0 1
+
+Missing quiet check cf38 in r3k3/8/8/8/8/8/8/1N1K4 b a - 0 1
+
+Missing quiet check c101 in 1n6/8/8/8/8/8/8/1R2K1k1 w B - 0 1
+
+Missing quiet check cf39 in 1r2k1K1/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c101 in 1n6/8/8/8/8/8/8/1R2K2k w B - 0 1
+
+Missing quiet check cf39 in 1r2k2K/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c101 in 1n6/8/8/8/8/3k4/8/1R2K3 w B - 0 1
+
+Missing quiet check cf39 in 1r2k3/8/3K4/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c101 in 1n6/8/8/8/3k4/8/8/1R2K3 w B - 0 1
+
+Missing quiet check cf39 in 1r2k3/8/8/3K4/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c101 in 1n6/8/8/3k4/8/8/8/1R2K3 w B - 0 1
+
+Missing quiet check cf39 in 1r2k3/8/8/8/3K4/8/8/1N6 b b - 0 1
+
+Missing quiet check c101 in 1n6/8/3k4/8/8/8/8/1R2K3 w B - 0 1
+
+Missing quiet check cf39 in 1r2k3/8/8/8/8/3K4/8/1N6 b b - 0 1
+
+Missing quiet check c101 in 1n6/3k4/8/8/8/8/8/1R2K3 w B - 0 1
+
+Missing quiet check cf39 in 1r2k3/8/8/8/8/8/3K4/1N6 b b - 0 1
+
+Missing quiet check c101 in 1n1k4/8/8/8/8/8/8/1R2K3 w B - 0 1
+
+Missing quiet check cf39 in 1r2k3/8/8/8/8/8/8/1N1K4 b b - 0 1
+
+Missing quiet check c102 in 1n6/8/8/8/8/8/8/2R1K1k1 w C - 0 1
+
+Missing quiet check cf3a in 2r1k1K1/8/8/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c102 in 1n6/8/8/8/8/8/8/2R1K2k w C - 0 1
+
+Missing quiet check cf3a in 2r1k2K/8/8/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c102 in 1n6/8/8/8/8/3k4/8/2R1K3 w C - 0 1
+
+Missing quiet check cf3a in 2r1k3/8/3K4/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c102 in 1n6/8/8/8/3k4/8/8/2R1K3 w C - 0 1
+
+Missing quiet check cf3a in 2r1k3/8/8/3K4/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c102 in 1n6/8/8/3k4/8/8/8/2R1K3 w C - 0 1
+
+Missing quiet check cf3a in 2r1k3/8/8/8/3K4/8/8/1N6 b c - 0 1
+
+Missing quiet check c102 in 1n6/8/3k4/8/8/8/8/2R1K3 w C - 0 1
+
+Missing quiet check cf3a in 2r1k3/8/8/8/8/3K4/8/1N6 b c - 0 1
+
+Missing quiet check c102 in 1n6/3k4/8/8/8/8/8/2R1K3 w C - 0 1
+
+Missing quiet check cf3a in 2r1k3/8/8/8/8/8/3K4/1N6 b c - 0 1
+
+Missing quiet check c102 in 1n1k4/8/8/8/8/8/8/2R1K3 w C - 0 1
+
+Missing quiet check cf3a in 2r1k3/8/8/8/8/8/8/1N1K4 b c - 0 1
+
+Missing quiet check c103 in 1n6/8/8/8/8/8/8/3RK1k1 w D - 0 1
+
+Missing quiet check cf3b in 3rk1K1/8/8/8/8/8/8/1N6 b d - 0 1
+
+Missing quiet check c103 in 1n6/8/8/8/8/8/8/3RK2k w D - 0 1
+
+Missing quiet check cf3b in 3rk2K/8/8/8/8/8/8/1N6 b d - 0 1
+
+Missing quiet check c105 in 1n6/8/8/8/8/8/8/k3KR2 w F - 0 1
+
+Missing quiet check cf3d in K3kr2/8/8/8/8/8/8/1N6 b f - 0 1
+
+Missing quiet check c105 in 1n6/8/8/8/8/8/8/1k2KR2 w F - 0 1
+
+Missing quiet check cf3d in 1K2kr2/8/8/8/8/8/8/1N6 b f - 0 1
+
+Missing quiet check c105 in 1n6/8/8/8/8/8/8/2k1KR2 w F - 0 1
+
+Missing quiet check cf3d in 2K1kr2/8/8/8/8/8/8/1N6 b f - 0 1
+
+Missing quiet check c106 in 1n6/8/8/8/8/8/8/k3K1R1 w G - 0 1
+
+Missing quiet check cf3e in K3k1r1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c106 in 1n6/8/8/8/8/8/8/1k2K1R1 w G - 0 1
+
+Missing quiet check cf3e in 1K2k1r1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c106 in 1n6/8/8/8/8/8/8/2k1K1R1 w G - 0 1
+
+Missing quiet check cf3e in 2K1k1r1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c106 in 1n6/8/8/8/8/5k2/8/4K1R1 w G - 0 1
+
+Missing quiet check cf3e in 4k1r1/8/5K2/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c106 in 1n6/8/8/8/5k2/8/8/4K1R1 w G - 0 1
+
+Missing quiet check cf3e in 4k1r1/8/8/5K2/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c106 in 1n6/8/8/5k2/8/8/8/4K1R1 w G - 0 1
+
+Missing quiet check cf3e in 4k1r1/8/8/8/5K2/8/8/1N6 b g - 0 1
+
+Missing quiet check c106 in 1n6/8/5k2/8/8/8/8/4K1R1 w G - 0 1
+
+Missing quiet check cf3e in 4k1r1/8/8/8/8/5K2/8/1N6 b g - 0 1
+
+Missing quiet check c106 in 1n6/5k2/8/8/8/8/8/4K1R1 w G - 0 1
+
+Missing quiet check cf3e in 4k1r1/8/8/8/8/8/5K2/1N6 b g - 0 1
+
+Missing quiet check c106 in 1n3k2/8/8/8/8/8/8/4K1R1 w G - 0 1
+
+Missing quiet check cf3e in 4k1r1/8/8/8/8/8/8/1N3K2 b g - 0 1
+
+Missing quiet check c107 in 1n6/8/8/8/8/8/8/k3K2R w H - 0 1
+
+Missing quiet check cf3f in K3k2r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c107 in 1n6/8/8/8/8/8/8/1k2K2R w H - 0 1
+
+Missing quiet check cf3f in 1K2k2r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c107 in 1n6/8/8/8/8/8/8/2k1K2R w H - 0 1
+
+Missing quiet check cf3f in 2K1k2r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c107 in 1n6/8/8/8/8/5k2/8/4K2R w H - 0 1
+
+Missing quiet check cf3f in 4k2r/8/5K2/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c107 in 1n6/8/8/8/5k2/8/8/4K2R w H - 0 1
+
+Missing quiet check cf3f in 4k2r/8/8/5K2/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c107 in 1n6/8/8/5k2/8/8/8/4K2R w H - 0 1
+
+Missing quiet check cf3f in 4k2r/8/8/8/5K2/8/8/1N6 b h - 0 1
+
+Missing quiet check c107 in 1n6/8/5k2/8/8/8/8/4K2R w H - 0 1
+
+Missing quiet check cf3f in 4k2r/8/8/8/8/5K2/8/1N6 b h - 0 1
+
+Missing quiet check c107 in 1n6/5k2/8/8/8/8/8/4K2R w H - 0 1
+
+Missing quiet check cf3f in 4k2r/8/8/8/8/8/5K2/1N6 b h - 0 1
+
+Missing quiet check c107 in 1n3k2/8/8/8/8/8/8/4K2R w H - 0 1
+
+Missing quiet check cf3f in 4k2r/8/8/8/8/8/8/1N3K2 b h - 0 1
+
+Missing quiet check c140 in 1n6/8/8/8/8/8/8/R4K1k w A - 0 1
+
+Missing quiet check cf78 in r4k1K/8/8/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c140 in 1n6/8/8/8/8/3k4/8/R4K2 w A - 0 1
+
+Missing quiet check cf78 in r4k2/8/3K4/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c140 in 1n6/8/8/8/3k4/8/8/R4K2 w A - 0 1
+
+Missing quiet check cf78 in r4k2/8/8/3K4/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c140 in 1n6/8/8/3k4/8/8/8/R4K2 w A - 0 1
+
+Missing quiet check cf78 in r4k2/8/8/8/3K4/8/8/1N6 b a - 0 1
+
+Missing quiet check c140 in 1n6/8/3k4/8/8/8/8/R4K2 w A - 0 1
+
+Missing quiet check cf78 in r4k2/8/8/8/8/3K4/8/1N6 b a - 0 1
+
+Missing quiet check c140 in 1n6/3k4/8/8/8/8/8/R4K2 w A - 0 1
+
+Missing quiet check cf78 in r4k2/8/8/8/8/8/3K4/1N6 b a - 0 1
+
+Missing quiet check c140 in 1n1k4/8/8/8/8/8/8/R4K2 w A - 0 1
+
+Missing quiet check cf78 in r4k2/8/8/8/8/8/8/1N1K4 b a - 0 1
+
+Missing quiet check c141 in 1n6/8/8/8/8/8/8/1R3K1k w B - 0 1
+
+Missing quiet check cf79 in 1r3k1K/8/8/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c141 in 1n6/8/8/8/8/3k4/8/1R3K2 w B - 0 1
+
+Missing quiet check cf79 in 1r3k2/8/3K4/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c141 in 1n6/8/8/8/3k4/8/8/1R3K2 w B - 0 1
+
+Missing quiet check cf79 in 1r3k2/8/8/3K4/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c141 in 1n6/8/8/3k4/8/8/8/1R3K2 w B - 0 1
+
+Missing quiet check cf79 in 1r3k2/8/8/8/3K4/8/8/1N6 b b - 0 1
+
+Missing quiet check c141 in 1n6/8/3k4/8/8/8/8/1R3K2 w B - 0 1
+
+Missing quiet check cf79 in 1r3k2/8/8/8/8/3K4/8/1N6 b b - 0 1
+
+Missing quiet check c141 in 1n6/3k4/8/8/8/8/8/1R3K2 w B - 0 1
+
+Missing quiet check cf79 in 1r3k2/8/8/8/8/8/3K4/1N6 b b - 0 1
+
+Missing quiet check c141 in 1n1k4/8/8/8/8/8/8/1R3K2 w B - 0 1
+
+Missing quiet check cf79 in 1r3k2/8/8/8/8/8/8/1N1K4 b b - 0 1
+
+Missing quiet check c142 in 1n6/8/8/8/8/8/8/2R2K1k w C - 0 1
+
+Missing quiet check cf7a in 2r2k1K/8/8/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c142 in 1n6/8/8/8/8/3k4/8/2R2K2 w C - 0 1
+
+Missing quiet check cf7a in 2r2k2/8/3K4/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c142 in 1n6/8/8/8/3k4/8/8/2R2K2 w C - 0 1
+
+Missing quiet check cf7a in 2r2k2/8/8/3K4/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c142 in 1n6/8/8/3k4/8/8/8/2R2K2 w C - 0 1
+
+Missing quiet check cf7a in 2r2k2/8/8/8/3K4/8/8/1N6 b c - 0 1
+
+Missing quiet check c142 in 1n6/8/3k4/8/8/8/8/2R2K2 w C - 0 1
+
+Missing quiet check cf7a in 2r2k2/8/8/8/8/3K4/8/1N6 b c - 0 1
+
+Missing quiet check c142 in 1n6/3k4/8/8/8/8/8/2R2K2 w C - 0 1
+
+Missing quiet check cf7a in 2r2k2/8/8/8/8/8/3K4/1N6 b c - 0 1
+
+Missing quiet check c142 in 1n1k4/8/8/8/8/8/8/2R2K2 w C - 0 1
+
+Missing quiet check cf7a in 2r2k2/8/8/8/8/8/8/1N1K4 b c - 0 1
+
+Missing quiet check c143 in 1n6/8/8/8/8/8/8/3R1K1k w D - 0 1
+
+Missing quiet check cf7b in 3r1k1K/8/8/8/8/8/8/1N6 b d - 0 1
+
+Missing quiet check c144 in 1n6/8/8/8/8/8/8/4RK1k w E - 0 1
+
+Missing quiet check cf7c in 4rk1K/8/8/8/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c144 in 1n6/8/8/8/8/3k4/8/4RK2 w E - 0 1
+
+Missing quiet check cf7c in 4rk2/8/3K4/8/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c144 in 1n6/8/8/8/3k4/8/8/4RK2 w E - 0 1
+
+Missing quiet check cf7c in 4rk2/8/8/3K4/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c144 in 1n6/8/8/3k4/8/8/8/4RK2 w E - 0 1
+
+Missing quiet check cf7c in 4rk2/8/8/8/3K4/8/8/1N6 b e - 0 1
+
+Missing quiet check c144 in 1n6/8/3k4/8/8/8/8/4RK2 w E - 0 1
+
+Missing quiet check cf7c in 4rk2/8/8/8/8/3K4/8/1N6 b e - 0 1
+
+Missing quiet check c144 in 1n6/3k4/8/8/8/8/8/4RK2 w E - 0 1
+
+Missing quiet check cf7c in 4rk2/8/8/8/8/8/3K4/1N6 b e - 0 1
+
+Missing quiet check c144 in 1n1k4/8/8/8/8/8/8/4RK2 w E - 0 1
+
+Missing quiet check cf7c in 4rk2/8/8/8/8/8/8/1N1K4 b e - 0 1
+
+Missing quiet check c146 in 1n6/8/8/8/8/8/8/k4KR1 w G - 0 1
+
+Missing quiet check cf7e in K4kr1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c146 in 1n6/8/8/8/8/8/8/1k3KR1 w G - 0 1
+
+Missing quiet check cf7e in 1K3kr1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c146 in 1n6/8/8/8/8/8/8/2k2KR1 w G - 0 1
+
+Missing quiet check cf7e in 2K2kr1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c146 in 1n6/8/8/8/8/8/8/3k1KR1 w G - 0 1
+
+Missing quiet check cf7e in 3K1kr1/8/8/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c146 in 1n6/8/8/8/8/5k2/8/5KR1 w G - 0 1
+
+Missing quiet check cf7e in 5kr1/8/5K2/8/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c146 in 1n6/8/8/8/5k2/8/8/5KR1 w G - 0 1
+
+Missing quiet check cf7e in 5kr1/8/8/5K2/8/8/8/1N6 b g - 0 1
+
+Missing quiet check c146 in 1n6/8/8/5k2/8/8/8/5KR1 w G - 0 1
+
+Missing quiet check cf7e in 5kr1/8/8/8/5K2/8/8/1N6 b g - 0 1
+
+Missing quiet check c146 in 1n6/8/5k2/8/8/8/8/5KR1 w G - 0 1
+
+Missing quiet check cf7e in 5kr1/8/8/8/8/5K2/8/1N6 b g - 0 1
+
+Missing quiet check c146 in 1n6/5k2/8/8/8/8/8/5KR1 w G - 0 1
+
+Missing quiet check cf7e in 5kr1/8/8/8/8/8/5K2/1N6 b g - 0 1
+
+Missing quiet check c146 in 1n3k2/8/8/8/8/8/8/5KR1 w G - 0 1
+
+Missing quiet check cf7e in 5kr1/8/8/8/8/8/8/1N3K2 b g - 0 1
+
+Missing quiet check c147 in 1n6/8/8/8/8/8/8/k4K1R w H - 0 1
+
+Missing quiet check cf7f in K4k1r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c147 in 1n6/8/8/8/8/8/8/1k3K1R w H - 0 1
+
+Missing quiet check cf7f in 1K3k1r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c147 in 1n6/8/8/8/8/8/8/2k2K1R w H - 0 1
+
+Missing quiet check cf7f in 2K2k1r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c147 in 1n6/8/8/8/8/8/8/3k1K1R w H - 0 1
+
+Missing quiet check cf7f in 3K1k1r/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c147 in 1n6/8/8/8/8/5k2/8/5K1R w H - 0 1
+
+Missing quiet check cf7f in 5k1r/8/5K2/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c147 in 1n6/8/8/8/5k2/8/8/5K1R w H - 0 1
+
+Missing quiet check cf7f in 5k1r/8/8/5K2/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c147 in 1n6/8/8/5k2/8/8/8/5K1R w H - 0 1
+
+Missing quiet check cf7f in 5k1r/8/8/8/5K2/8/8/1N6 b h - 0 1
+
+Missing quiet check c147 in 1n6/8/5k2/8/8/8/8/5K1R w H - 0 1
+
+Missing quiet check cf7f in 5k1r/8/8/8/8/5K2/8/1N6 b h - 0 1
+
+Missing quiet check c147 in 1n6/5k2/8/8/8/8/8/5K1R w H - 0 1
+
+Missing quiet check cf7f in 5k1r/8/8/8/8/8/5K2/1N6 b h - 0 1
+
+Missing quiet check c147 in 1n3k2/8/8/8/8/8/8/5K1R w H - 0 1
+
+Missing quiet check cf7f in 5k1r/8/8/8/8/8/8/1N3K2 b h - 0 1
+
+Missing quiet check c180 in 1n6/8/8/8/8/3k4/8/R5K1 w A - 0 1
+
+Missing quiet check cfb8 in r5k1/8/3K4/8/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c180 in 1n6/8/8/8/3k4/8/8/R5K1 w A - 0 1
+
+Missing quiet check cfb8 in r5k1/8/8/3K4/8/8/8/1N6 b a - 0 1
+
+Missing quiet check c180 in 1n6/8/8/3k4/8/8/8/R5K1 w A - 0 1
+
+Missing quiet check cfb8 in r5k1/8/8/8/3K4/8/8/1N6 b a - 0 1
+
+Missing quiet check c180 in 1n6/8/3k4/8/8/8/8/R5K1 w A - 0 1
+
+Missing quiet check cfb8 in r5k1/8/8/8/8/3K4/8/1N6 b a - 0 1
+
+Missing quiet check c180 in 1n6/3k4/8/8/8/8/8/R5K1 w A - 0 1
+
+Missing quiet check cfb8 in r5k1/8/8/8/8/8/3K4/1N6 b a - 0 1
+
+Missing quiet check c180 in 1n1k4/8/8/8/8/8/8/R5K1 w A - 0 1
+
+Missing quiet check cfb8 in r5k1/8/8/8/8/8/8/1N1K4 b a - 0 1
+
+Missing quiet check c181 in 1n6/8/8/8/8/3k4/8/1R4K1 w B - 0 1
+
+Missing quiet check cfb9 in 1r4k1/8/3K4/8/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c181 in 1n6/8/8/8/3k4/8/8/1R4K1 w B - 0 1
+
+Missing quiet check cfb9 in 1r4k1/8/8/3K4/8/8/8/1N6 b b - 0 1
+
+Missing quiet check c181 in 1n6/8/8/3k4/8/8/8/1R4K1 w B - 0 1
+
+Missing quiet check cfb9 in 1r4k1/8/8/8/3K4/8/8/1N6 b b - 0 1
+
+Missing quiet check c181 in 1n6/8/3k4/8/8/8/8/1R4K1 w B - 0 1
+
+Missing quiet check cfb9 in 1r4k1/8/8/8/8/3K4/8/1N6 b b - 0 1
+
+Missing quiet check c181 in 1n6/3k4/8/8/8/8/8/1R4K1 w B - 0 1
+
+Missing quiet check cfb9 in 1r4k1/8/8/8/8/8/3K4/1N6 b b - 0 1
+
+Missing quiet check c181 in 1n1k4/8/8/8/8/8/8/1R4K1 w B - 0 1
+
+Missing quiet check cfb9 in 1r4k1/8/8/8/8/8/8/1N1K4 b b - 0 1
+
+Missing quiet check c182 in 1n6/8/8/8/8/3k4/8/2R3K1 w C - 0 1
+
+Missing quiet check cfba in 2r3k1/8/3K4/8/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c182 in 1n6/8/8/8/3k4/8/8/2R3K1 w C - 0 1
+
+Missing quiet check cfba in 2r3k1/8/8/3K4/8/8/8/1N6 b c - 0 1
+
+Missing quiet check c182 in 1n6/8/8/3k4/8/8/8/2R3K1 w C - 0 1
+
+Missing quiet check cfba in 2r3k1/8/8/8/3K4/8/8/1N6 b c - 0 1
+
+Missing quiet check c182 in 1n6/8/3k4/8/8/8/8/2R3K1 w C - 0 1
+
+Missing quiet check cfba in 2r3k1/8/8/8/8/3K4/8/1N6 b c - 0 1
+
+Missing quiet check c182 in 1n6/3k4/8/8/8/8/8/2R3K1 w C - 0 1
+
+Missing quiet check cfba in 2r3k1/8/8/8/8/8/3K4/1N6 b c - 0 1
+
+Missing quiet check c182 in 1n1k4/8/8/8/8/8/8/2R3K1 w C - 0 1
+
+Missing quiet check cfba in 2r3k1/8/8/8/8/8/8/1N1K4 b c - 0 1
+
+Missing quiet check c184 in 1n6/8/8/8/8/3k4/8/4R1K1 w E - 0 1
+
+Missing quiet check cfbc in 4r1k1/8/3K4/8/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c184 in 1n6/8/8/8/3k4/8/8/4R1K1 w E - 0 1
+
+Missing quiet check cfbc in 4r1k1/8/8/3K4/8/8/8/1N6 b e - 0 1
+
+Missing quiet check c184 in 1n6/8/8/3k4/8/8/8/4R1K1 w E - 0 1
+
+Missing quiet check cfbc in 4r1k1/8/8/8/3K4/8/8/1N6 b e - 0 1
+
+Missing quiet check c184 in 1n6/8/3k4/8/8/8/8/4R1K1 w E - 0 1
+
+Missing quiet check cfbc in 4r1k1/8/8/8/8/3K4/8/1N6 b e - 0 1
+
+Missing quiet check c184 in 1n6/3k4/8/8/8/8/8/4R1K1 w E - 0 1
+
+Missing quiet check cfbc in 4r1k1/8/8/8/8/8/3K4/1N6 b e - 0 1
+
+Missing quiet check c184 in 1n1k4/8/8/8/8/8/8/4R1K1 w E - 0 1
+
+Missing quiet check cfbc in 4r1k1/8/8/8/8/8/8/1N1K4 b e - 0 1
+
+Missing quiet check c185 in 1n6/8/8/8/8/3k4/8/5RK1 w F - 0 1
+
+Missing quiet check cfbd in 5rk1/8/3K4/8/8/8/8/1N6 b f - 0 1
+
+Missing quiet check c185 in 1n6/8/8/8/3k4/8/8/5RK1 w F - 0 1
+
+Missing quiet check cfbd in 5rk1/8/8/3K4/8/8/8/1N6 b f - 0 1
+
+Missing quiet check c185 in 1n6/8/8/3k4/8/8/8/5RK1 w F - 0 1
+
+Missing quiet check cfbd in 5rk1/8/8/8/3K4/8/8/1N6 b f - 0 1
+
+Missing quiet check c185 in 1n6/8/3k4/8/8/8/8/5RK1 w F - 0 1
+
+Missing quiet check cfbd in 5rk1/8/8/8/8/3K4/8/1N6 b f - 0 1
+
+Missing quiet check c185 in 1n6/3k4/8/8/8/8/8/5RK1 w F - 0 1
+
+Missing quiet check cfbd in 5rk1/8/8/8/8/8/3K4/1N6 b f - 0 1
+
+Missing quiet check c185 in 1n1k4/8/8/8/8/8/8/5RK1 w F - 0 1
+
+Missing quiet check cfbd in 5rk1/8/8/8/8/8/8/1N1K4 b f - 0 1
+
+Missing quiet check c187 in 1n6/8/8/8/8/8/8/k5KR w H - 0 1
+
+Missing quiet check cfbf in K5kr/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n6/8/8/8/8/8/8/1k4KR w H - 0 1
+
+Missing quiet check cfbf in 1K4kr/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n6/8/8/8/8/8/8/2k3KR w H - 0 1
+
+Missing quiet check cfbf in 2K3kr/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n6/8/8/8/8/8/8/3k2KR w H - 0 1
+
+Missing quiet check cfbf in 3K2kr/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n6/8/8/8/8/8/8/4k1KR w H - 0 1
+
+Missing quiet check cfbf in 4K1kr/8/8/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n6/8/8/8/8/5k2/8/6KR w H - 0 1
+
+Missing quiet check cfbf in 6kr/8/5K2/8/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n6/8/8/8/5k2/8/8/6KR w H - 0 1
+
+Missing quiet check cfbf in 6kr/8/8/5K2/8/8/8/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n6/8/8/5k2/8/8/8/6KR w H - 0 1
+
+Missing quiet check cfbf in 6kr/8/8/8/5K2/8/8/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n6/8/5k2/8/8/8/8/6KR w H - 0 1
+
+Missing quiet check cfbf in 6kr/8/8/8/8/5K2/8/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n6/5k2/8/8/8/8/8/6KR w H - 0 1
+
+Missing quiet check cfbf in 6kr/8/8/8/8/8/5K2/1N6 b h - 0 1
+
+Missing quiet check c187 in 1n3k2/8/8/8/8/8/8/6KR w H - 0 1
+
+Missing quiet check cfbf in 6kr/8/8/8/8/8/8/1N3K2 b h - 0 1
+
+FAILED 676 errors, 157630 legal-move SEE comparisons

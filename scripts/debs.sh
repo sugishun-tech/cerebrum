@@ -14,6 +14,7 @@ pkg=$tmp/engine
 mkdir -p "$pkg/DEBIAN" "$pkg/usr/share/doc/cerebrum-engine" "$tmp/out" dist
 install -Dm755 cerebrum "$pkg/usr/bin/cerebrum"
 install -m644 AUTHORS LICENSE NOTICE "$pkg/usr/share/doc/cerebrum-engine/"
+gzip -9nc CHANGELOG.md > "$pkg/usr/share/doc/cerebrum-engine/changelog.gz"
 cp NOTICE "$pkg/usr/share/doc/cerebrum-engine/copyright"
 cat >"$pkg/DEBIAN/control" <<CONTROL
 Package: cerebrum-engine

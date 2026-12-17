@@ -1,0 +1,34 @@
++ python3 tools/check_matches.py results/v6/dev
+PASS base.pgn: 96 games, 48 openings, +27 =40 -29, score 48.958%, faults 0
+PASS baseclock.pgn: 96 games, 48 openings, +4 =74 -18, score 42.708%, faults 0
+Total verified games 192
++ python3 tools/check_matches.py results/v6
+PASS clock.pgn: 96 games, 48 openings, +6 =70 -20, score 42.708%, faults 0
+PASS direct.pgn: 128 games, 64 openings, +20 =87 -21, score 49.609%, faults 0
+PASS directnodes.pgn: 128 games, 64 openings, +27 =73 -28, score 49.609%, faults 0
+PASS fresh.pgn: 128 games, 64 openings, +22 =75 -31, score 46.484%, faults 0
+PASS long.pgn: 24 games, 12 openings, +0 =22 -2, score 45.833%, faults 0
+PASS sf.pgn: 96 games, 48 openings, +26 =40 -30, score 47.917%, faults 0
+Total verified games 600
++ python3 tools/check_turns.py results/v6
+PASS base-turns.csv: 56 decisive games, {'alternative': 55, 'no_gain': 1}
+PASS baseclock-turns.csv: 22 decisive games, {'alternative': 20, 'no_gain': 2}
+PASS sf-turns.csv: 56 decisive games, {'alternative': 54, 'no_gain': 2}
+PASS clock-turns.csv: 26 decisive games, {'alternative': 23, 'no_gain': 3}
+PASS fresh-turns.csv: 53 decisive games, {'alternative': 49, 'no_gain': 4}
+PASS long-turns.csv: 2 decisive games, {'alternative': 2}
+PASS direct-turns.csv: 41 decisive games, {'alternative': 39, 'no_gain': 2}
+PASS directnodes-turns.csv: 55 decisive games, {'alternative': 53, 'no_gain': 2}
+Total: 311 decisive games, 295 alternatives
+PASS base-replay.csv: 55 replay pair(s), 29 original losses reproduced
+PASS new-replay.csv: 55 replay pair(s)
+PASS recheck.csv: 55 actual replies, 38 identical moves with identical evaluations
+PASS sf-recheck.csv: 54 actual replies
+PASS sf-replay.csv: 54 replay pair(s), 29 original losses reproduced
+PASS fresh-recheck.csv: 49 actual replies
+PASS fresh-replay.csv: 49 replay pair(s), 29 original losses reproduced
+PASS iterations.csv: 18 complete traces
++ python3 tools/generate_openings.py --fresh
+PASS 128 legal, balanced, distinct opening positions
++ python3 tools/generate_openings.py
+PASS 128 legal, balanced, distinct opening positions

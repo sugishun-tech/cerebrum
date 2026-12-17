@@ -157,7 +157,7 @@ static void score_quiets(const Position *pos)
     if (st->checkSquares[pt] & sq_bb(to)) {
       if (see_test(pos, m->move, -75)) check = 1;
       // Offset the heavy penalty for stepping onto an attacked square.
-      else if (boxed_check(pos, m->move)) check = 6;
+      else if (forcing_check(pos, m->move)) check = 6;
     }
     m->value =  2 * (*history)[c][move]
               +     (*cmh)[pc][to] + (*fmh)[pc][to]

@@ -31,10 +31,13 @@ jobs:
           apt-get install -y --no-install-recommends ./dist/cerebrum-board_*.deb
           test -x /usr/bin/kifu-chess
           cmp cerebrum /usr/lib/kifu-chess/cerebrum
+          gzip -dc /usr/share/doc/cerebrum-board/changelog.gz | cmp - CHANGELOG.md
           (cd /usr/lib/kifu-chess && python3 -B -c 'import kifu; assert kifu.discover("Cerebrum") == "/usr/lib/kifu-chess/cerebrum"')
+          python3 gui/test_engine.py /usr/games/stockfish /usr/lib/kifu-chess/cerebrum
           python3 gui/test_gui.py /usr/lib/kifu-chess/cerebrum /usr/games/stockfish
           apt-get install -y ./dist/cerebrum-engine_*.deb
           cmp cerebrum /usr/bin/cerebrum
+          gzip -dc /usr/share/doc/cerebrum-engine/changelog.gz | cmp - CHANGELOG.md
           printf 'uci\nisready\nquit\n' | /usr/bin/cerebrum > /tmp/uci
           grep -F "Cerebrum $version" /tmp/uci
           grep -Fx readyok /tmp/uci

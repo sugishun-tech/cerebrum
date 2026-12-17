@@ -1,0 +1,18 @@
++ export TSAN_OPTIONS=halt_on_error=1
++ TSAN_OPTIONS=halt_on_error=1
++ python3 tests/check.py ./cerebrum-tsan --timeout 90 --stress 60 --random 24
+python-chess 2.0.0, seed 2026, random 24, all960 False
+Cerebrum 0.6.0 64: 19 UCI options
+OK perft: 36 python-chess divide comparisons (208144 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 60 stop/ponder cycles, WDL tested
+PASS
++ python3 tests/uci_limits.py ./cerebrum-tsan
+Cerebrum 0.6.0 64: 19 UCI options
+OK delayed bestmove after limits and mate, CLI searches
+OK synthetic clock below time reserve, explicit node cap retained
+OK decoded 614 legal moves across 28 positions and rejected invalid moves
+PASS

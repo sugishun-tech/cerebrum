@@ -76,7 +76,11 @@ INLINE PieceType victim_type(const Position *pos, Move m)
 
 // A protected contact check against a boxed-in king can force
 // the defender to block the last escape square. SEE alone misses it.
-INLINE bool boxed_check(const Position *pos, Move move) {
+INLINE bool forcing_check(const Position *pos, Move move) {
+  // A checking fork can force a pawn recapture and open a file.
+  // Evaluate that line on the board, not as an isolated exchange.
+  if (type_of_p(moved_piece(move)) == KNIGHT)
+    return attacks_from_knight(to_sq(move)) & pieces_cp(!stm(), QUEEN);
   if (type_of_p(moved_piece(move)) != QUEEN) return false;
   Bitboard flights = attacks_from_king(square_of(!stm(), KING)) & ~pieces_c(!stm());
   // Vacating the origin can reveal a defending slider behind the queen.

@@ -25,7 +25,7 @@ import chess.pgn
 def openings(suite):
     """Read legal non-terminal startpos continuations (one UCI line per opening)."""
     path = (Path(__file__).with_name(f"openings-{suite}.txt")
-            if suite in ("train", "test", "v2") else Path(suite))
+            if suite in ("train", "test", "v2", "v3") else Path(suite))
     lines = []
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.partition("#")[0].split()
@@ -421,7 +421,7 @@ def main():
     p.add_argument("--time-ratio", type=float, default=1.0,
                    help="A clock / B clock for both base and increment, rounded to ms")
     p.add_argument("--max-plies", type=int, default=512, help="additional plies until forced draw")
-    p.add_argument("--suite", default="test", help="train, test, v2, or file of UCI move sequences")
+    p.add_argument("--suite", default="test", help="train, test, v2, v3, or file of UCI move sequences")
     p.add_argument("--pairs-unique", action="store_true",
                    help="fixed sample without replacement, one color-reversed pair per selected position")
     p.add_argument("--seed", type=int, default=42, help="seed for opening draws and color order")

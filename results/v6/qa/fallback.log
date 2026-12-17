@@ -1,0 +1,36 @@
++ for bin in ./cerebrum-scalar ./cerebrum-force-avx2
++ python3 tests/nnue.py ./cerebrum-scalar ../sf --all960 --final --random 512
+python-chess 2.0.0, seed 2026, random 512, all960 True, final True
+Cerebrum 0.6.0 64: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=1516, position+history=482, mismatches=0/1998
+samples by bucket [(0, 10), (1, 12), (2, 9), (3, 14), (4, 67), (5, 107), (6, 130), (7, 1167)]
+PASS
++ python3 tests/search.py ./cerebrum-scalar
+Cerebrum 0.6.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ for bin in ./cerebrum-scalar ./cerebrum-force-avx2
++ python3 tests/nnue.py ./cerebrum-force-avx2 ../sf --all960 --final --random 512
+python-chess 2.0.0, seed 2026, random 512, all960 True, final True
+Cerebrum 0.6.0 64: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=1516, position+history=482, mismatches=0/1998
+samples by bucket [(0, 10), (1, 12), (2, 9), (3, 14), (4, 67), (5, 107), (6, 130), (7, 1167)]
+PASS
++ python3 tests/search.py ./cerebrum-force-avx2
+Cerebrum 0.6.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS

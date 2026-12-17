@@ -53,6 +53,39 @@ def history(e):
     print("OK position rollback, replay ring, repetition, promotion and castles")
 
 
+def last_move(e):
+    # Keep both the original and color-reversed cases. Even an EP target
+    # that cannot be captured still constrains the last move.
+    e.send("position startpos")
+    initial = display(e, chess.Board())
+    for pos in (
+        "7k/8/8/3p1p2/4K3/8/8/8 w - - 0 1",     # two pawns check
+        "7k/8/8/3p4/4K3/6n1/8/8 w - - 0 1",    # pawn and knight
+        "7k/8/8/8/8/8/8/r3K2r w - - 0 1",      # opposite rooks
+        "k7/8/8/3pP3/2K5/8/8/8 w - d6 17 1",   # pawn move cannot be reversible
+        "k7/8/2K5/3pP3/8/8/8/8 w - d6 0 1",    # d7 already checked c6
+        "k1r5/8/8/3p4/8/8/8/2K5 w - d6 0 1",   # c8 already checked c1
+    ):
+        b = chess.Board(pos)
+        for board in (b, b.mirror()):
+            line = board.fen(en_passant="fen")
+            e.send("position fen " + line)
+            require(any("Invalid position" in s for s in e.ready()), line)
+            require(display(e, chess.Board()) == initial, line)
+    for pos in (
+        "k7/8/8/3pP3/2K5/8/8/8 w - d6 0 1",    # pawn check, EP evasion
+        "2b4k/8/8/3pP3/6K1/8/8/8 w - d6 0 1",  # d7-d5 uncovers bishop
+        "k3r3/8/8/8/1b6/8/8/4K3 w - - 1 1",    # Be7-b4 double check
+    ):
+        b = chess.Board(pos)
+        for board in (b, b.mirror()):
+            line = board.fen(en_passant="fen")
+            e.send("position fen " + line)
+            require(not any("Invalid position" in s for s in e.ready()), line)
+            display(e, board)
+    print("OK 12 impossible FENs rejected, 6 genuine checks accepted")
+
+
 def arguments(e):
     e.send("position startpos")
     for params in ("depth 2 searchmoves e2e4 e1e8", "perft 999",
@@ -104,6 +137,7 @@ if __name__ == "__main__":
     with UCI(sys.argv[1] if len(sys.argv) > 1 else "./cerebrum", 15) as engine:
         engine.init()
         history(engine)
+        last_move(engine)
         arguments(engine)
         lifecycle(engine)
     print("PASS")
