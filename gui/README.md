@@ -1,4 +1,4 @@
-# Kifu Chess 1.0.0
+# Kifu Chess
 
 Debian 用の日本語チェス盤。初期設定は白がプレイヤー、黒が同梱の Cerebrum。チェス盤、棋譜、CPU との通信はすべて PC 内で動作する。通常チェス用。サーバーへの接続、他のアプリからの局面取得、ネット対局への自動入力は行わない。
 
@@ -7,7 +7,7 @@ Debian 用の日本語チェス盤。初期設定は白がプレイヤー、黒�
 配布パッケージのあるディレクトリで実行する。Debian amd64 向け。アプリ一覧の「ゲーム」からも起動できる。
 
 ```sh
-sudo apt install ./cerebrum-board_0.6.0_amd64.deb
+sudo apt install ./cerebrum-board_0.7.0_amd64.deb
 kifu-chess
 ```
 
@@ -46,6 +46,8 @@ sudo apt install stockfish
 
 PGN に記録された投了などの結果は最終手でそのまま保存できる。途中で保存すると結果は `*`。続きを指すと元の結果を消し、新しい手順から結果を判定する。
 
+開始局面を指定する `SetUp "1"` には FEN が必要。アンパッサン欄がある場合は直前がポーンの移動なので半手数は 0。終局の盤面と勝敗が矛盾した PGN や、戦力不足・同一局面の 5 回出現・75 手ルールによる自動引き分け後の着手を含む PGN は読み込み時にエラーになる。
+
 ## ソースから使う
 
 Python 3.11 以上、PyQt5 と QtSvg を利用する。chess パッケージのソースは同梱済み。以下は ZIP を展開したルートで実行する。
@@ -60,9 +62,12 @@ make -j4
 
 ```sh
 make -j"$(nproc)"
-bash scripts/debs.sh 0.6.0
+bash scripts/debs.sh 0.7.0
 /usr/bin/python3 gui/test_engine.py /usr/games/stockfish ./cerebrum
 /usr/bin/python3 gui/test_gui.py ./cerebrum /usr/games/stockfish
+/usr/bin/python3 gui/test_pgn.py > pgn-export.csv
 ```
 
 テストは一時的な設定ディレクトリを使う。test_gui.py は画面なしで Qt のマウス・キー入力を実行する。配布ファイルとライセンスは NOTICE および LICENSE を参照。
+
+`test_pgn.py` は `results/v6` の全棋譜で、本譜の表記を再利用した PGN 出力と、全手順を再生して生成した PGN のバイト一致を確認する。再読込後の結果・着手履歴・最終局面も照合する。CSV の時間は文字列生成にかかったマイクロ秒で、読込やファイルへの書き込みは含まない。

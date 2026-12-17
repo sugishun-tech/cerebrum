@@ -17,6 +17,7 @@ import select
 import subprocess
 import time
 from contextlib import ExitStack
+from multiprocessing.util import Finalize
 
 import chess
 import chess.pgn
@@ -25,7 +26,7 @@ import chess.pgn
 def openings(suite):
     """Read legal non-terminal startpos continuations (one UCI line per opening)."""
     path = (Path(__file__).with_name(f"openings-{suite}.txt")
-            if suite in ("train", "test", "v2", "v3") else Path(suite))
+            if suite in ("train", "test", "v2", "v3", "v4") else Path(suite))
     lines = []
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.partition("#")[0].split()
@@ -230,7 +231,7 @@ class _Engine:
 
 
 def _game(players, a_white, opening, seed, nodes, tc, max_plies, time_ratio):
-    """One fresh pair of processes per game to avoid cross-game cache leakage."""
+    """A full game, always starting with ucinewgame and a readiness barrier."""
     white, black = ("A", "B") if a_white else ("B", "A")
     base, inc = _time_control(tc) if tc is not None else (0, 0)
     if not math.isfinite(time_ratio) or time_ratio <= 0 or (nodes and time_ratio != 1):
@@ -333,24 +334,71 @@ def _game(players, a_white, opening, seed, nodes, tc, max_plies, time_ratio):
     return row
 
 
+class _Players:
+    """An owned pair of UCI processes, opened lazily on first use."""
+    def __init__(self, engine, baseline, options_a, options_b, threads, hash_mb):
+        self.spec = (("A", engine, options_a), ("B", baseline, options_b))
+        self.resources = threads, hash_mb
+        self.players = {}
+        self.stack = ExitStack()
+
+    def close(self):
+        self.players.clear()
+        self.stack.close()
+
+    def play(self, *args):
+        if any(p.proc.poll() is not None for p in self.players.values()):
+            self.close()
+        try:
+            if not self.players:
+                for key, cmd, options in self.spec:
+                    player = _Engine(cmd, options, *self.resources)
+                    self.stack.callback(player.close)
+                    self.players[key] = player
+            row = _game(self.players, *args)
+            # After a watchdog or an illegal reply, neither process may
+            # supply delayed output to the next game.
+            if row["fault"]:
+                self.close()
+            return row
+        except BaseException:
+            self.close()
+            raise
+
+
+def _play_pair(players, opening, seed, nodes, tc, max_plies, time_ratio, reuse):
+    rows = []
+    first = bool(random.Random(seed).getrandbits(1))
+    for a_white in (first, not first):
+        try:
+            rows.append(players.play(a_white, opening, seed, nodes, tc, max_plies, time_ratio))
+        finally:
+            if not reuse:
+                players.close()
+    return rows
+
+
 def pair(engine, baseline, options_a, options_b, opening, seed, threads, hash_mb,
          nodes=None, tc=None, max_plies=512, time_ratio=1.0):
-    """Two games, same UCI opening and reversed colors. Score from engine A."""
+    """Two games with fresh engines, the same opening and reversed colors."""
     if (nodes is None) == (tc is None) or (nodes is not None and nodes < 1):
         raise ValueError("Specify either positive nodes or tc")
     if min(threads, hash_mb, max_plies) < 1:
         raise ValueError("Invalid resource limits")
-    rows = []
-    first = bool(random.Random(seed).getrandbits(1))
-    for a_white in (first, not first):
-        with ExitStack() as stack:
-            players = {}
-            for key, cmd, options in (("A", engine, options_a), ("B", baseline, options_b)):
-                p = _Engine(cmd, options, threads, hash_mb)
-                stack.callback(p.close)
-                players[key] = p
-            rows.append(_game(players, a_white, opening, seed, nodes, tc, max_plies, time_ratio))
-    return rows
+    players = _Players(engine, baseline, options_a, options_b, threads, hash_mb)
+    return _play_pair(players, opening, seed, nodes, tc, max_plies, time_ratio, False)
+
+
+def _init_worker(*spec):
+    # Only set in the executor child. multiprocessing may use os._exit()
+    # so an ordinary atexit handler is insufficient for graceful UCI quit.
+    global _worker_players
+    _worker_players = _Players(*spec)
+    Finalize(None, _worker_players.close, exitpriority=10)
+
+
+def _worker_pair(*args):
+    return _play_pair(_worker_players, *args)
 
 
 def _digest(path):
@@ -381,20 +429,24 @@ def _pairs(args, pool):
              else (rng.choice(pool) for _ in range(count)))
     a, b = [args.engine, *args.arg_a], [args.baseline, *args.arg_b]
     opt_a, opt_b = _options(args.set_a), _options(args.set_b)
+    spec = (a, b, opt_a, opt_b, args.threads, args.hash)
+    limits = (args.nodes, args.tc, args.max_plies, args.time_ratio,
+              getattr(args, "reuse_processes", False))
     if args.jobs == 1:
-        for index, opening in enumerate(draws):
-            yield pair(a, b, opt_a, opt_b, opening, args.seed + index,
-                       args.threads, args.hash, nodes=args.nodes, tc=args.tc,
-                       max_plies=args.max_plies, time_ratio=args.time_ratio)
+        players = _Players(*spec)
+        try:
+            for index, opening in enumerate(draws):
+                yield _play_pair(players, opening, args.seed + index, *limits)
+        finally:
+            players.close()
         return
 
     futures = []
-    with concurrent.futures.ProcessPoolExecutor(max_workers=args.jobs) as executor:
+    with concurrent.futures.ProcessPoolExecutor(max_workers=args.jobs, initializer=_init_worker,
+                                                initargs=spec) as executor:
         try:
             for index, opening in enumerate(draws):
-                futures.append(executor.submit(pair, a, b, opt_a, opt_b, opening,
-                                               args.seed + index, args.threads, args.hash,
-                                               args.nodes, args.tc, args.max_plies, args.time_ratio))
+                futures.append(executor.submit(_worker_pair, opening, args.seed + index, *limits))
                 if len(futures) >= args.jobs:
                     yield futures.pop(0).result()
             while futures:
@@ -415,13 +467,15 @@ def main():
     p.add_argument("--threads", type=int, default=1, help="per player")
     p.add_argument("--hash", type=int, default=16, help="MiB per player")
     p.add_argument("--jobs", type=int, default=1, help="parallel boards")
+    p.add_argument("--reuse-processes", action="store_true", default=argparse.SUPPRESS,
+                   help="reuse a pair of engines per worker, sending ucinewgame before each game")
     limits = p.add_mutually_exclusive_group()
     limits.add_argument("--nodes", type=int, help="nodes per move instead of clock")
     limits.add_argument("--tc", help="seconds+increment in seconds, default 10+0.1")
     p.add_argument("--time-ratio", type=float, default=1.0,
                    help="A clock / B clock for both base and increment, rounded to ms")
     p.add_argument("--max-plies", type=int, default=512, help="additional plies until forced draw")
-    p.add_argument("--suite", default="test", help="train, test, v2, v3, or file of UCI move sequences")
+    p.add_argument("--suite", default="test", help="train, test, v2, v3, v4, or file of UCI move sequences")
     p.add_argument("--pairs-unique", action="store_true",
                    help="fixed sample without replacement, one color-reversed pair per selected position")
     p.add_argument("--seed", type=int, default=42, help="seed for opening draws and color order")

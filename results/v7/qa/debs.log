@@ -1,0 +1,66 @@
++ cd dist
++ sha256sum -c SHA256SUMS
+cerebrum-board_0.7.0_amd64.deb: OK
+cerebrum-engine_0.7.0_amd64.deb: OK
++ for deb in dist/*.deb
++ dpkg-deb -f dist/cerebrum-board_0.7.0_amd64.deb Package Version Architecture
+Package: cerebrum-board
+Version: 0.7.0
+Architecture: amd64
++ dpkg-deb -x dist/cerebrum-board_0.7.0_amd64.deb extract
++ for deb in dist/*.deb
++ dpkg-deb -f dist/cerebrum-engine_0.7.0_amd64.deb Package Version Architecture
+Package: cerebrum-engine
+Version: 0.7.0
+Architecture: amd64
++ dpkg-deb -x dist/cerebrum-engine_0.7.0_amd64.deb extract
++ cmp cerebrum extract/usr/bin/cerebrum
++ cmp cerebrum extract/usr/lib/kifu-chess/cerebrum
++ for doc in extract/usr/share/doc/cerebrum-*/changelog.gz
++ gzip -dc extract/usr/share/doc/cerebrum-board/changelog.gz
++ cmp - CHANGELOG.md
++ for doc in extract/usr/share/doc/cerebrum-*/changelog.gz
++ gzip -dc extract/usr/share/doc/cerebrum-engine/changelog.gz
++ cmp - CHANGELOG.md
++ printf 'uci\nisready\nquit\n'
++ extract/usr/bin/cerebrum
++ grep -E '^id name|^readyok'
+id name Cerebrum 0.7.0 64
+readyok
++ cd extract/usr/lib/kifu-chess
++ /usr/bin/python3 -B -c 'import kifu; from pathlib import Path; assert Path(kifu.discover("Cerebrum")).resolve() == Path("cerebrum").resolve()'
++ /usr/bin/python3 gui/test_engine.py ../sf ./extract/usr/lib/kifu-chess/cerebrum
+test_broken_engine (__main__.Tests.test_broken_engine) ... ok
+test_connect_timeout (__main__.Tests.test_connect_timeout) ... ok
+test_crash (__main__.Tests.test_crash) ... ok
+test_failed_start (__main__.Tests.test_failed_start) ... ok
+test_options_queued_play_and_reuse (__main__.Tests.test_options_queued_play_and_reuse) ... ok
+test_positions_and_scores (__main__.Tests.test_positions_and_scores) ... ok
+test_queued_position_snapshot_includes_original_history (__main__.Tests.test_queued_position_snapshot_includes_original_history) ... ok
+test_real (__main__.Tests.test_real) ... ../sf Stockfish 19 e2e4 c7c5 g1f3 b8c6 深さ 16  ·  +0.29
+./extract/usr/lib/kifu-chess/cerebrum Cerebrum 0.7.0 64 e2e4 e7e5 g1f3 b8c6 深さ 12  ·  +0.25
+ok
+test_rejected_position_discards_even_a_legal_reply (__main__.Tests.test_rejected_position_discards_even_a_legal_reply) ... ok
+test_search_timeout (__main__.Tests.test_search_timeout) ... ok
+test_shutdown_during_search (__main__.Tests.test_shutdown_during_search) ... ok
+test_shutdown_during_startup (__main__.Tests.test_shutdown_during_startup) ... ok
+test_supersede_running (__main__.Tests.test_supersede_running) ... ok
+test_tabs_in_rejection_still_discard_reply (__main__.Tests.test_tabs_in_rejection_still_discard_reply) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 2.479s
+
+OK
++ /usr/bin/python3 gui/test_gui.py ./extract/usr/lib/kifu-chess/cerebrum ../sf
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+PASS manual moves, rotation, history, branching and PGN
+PASS promotion, mate, repetition, 50-move rule, results
+PASS PGN claims, mainline bounds, black start and history cells
+PASS automatic draws, contradictory results and cached SAN export at every ply
+PASS real human vs CPU, swap sides, CPU vs CPU and pause
+PASS stale response discard, mid-search undo, invalid path
+PASS settings roundtrip
++ echo PASS
+PASS
++ rmdir /tmp/tmp.LdB2lsuH0d

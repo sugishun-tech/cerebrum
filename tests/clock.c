@@ -32,12 +32,13 @@ static void plan(Color us, int ms, int inc, int scale)
     Limits.time[us] = ms;
     Limits.inc[us] = inc;
     nodesPerMs = scale;
-    Time.availableNodes = -1;
+    reset_node_clocks();
     time_init(us, 40);
     int64_t unit = scale ? scale : 1;
     assert(Limits.time[us] == (int64_t)ms * unit);
     assert(Limits.inc[us] == (int64_t)inc * unit);
-    if (scale) assert(Time.availableNodes == Limits.time[us]);
+    if (scale) assert(Time.availableNodes[us] == Limits.time[us]);
+    assert(Time.availableNodes[!us] == -1);
     assert(Time.optimumTime > 0);
     assert(Time.maximumTime == (int64_t)ms * unit * 80 / 100 - 10 * unit);
     assert(!Limits.nodes); // A narrowing conversion can look like a tiny budget.
@@ -54,9 +55,9 @@ int main(void)
     tuning.TimeScale = 200;
     tuning.TimeHorizon = 90;
     Limits = (LimitsType){ .time = { INT_MAX }, .inc = { INT_MAX }, .movestogo = 90 };
-    Time.availableNodes = INT64_MAX;
+    Time.availableNodes[WHITE] = INT64_MAX;
     time_init(WHITE, 65535);
-    assert(Time.availableNodes == (int64_t)INT_MAX * nodesPerMs);
+    assert(Time.availableNodes[WHITE] == (int64_t)INT_MAX * nodesPerMs);
     assert(Time.optimumTime > INT_MAX && Time.maximumTime > INT_MAX);
     assert(!Limits.nodes);
     puts("OK long synthetic and real clocks, increments, carry-over and maximum time scaling");

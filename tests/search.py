@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sys
 import chess
-from check import UCI, require, scores
+from check import UCI, require, scores, EP_MATE, KNIGHT_MATE
 
 
 def node_limits(engine):
@@ -96,6 +96,11 @@ def match_tactics(engine):
     # Fixed-node regression targets from the archived games. The position
     # is loaded without prior searches. These are not uniqueness claims.
     cases = [
+        # v7/base #35: step away before Qxd5+ and the Ne7+ fork.
+        ("5rk1/2R3bp/pBNp1n2/1p1P1q2/4pp2/5P2/PP4PP/3Q2K1 b - - 1 26", 40000, "Kh8"),
+        # v7/base #58 and #123: attack the queen, exploit the exposed king.
+        ("2r3k1/3q2b1/3rp2p/1p1n1ppP/p2P2P1/2PQ4/1PBB1P2/R3R1K1 b - - 0 30", 8000, "Nb4"),
+        ("2rq1k2/pp2np2/2n1p3/1N1pr3/P2p1N1P/7B/1PPQ4/2Kb2R1 w - - 0 20", 8000, "Nxe6+"),
         # dev/base #4 and #33: attack h7, save the queen from Rxd4.
         ("2rq1rk1/1b3ppp/pp1bp3/n2p4/P2P1B1P/2PBPN2/4QPP1/R4RK1 w - - 1 16", 52000, "Bxh7+"),
         ("r3kb1r/pp3pp1/2n1p1b1/2p3Pp/3qpB2/2N2P1P/PPP1Q1B1/2KR3R b kq - 1 15", 13000, "Qb4"),
@@ -113,6 +118,31 @@ def match_tactics(engine):
         move, info = engine.search("fen " + fen, f"nodes {nodes}")
         require(move == b.parse_san(expected).uci(), (fen, expected, move, info[-2:]))
     print(f"OK {len(cases)} independent tactical decisions from wins and losses")
+
+
+def quick_mates(engine):
+    # Final positions before checkmate in v7/base #19, #29, #149, #150.
+    # Accept every legal mate, including alternative promotions.
+    cases = [
+        "B7/R7/6kB/6P1/6P1/7p/7K/4q3 w - - 0 42",
+        "6Q1/8/8/2k5/7K/1Q6/8/8 w - - 5 81",
+        "8/2P5/8/4p3/6P1/3Q3p/R6K/4k3 w - - 3 59",
+        "8/8/3b2p1/7p/7P/4kp2/2bp4/6K1 b - - 5 83",
+        EP_MATE, KNIGHT_MATE,
+    ]
+    for fen in cases:
+        b = chess.Board(fen)
+        for board in (b, b.mirror()):
+            engine.send("ucinewgame")
+            engine.ready()
+            move, info = engine.search("fen " + board.fen(), "nodes 8")
+            board.push_uci(move)
+            require(board.is_checkmate() and " nodes 8 " in info[-1], (fen, move, info))
+            board.pop()
+    # A restricted root must never return a mate outside searchmoves.
+    move, _ = engine.search("fen " + cases[0], "nodes 2 searchmoves a7a6 h6g7")
+    require(move in ("a7a6", "h6g7"), move)
+    print("OK 12 mates within 8 nodes and root move restrictions")
 
 
 def draws(engine):
@@ -175,6 +205,7 @@ if __name__ == "__main__":
         contact_check(uci)
         forcing_lines(uci)
         match_tactics(uci)
+        quick_mates(uci)
         draws(uci)
         endings(uci)
         multipv(uci)

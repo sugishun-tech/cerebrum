@@ -1,0 +1,8 @@
+Cerebrum 0.6.0 64 BMI2, nodes=1: 5/68  A: 3/31 B: 2/37
+Cerebrum 0.6.0 64 BMI2, nodes=8: 44/68  A: 25/31 B: 19/37
+Cerebrum 0.6.0 64 BMI2, nodes=32: 64/68  A: 31/31 B: 33/37
+Cerebrum 0.6.0 64 BMI2, nodes=128: 68/68  A: 31/31 B: 37/37
+Cerebrum 0.7.0 64 BMI2, nodes=1: 67/68  A: 31/31 B: 36/37
+Cerebrum 0.7.0 64 BMI2, nodes=8: 68/68  A: 31/31 B: 37/37
+Cerebrum 0.7.0 64 BMI2, nodes=32: 68/68  A: 31/31 B: 37/37
+Cerebrum 0.7.0 64 BMI2, nodes=128: 68/68  A: 31/31 B: 37/37

@@ -35,7 +35,7 @@
 // Version number. If Version is left empty, then compile date in the format
 // DD-MM-YY and show in engine_info.
 #ifndef CEREBRUM_VERSION
-#define CEREBRUM_VERSION "0.6.0"
+#define CEREBRUM_VERSION "0.7.0"
 #endif
 char Version[] = CEREBRUM_VERSION;
 

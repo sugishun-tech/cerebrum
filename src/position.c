@@ -1197,18 +1197,7 @@ bool is_draw(const Position *pos)
       return true;
   }
 
-  // st->pliesFromNull is reset both on null moves and on zeroing moves.
-  int e = st->pliesFromNull - 4;
-  if (e >= 0) {
-    Stack *stp = st - 2;
-    for (int i = 0; i <= e; i += 2) {
-      stp -= 2;
-      if (stp->key == st->key)
-        return true; // Draw at first repetition
-    }
-  }
-
-  return false;
+  return has_repetition(pos);
 }
 
 

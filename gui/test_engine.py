@@ -57,6 +57,7 @@ import sys
 def reply(s):
     print(s, flush=True)
 n = 0
+position = None
 for line in sys.stdin:
     cmd = line.strip()
     if cmd == 'uci' and {handshake}:
@@ -66,6 +67,8 @@ for line in sys.stdin:
         reply('uciok')
     if cmd == 'isready':
         reply('readyok')
+    if cmd.startswith('position '):
+        position = cmd
     if cmd == 'stop' and {stop_response}:
         reply('bestmove e2e4')
     if cmd == 'quit':
@@ -145,6 +148,31 @@ for line in sys.stdin:
         self.assertTrue(wait_until(lambda: self.errors))
         self.assertIn("局面", self.errors[0])
         self.assertFalse(self.moves)
+
+    def test_tabs_in_rejection_still_discard_reply(self):
+        self.fake("""
+            reply('info\\tstring   Invalid  position')
+            reply('bestmove e2e4')
+        """)
+        self.engine.play(chess.Board(), 50)
+        self.assertTrue(wait_until(lambda: self.errors or self.moves))
+        self.assertFalse(self.moves)
+        self.assertIn("局面", self.errors[0])
+
+    def test_queued_position_snapshot_includes_original_history(self):
+        board = chess.Board("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 71")
+        board.push_uci("e8g8")
+        self.fake("""
+            assert position == 'position fen r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 71 moves e8g8'
+            reply('info\\tdepth  4 score cp 25')
+            reply('bestmove\\te1c1')
+        """)
+        self.engine.play(board, 50)
+        board.clear()
+        self.assertTrue(wait_until(lambda: self.errors or self.moves))
+        self.assertFalse(self.errors)
+        self.assertIn(("info", "深さ 4  ·  +0.25"), self.events)
+        self.assertEqual(self.moves, ["e1c1"])
 
     def test_broken_engine(self):
         self.fake("reply('bestmove e2e5')")

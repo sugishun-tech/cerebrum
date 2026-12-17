@@ -15,7 +15,13 @@ def history(e):
     # distinguish an immediate threefold claim from a second occurrence.
     cycle = "a4a5 h8g8 a5a4 g8h8 a4a5 h8g8 a5a4"
     board = chess.Board(WINNING.format(0))
-    e.send("position fen " + board.fen() + " moves " + cycle)
+    # Resume from cached raw keys even after both a partial and a rejected
+    # replay. Filtered search keys would lose the earlier occurrence.
+    for count in (2, 4, 5, 7):
+        e.send("position fen " + board.fen() + " moves " + " ".join(cycle.split()[:count]))
+        require(not any("Invalid" in line for line in e.ready()), count)
+    e.send("position fen " + board.fen() + " moves " + cycle + " g8g7 g8g8")
+    require(any("Invalid" in line for line in e.ready()), "cached rollback")
     for move in cycle.split():
         board.push_uci(move)
     key = display(e, board)
@@ -40,6 +46,28 @@ def history(e):
     for move in (long_line + "e2e4").split():
         board.push_uci(move)
     display(e, board)
+    # Identical prefix, appended moves, changed branch, truncated history
+    # and a longer token sharing all its first four bytes.
+    key = display(e, board)
+    prefix = "position startpos moves " + long_line
+    e.send(prefix + "e2e4q")
+    require(any("Invalid" in line for line in e.ready()), "partial token")
+    require(key == display(e, board), "invalid suffix committed")
+    for suffix in ("e2e4", "e2e4 e7e5", "d2d4", "d2d4 d7d5", ""):
+        b = chess.Board()
+        for move in (long_line + suffix).split():
+            b.push_uci(move)
+        e.send(prefix + suffix)
+        display(e, b)
+    # Successive one-ply appends must rotate across slot 99 correctly.
+    b = chess.Board()
+    tokens = []
+    for move in (long_line + "d2d4 g8f6").split():
+        tokens.append(move)
+        b.push_uci(move)
+        e.send("position startpos moves " + " ".join(tokens))
+        if len(tokens) % 33 == 0 or len(tokens) >= 204:
+            display(e, b)
     # Short FEN, uppercase promotion and both standard castles.
     e.send("position fen " + " ".join(KNIGHT_MATE.split()[:4]) + " moves f7f8N")
     board = chess.Board(KNIGHT_MATE)
@@ -84,6 +112,36 @@ def last_move(e):
             require(not any("Invalid position" in s for s in e.ready()), line)
             display(e, board)
     print("OK 12 impossible FENs rejected, 6 genuine checks accepted")
+
+
+def notation(e):
+    # Deliberately switch modes without resending the board. FEN, PV
+    # and bestmove must switch together, preserving board and history.
+    for side, rank in (("w", "1"), ("b", "8")):
+        board = chess.Board(f"r3k2r/8/8/8/8/8/8/R3K2R {side} KQkq - 0 1")
+        e.send("position fen " + board.fen())
+        key = display(e, board)
+        for mode, dests in ((True, "ha"), (False, "gc")):
+            e.mode(mode)
+            board.chess960 = mode
+            require(display(e, board) == key, "variant changed key")
+            for dst in dests:
+                castle = f"e{rank}{dst}{rank}"
+                e.send("go depth 2 searchmoves " + castle)
+                lines = e.until("bestmove ")
+                require(lines[-1].split()[1] == castle and any(
+                        " pv " + castle in s for s in lines), lines)
+    # Turning off Chess960 on an incompatible board is deferred until
+    # the next position. The king can already be on its final square.
+    e.mode(True)
+    b = chess.Board("4k3/8/8/8/8/8/8/R1K2R2 w FA - 0 1", chess960=True)
+    e.send("position fen " + b.shredder_fen())
+    e.mode(False)
+    e.send("go depth 1 searchmoves c1a1")
+    require(e.until("bestmove ")[-1].split()[1] == "c1a1", "lost Chess960 castle")
+    move, _ = e.search("fen 4k3/8/8/8/8/8/8/4K2R w K - 0 1", "depth 1 searchmoves e1g1")
+    require(move == "e1g1", move)
+    print("OK live Chess960 castling notation for both wings and colors")
 
 
 def arguments(e):
@@ -138,6 +196,7 @@ if __name__ == "__main__":
         engine.init()
         history(engine)
         last_move(engine)
+        notation(engine)
         arguments(engine)
         lifecycle(engine)
     print("PASS")

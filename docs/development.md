@@ -8,6 +8,7 @@
 |---|---|
 | `make` | 汎用 x86-64 版 `cerebrum`。NNUE の一部は起動時に SIMD を選ぶ |
 | `make native` | `cerebrum-native`。ビルド環境の CPU 向けに最適化し LTO を使う |
+| `make shared` | `cerebrum-shared`。CPU 専用の省メモリ版。埋め込み重みの一部を読み取り専用のまま使用 |
 | `make avx2` | `cerebrum-avx2`。x86-64-v3 が必要 |
 | `make pgo` | `cerebrum-pgo`。ベンチマークからプロファイルを生成して再ビルド |
 | `make frozen CFG=config.toml` | `cerebrum-frozen`。設定をコンパイル時に固定 |
@@ -50,28 +51,28 @@ make tune
 - [回帰試験](../tests/README.md) は UCI 応答、合法手、局面の復元、終盤表、[NNUE](nnue.md) の評価値を検査する。
 - [エンジン間の対局](match.md) では同じ開始局面を先後交替で使う。`make match` の出力先は `results/local-match` に拡張子を付けた 3 ファイル。再試行は `tools/match.py` で `--out` を変える。
 - [SPSA による自己調整](tuning.md) は学習用と検証用の局面を分ける。`make tune` は短い動作確認用。
-- [最新の対局と速度測定](results-v6.md) に試験条件と結果を、[変更履歴](../CHANGELOG.md) に各版の検証報告へのリンクをまとめた。
+- [最新の対局と速度測定](results-v7.md) に試験条件と結果を、[変更履歴](../CHANGELOG.md) に各版の検証報告へのリンクをまとめた。
 
 ## Debian パッケージを作る
 
 Debian 13 amd64 で実行する。次のコマンドは `make clean` を実行して汎用版を作り直す。版番号には先頭に `v` を付けず `X.Y.Z` を渡す。
 
 ```sh
-bash scripts/debs.sh 0.6.0
+bash scripts/debs.sh 0.7.0
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
-[生成スクリプト](../scripts/debs.sh) は `dist/` に `cerebrum-engine_0.6.0_amd64.deb`、`cerebrum-board_0.6.0_amd64.deb`、`SHA256SUMS` を出力する。両パッケージの UCI 版番号も引数に合わせる。通常のソースビルドに戻す前に `make clean` を実行する。
+[生成スクリプト](../scripts/debs.sh) は `dist/` に `cerebrum-engine_0.7.0_amd64.deb`、`cerebrum-board_0.7.0_amd64.deb`、`SHA256SUMS` を出力する。両パッケージの UCI 版番号も引数に合わせる。通常のソースビルドに戻す前に `make clean` を実行する。
 
 ## GitHub Releases に公開する
 
 [GitHub Actions の設定](../.github/workflows/debian.yml) はプルリクエストと `main` への push で両パッケージをビルド・検査する。リリースには GitHub Actions の有効化とリリースジョブの `contents: write` 権限が必要。
 
-公開前に版番号を確認し、変更点を [CHANGELOG.md](../CHANGELOG.md) に追記する。変更をコミットし、公開対象のコミットに未使用のタグを付けて push すると、検査に合格した両パッケージと `SHA256SUMS` が公開される。タグは `0.6.0` と `v0.6.0` のどちらも使える。同じ版には片方だけを使う。
+公開前に版番号を確認し、変更点を [CHANGELOG.md](../CHANGELOG.md) に追記する。変更をコミットし、公開対象のコミットに未使用のタグを付けて push すると、検査に合格した両パッケージと `SHA256SUMS` が公開される。タグは `0.7.0` と `v0.7.0` のどちらも使える。同じ版には片方だけを使う。
 
 ```sh
-git tag 0.6.0
-git push origin 0.6.0
+git tag 0.7.0
+git push origin 0.7.0
 ```
 
 先頭の `v` はパッケージの版番号から取り除かれる。各数字の余分な先頭ゼロ、プレリリースやビルドの接尾辞は生成スクリプトが拒否する。

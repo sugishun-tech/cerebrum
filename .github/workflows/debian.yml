@@ -26,7 +26,10 @@ jobs:
           version=0.0.0
           if [[ $GITHUB_REF_TYPE == tag ]]; then version=${GITHUB_REF_NAME#v}; fi
           bash scripts/debs.sh "$version"
-          PYTHONPATH="$PWD/gui" make test
+          export PYTHONPATH="$PWD/gui"
+          make test
+          python3 gui/test_pgn.py > /tmp/cerebrum-pgn.csv
+          python3 tools/generate_openings.py --v4
           (cd dist && sha256sum -c SHA256SUMS)
           apt-get install -y --no-install-recommends ./dist/cerebrum-board_*.deb
           test -x /usr/bin/kifu-chess

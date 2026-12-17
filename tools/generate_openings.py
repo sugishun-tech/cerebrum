@@ -114,10 +114,11 @@ f4 d5 Nf3 Nf6 e3
 """.strip().splitlines()
 
 
-def prior(fresh=False):
+def prior(fresh=False, v4=False):
     ends = set()
     seen = set()
-    for suffix in (("train", "test", "v2") if fresh else ("train", "test")):
+    suites = ("train", "test", "v2", "v3")
+    for suffix in suites[:4 if v4 else 3 if fresh else 2]:
         path = Path(__file__).with_name(f"openings-{suffix}.txt")
         for line in path.read_text().splitlines():
             b = chess.Board()
@@ -134,10 +135,10 @@ def balanced(b):
                for piece in chess.PIECE_TYPES)
 
 
-def generate(sf, fresh=False):
+def generate(sf, fresh=False, v4=False):
     sf.configure({"Threads": 1, "Hash": 16})
-    rng = random.Random(603019 if fresh else 20261217)
-    ends, avoid = prior(fresh)
+    rng = random.Random(70423 if v4 else 603019 if fresh else 20261217)
+    ends, avoid = prior(fresh, v4)
     families = []
     for san in SEEDS:
         b = chess.Board()
@@ -148,11 +149,12 @@ def generate(sf, fresh=False):
         else:
             families.append((b, rng.choice([10, 12, 14, 16])))
     lines = []
-    for _ in range(10 if fresh else 4):
+    for _ in range(25 if v4 else 10 if fresh else 4):
         rng.shuffle(families)
         for start, length in families:
             b = start.copy()
-            target = min(16, max(length, b.ply() + 2))
+            target = (rng.choice((12, 14, 16, 18, 20)) if v4
+                      else min(16, max(length, b.ply() + 2)))
             while b.ply() < target:
                 options = sf.analyse(b, chess.engine.Limit(nodes=4096), multipv=3, game=object())
                 top = options[0]["score"].relative.score(mate_score=10000)
@@ -170,21 +172,23 @@ def generate(sf, fresh=False):
                     continue
                 avoid.add(b.epd())
                 lines.append(" ".join(m.uci() for m in b.move_stack))
-                if len(lines) == 128:
+                if len(lines) == (256 if v4 else 128):
                     return lines
     raise RuntimeError(f"Only {len(lines)} usable positions")
 
 
-def verify(lines, fresh=False):
-    ends, avoid = prior(fresh)
-    if len(lines) != 128:
-        raise ValueError(f"Expected 128 positions, got {len(lines)}")
+def verify(lines, fresh=False, v4=False):
+    ends, avoid = prior(fresh, v4)
+    expected = 256 if v4 else 128
+    if len(lines) != expected:
+        raise ValueError(f"Expected {expected} positions, got {len(lines)}")
     for line in lines:
         b = chess.Board()
         for token in line.split():
             if not b.push_uci(token) or b.epd() in ends or b.is_game_over(claim_draw=True):
                 raise ValueError(f"Invalid continuation: {line}")
-        if (not 8 <= b.ply() <= 16 or b.epd() in avoid or b.is_check()
+        if ((b.ply() not in (12, 14, 16, 18, 20) if v4 else not 8 <= b.ply() <= 16)
+                or b.epd() in avoid or b.is_check()
                 or not b.is_valid() or b.is_repetition(2) or not balanced(b)):
             raise ValueError(f"Invalid position: {line}")
         avoid.add(b.epd())
@@ -193,20 +197,23 @@ def verify(lines, fresh=False):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--stockfish", help="Stockfish 19 executable. Omit to validate the supplied file.")
-    p.add_argument("--fresh", action="store_true", help="use the v3 seed and exclude v2 starting positions")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--v4", action="store_true", help="exclude train, test, v2 and v3 starting positions")
+    group.add_argument("--fresh", action="store_true", help="use the v3 seed and exclude v2 starting positions")
     p.add_argument("--path", type=Path)
     args = p.parse_args()
     if not args.path:
-        args.path = Path(__file__).with_name("openings-v3.txt" if args.fresh else "openings-v2.txt")
+        suite = "v4" if args.v4 else "v3" if args.fresh else "v2"
+        args.path = Path(__file__).with_name(f"openings-{suite}.txt")
     if args.stockfish:
         with chess.engine.SimpleEngine.popen_uci(args.stockfish) as sf:
             if sf.id["name"] != "Stockfish 19":
                 p.error("Expected Stockfish 19")
-            lines = generate(sf, args.fresh)
-        verify(lines, args.fresh)
+            lines = generate(sf, args.fresh, args.v4)
+        verify(lines, args.fresh, args.v4)
         args.path.write_text("# Held out for fixed paired evaluation. See docs/match.md.\n"
                              + "\n".join(lines) + "\n", encoding="ascii")
     else:
         lines = [line.partition("#")[0].strip() for line in args.path.read_text().splitlines()]
-        verify([line for line in lines if line], args.fresh)
-    print("PASS 128 legal, balanced, distinct opening positions")
+        verify([line for line in lines if line], args.fresh, args.v4)
+    print(f"PASS {256 if args.v4 else 128} legal, balanced, distinct opening positions")

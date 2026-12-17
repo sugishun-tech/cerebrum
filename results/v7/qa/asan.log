@@ -1,0 +1,51 @@
++ python3 tests/check.py ./cerebrum-asan --timeout 90 --fuzz 200 --stress 50
+python-chess 2.0.0, seed 2026, random 24, all960 False
+Cerebrum 0.7.0 64: 19 UCI options
+OK perft: 36 python-chess divide comparisons (208144 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 50 stop/ponder cycles, WDL tested
+OK random UCI sequences: 95 divide, 105 restricted searches
+PASS
++ python3 tests/search.py ./cerebrum-asan
+Cerebrum 0.7.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 9 independent tactical decisions from wins and losses
+OK 12 mates within 8 nodes and root move restrictions
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
++ python3 tests/protocol.py ./cerebrum-asan
+Cerebrum 0.7.0 64: 19 UCI options
+OK position rollback, replay ring, repetition, promotion and castles
+OK 12 impossible FENs rejected, 6 genuine checks accepted
+OK live Chess960 castling notation for both wings and colors
+OK invalid go arguments, mixed-case options and rejected option values
+OK infinite and ponder lifecycle, single-command mode terminates
+PASS
++ python3 tests/state.py ./cerebrum-asan --malformed 2048 --random 250
+Cerebrum 0.7.0 64: 19 UCI options
+OK FEN, d, flip, key consistency: 269 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 2055 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
++ python3 tests/board.py ./cerebrum-asan --full
+Cerebrum 0.7.0 64: 19 UCI options
+OK Chess960 king/rook paths and legal replies in 3954 positions
+OK file-specific Chess960 rights and incremental key
+OK halfmove clock 255→256 and four insufficient material cases
+OK independent WDL fallback after DTZ load failure
+OK WDL/DTZ root draws, third occurrence, mate on halfmove 100 and wrong material
+Cerebrum 0.7.0 64 stderr: Invalid table header or material: KQvK.rtbw
+
++ python3 tests/syzygy.py ./cerebrum-asan ../../d0e15ea38c4b/kpk/syzygy --random 1500
+Cerebrum 0.7.0 64: 19 UCI options
+PASS KQvK e3f3
+PASS 5845 legal KXvK positions, both WDL and DTZ, seed 321

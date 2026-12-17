@@ -42,8 +42,40 @@
 #endif
 
 #ifdef NNUE_EMBEDDED
+#ifndef SFNET_SHARED
 #include "incbin.h"
 INCBIN(Network, DefaultEvalFile);
+#else
+// Fixed offsets in nn-1a298aa575a0.nnue, verified by network.sha256.
+// Put the two int8 matrices next to each other on a 64-byte boundary,
+// so all processes can share the file-backed weight pages. The serialized
+// form has a compressed PSQT block between the matrices. Restore its
+// original position on export. Custom files use the ordinary wire format.
+#define HEADER_BYTES 1644
+#define THREAT_BYTES 61243392
+#define PSQT_BYTES 791825
+#define PAIR_BYTES 4669440
+#define FIELD_LEN_(n) #n
+#define FIELD_LEN(n) FIELD_LEN_(n)
+__asm__(".pushsection .rodata\n"
+        ".balign 4096\n"
+        ".zero 4096 - " FIELD_LEN(HEADER_BYTES) "\n"
+        ".global gNetworkData\n"
+        "gNetworkData:\n"
+        ".set .Lentry, " FIELD_LEN(HEADER_BYTES) "+" FIELD_LEN(THREAT_BYTES) "\n"
+        ".set .Lpair, .Lentry+" FIELD_LEN(PSQT_BYTES) "\n"
+        ".incbin \"" DefaultEvalFile "\", 0, .Lentry\n"
+        ".incbin \"" DefaultEvalFile "\", .Lpair, " FIELD_LEN(PAIR_BYTES) "\n"
+        ".incbin \"" DefaultEvalFile "\", .Lentry, " FIELD_LEN(PSQT_BYTES) "\n"
+        ".incbin \"" DefaultEvalFile "\", .Lpair+" FIELD_LEN(PAIR_BYTES) "\n"
+        ".LnetworkEnd:\n"
+        ".balign 4\n"
+        ".global gNetworkSize\n"
+        "gNetworkSize: .long .LnetworkEnd-gNetworkData\n"
+        ".popsection\n");
+extern const unsigned char gNetworkData[];
+extern const unsigned int gNetworkSize;
+#endif
 #endif
 
 // Old gcc on Windows is unable to provide a 32-byte aligned stack.
@@ -638,10 +670,23 @@ void nnue_export_net(const char *filename)
     }
     filename=DefaultEvalFile;
   }
-  const void *data=external ? external : gNetworkData;
-  size_t n=external ? externalSize : gNetworkSize;
   FILE *f=fopen(filename,"wb");
-  bool ok=f && fwrite(data,1,n,f)==n;
+  bool ok;
+  if (external) {
+    ok = f && fwrite(external,1,externalSize,f)==externalSize;
+  } else {
+#ifdef SFNET_SHARED
+    const size_t first = HEADER_BYTES + THREAT_BYTES;
+    const size_t tail = first + PAIR_BYTES + PSQT_BYTES;
+    ok = f && gNetworkSize >= tail &&
+         fwrite(gNetworkData,1,first,f)==first &&
+         fwrite(gNetworkData+first+PAIR_BYTES,1,PSQT_BYTES,f)==PSQT_BYTES &&
+         fwrite(gNetworkData+first,1,PAIR_BYTES,f)==PAIR_BYTES &&
+         fwrite(gNetworkData+tail,1,gNetworkSize-tail,f)==gNetworkSize-tail;
+#else
+    ok = f && fwrite(gNetworkData,1,gNetworkSize,f)==gNetworkSize;
+#endif
+  }
   if (f && fclose(f)) ok=false;
   printf("%s %s\n",ok ? "Network saved successfully to" : "Failed to save network to",filename);
 }
@@ -663,7 +708,11 @@ void nnue_init(void)
         file=DefaultEvalFile;
         option_set_by_name("EvalFile",DefaultEvalFile);
       }
+#ifdef SFNET_SHARED
+      if (!sfnet_load_embedded(gNetworkData,gNetworkSize)) {
+#else
       if (!sfnet_load_memory(gNetworkData,gNetworkSize)) {
+#endif
         fputs("Failed to decode embedded network\n",stderr);
         exit(EXIT_FAILURE);
       }

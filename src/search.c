@@ -204,7 +204,7 @@ void search_clear(void)
   }
 
   ++evalGeneration;
-  Time.availableNodes = -1;
+  reset_node_clocks();
 
   tt_clear();
   for (int i = 0; i < numCmhTables; i++)
@@ -275,6 +275,58 @@ NOINLINE uint64_t perft(Position *pos, Depth depth)
   return perft_node(pos, depth, true);
 }
 
+// Only the main search thread writes UCI output, including for a winning helper.
+static bool sentRootPv;
+
+// A flight square rules out mate without visiting any child. Remove the
+// king and the moving piece from the old occupancy and account separately
+// for the new checker. EP and castling use the full evasion generator.
+static bool has_flight(const Position *pos, Move move)
+{
+  if (type_of_m(move) == ENPASSANT || type_of_m(move) == CASTLING) return false;
+  Color us = stm();
+  Square king = square_of(!us, KING), to = to_sq(move);
+  Bitboard origin = sq_bb(from_sq(move));
+  Bitboard occ = (pieces() & ~origin & ~sq_bb(king)) | sq_bb(to);
+  PieceType pt = type_of_m(move) == PROMOTION ? promotion_type(move)
+                                              : type_of_p(moved_piece(move));
+  Bitboard moved = pt == PAWN ? attacks_from_pawn(to, us) : attacks_bb(pt, to, occ);
+  Bitboard flights = attacks_from_king(king) & ~(pieces_c(!us) & ~sq_bb(to)) & ~moved;
+  while (flights) {
+    Square target = pop_lsb(&flights);
+    if (!(attackers_to_occ(pos, target, occ) & pieces_c(us) & ~origin))
+      return true;
+  }
+  return false;
+}
+
+// Even when interrupted before completing the first iteration, prefer
+// a proven mate to the arbitrary first generated move. Charge every
+// evasion probe to the main worker, including unsuccessful probes.
+static void prefer_mate(Position *pos)
+{
+  RootMoves *rm = pos->rootMoves;
+  if (TB_RootInTB || rm->size < 2) return;
+  for (int i = 0; i < rm->size && !load_rlx(Threads.stop); ++i) {
+    Move m = rm->move[i].pv[0];
+    if (!gives_check(pos, pos->st, m) || has_flight(pos, m)) continue;
+    if (Limits.nodes && load_rlx(pos->nodes) >= Limits.nodes) break;
+    ExtMove replies[MAX_MOVES];
+    do_move(pos, m, true);
+    bool mate = generate_legal(pos, replies) == replies;
+    undo_move(pos, m);
+    if (mate) {
+      // Workers are asleep. The entries still have identical metadata.
+      for (int t = 0; t < Threads.numThreads; ++t) {
+        RootMove *moves = Threads.pos[t]->rootMoves->move;
+        moves[i].pv[0] = moves[0].pv[0];
+        moves[0].pv[0] = m;
+      }
+      return;
+    }
+  }
+}
+
 // mainthread_search() is called by the main thread when the program
 // receives the UCI 'go' command. It searches from the root position and
 // outputs the "bestmove".
@@ -283,10 +335,12 @@ void mainthread_search(void)
 {
   Position *pos = Threads.pos[0];
   Color us = stm();
+  int64_t savedClock = Time.availableNodes[us];
   time_init(us, game_ply());
   tt_new_search();
   char buf[16];
   bool playBookMove = false;
+  sentRootPv = false;
 
 #ifdef NNUE
   switch (useNNUE) {
@@ -330,6 +384,7 @@ void mainthread_search(void)
       }
 
     if (!playBookMove) {
+      prefer_mate(pos);
       Threads.pos[0]->bestMoveChanges = 0;
       for (int idx = 1; idx < Threads.numThreads; idx++) {
         Threads.pos[idx]->bestMoveChanges = 0;
@@ -337,6 +392,21 @@ void mainthread_search(void)
       }
 
       thread_search(pos); // Let's start searching!
+    }
+  }
+
+  // Stop can arrive before the main worker enters its PV loop. A helper
+  // can also consume the budget first. Report a legal fallback without
+  // inventing a depth, evaluation or WDL for a move we never searched.
+  // Do this before parking on ponder/infinite so the GUI can see the limit.
+  if (!playBookMove && pos->rootMoves->size && !sentRootPv) {
+    RootMove *first = &pos->rootMoves->move[0];
+    if (first->scoreDepth)
+      uci_print_pv(pos, first->scoreDepth, -VALUE_INFINITE, VALUE_INFINITE);
+    else {
+      printf("info depth 0 multipv 1 nodes %" PRIu64 " pv %s\n",
+             threads_nodes_searched(), uci_move(buf, first->pv[0], is_chess960()));
+      fflush(stdout);
     }
   }
 
@@ -360,11 +430,15 @@ void mainthread_search(void)
     fflush(stdout);
   }
 
-  // When playing in 'nodes as time' mode, subtract the searched nodes from
-  // the available ones before exiting.
-  if (Limits.npmsec)
-    Time.availableNodes = max((int64_t)0, Time.availableNodes + Limits.inc[us]
-                              - (int64_t)threads_nodes_searched());
+  // A cancelled ponder, analysis or terminal position consumes no turn.
+  // Do not grant an increment or even commit the initial clock in that case.
+  if (Limits.npmsec) {
+    if (Threads.ponder || Limits.infinite || !pos->rootMoves->move[0].pv[0])
+      Time.availableNodes[us] = savedClock;
+    else
+      Time.availableNodes[us] = max((int64_t)0, Time.availableNodes[us] + Limits.inc[us]
+                                    - (int64_t)threads_nodes_searched());
+  }
 
   // Check if there are threads with a better score than main thread
   Position *bestThread = pos;
@@ -410,7 +484,8 @@ void mainthread_search(void)
     }
   }
 
-  mainThread.previousScore = bestThread->rootMoves->move[0].score;
+  Value selected = bestThread->rootMoves->move[0].score;
+  mainThread.previousScore = selected == -VALUE_INFINITE ? VALUE_INFINITE : selected;
 
   // Send new PV when needed
   if (bestThread != pos)
@@ -2128,7 +2203,8 @@ static void uci_print_pv(Position *pos, Depth depth, Value alpha, Value beta)
     Value v = updated ? rm->move[i].score : rm->move[i].previousScore;
 
     if (v == -VALUE_INFINITE)
-      v = VALUE_ZERO;
+      continue;
+    sentRootPv = true;
 
     bool tb = TB_RootInTB && abs(v) < VALUE_MATE_IN_MAX_PLY;
     if (tb)

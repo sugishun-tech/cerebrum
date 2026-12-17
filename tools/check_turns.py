@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Audit v5 or v6 diagnostic tables against the PGNs, without running any engines.
+"""Audit v5, v6 or v7 diagnostic tables against the PGNs, without running any engines.
 
 This checks provenance, joins, move legality and calculated fields. It cannot
 verify that a reported engine evaluation is correct or that a move caused a loss.
@@ -161,6 +161,88 @@ def check_scores(path, points, replay=None):
     print(f'PASS {path.name}: {len(rows)} actual replies{extra}')
 
 
+def verify_v7(root):
+    def executable(stem, side):
+        data = json.loads((root / (stem + '.json')).read_text())
+        return data['engines'][side]['name'], data['sha256_' + side.lower()]
+
+    old = executable('base', 'A')
+    new, sf = executable('fish', 'A'), executable('fish', 'B')
+    turns = {}
+    total = 0
+    for stem in ('base', 'baseclock', 'fish', 'clock', 'deep', 'long',
+                 'duel', 'time'):
+        require(executable(stem, 'A') == (old if stem.startswith('base') else new) and
+                executable(stem, 'B') == (old if stem in ('duel', 'time') else sf),
+                f'Binary mismatch in {stem}')
+        source = root / (stem + '.pgn')
+        games = pgn(source)
+        total += len(games)
+        turns[stem] = check_turns(root / (stem + '-turns.csv'), games, source.name, sf)
+    print(f'Total: {total} decisive games, {sum(map(len, turns.values()))} alternatives')
+    base = turns['base']
+    prior = check_replay(root / 'base-replay.csv', base, old, original=True)
+    replay = check_replay(root / 'new-replay.csv', base, new)
+    check_scores(root / 'recheck.csv', base, replay)
+    for stem in ('fish', 'deep'):
+        check_scores(root / (stem + '-recheck.csv'), turns[stem])
+        check_replay(root / (stem + '-replay.csv'), turns[stem], new, original=True)
+    check_traces(root, old, new, base, prior, replay, (5, 6, 19, 32, 35, 58, 123), 8000)
+    check_depths(root / 'depths.csv', turns['fish'], new)
+    check_mates(root / 'mates.csv', root / 'base.pgn', old, new)
+    check_mates(root / 'holdout-mates.csv', root.parent / 'v6/fresh.pgn', old, new)
+
+
+def check_depths(path, turns, engine):
+    remaining = {(i, k * int(t[-1])) for i, t in turns.items() for k in (1, 5, 20)}
+    totals, hits = Counter(), Counter()
+    with path.open(encoding='utf-8', newline='') as f:
+        for r in csv.DictReader(f):
+            n, budget = int(r['game']), int(r['budget'])
+            t, board, *_ = turns[n]
+            require((n, budget) in remaining and (r['engine'], r['sha256']) == engine
+                    and all(t[k] == r[k] for k in ('a', 'ply', 'played', 'alternative'))
+                    and 0 < int(r['nodes']) <= budget and int(r['depth']) > 0
+                    and board.san(board.parse_uci(r['chosen'])) == r['san'],
+                    f'{path} #{n}: inconsistent record')
+            remaining.remove((n, budget))
+            totals[r['a']] += 1
+            hits[r['a'], budget] += int(r['chosen'] == r['alternative'])
+    require(not remaining, f'{path}: missing entries')
+    print(f'PASS {path.name}: {dict(totals)} probes, agreements {dict(sorted(hits.items()))}')
+
+
+def check_mates(path, source, old, new):
+    final = {}
+    for i, g in pgn(source).items():
+        if g.headers['EndReason'] != 'checkmate':
+            continue
+        board = g.end().board()
+        require(board.is_checkmate(), f'{source} #{i}: expected mate')
+        actual = board.pop().uci()
+        winner = g.headers['White' if board.turn else 'Black'].split()[0]
+        final[i] = (board.fen(), actual, winner)
+    todo = {(s, i, n) for s in (old, new) for i in final for n in (1, 8, 32, 128)}
+    hits = Counter()
+    with path.open(encoding='utf-8', newline='') as f:
+        for r in csv.DictReader(f):
+            identity = (r['engine'], r['sha256'])
+            number, budget = int(r['game']), int(r['budget'])
+            key = identity, number, budget
+            require(key in todo and r['pgn'] == source.name and
+                    (r['fen'], r['actual'], r['winner']) == final[number],
+                    f'{path} {key}: inconsistent mate record')
+            todo.remove(key)
+            board = chess.Board(r['fen'])
+            board.push_uci(r['chosen'])
+            hit = int(board.is_checkmate())
+            require(hit == int(r['mate']) and 0 < int(r['nodes']) <= budget,
+                    f'{path} {key}: invalid choice or budget')
+            hits[identity[0], budget] += hit
+    require(not todo, f'{path}: {len(todo)} missing entries')
+    print(f'PASS {path.name}: {len(final)} positions, {dict(sorted(hits.items()))}')
+
+
 def verify_v6(root):
     def executable(stem, side):
         data = json.loads((root / (stem + '.json')).read_text())
@@ -187,6 +269,10 @@ def verify_v6(root):
     for stem in ('sf', 'fresh'):
         check_scores(root / (stem + '-recheck.csv'), turns[stem])
         check_replay(root / (stem + '-replay.csv'), turns[stem], new, original=True)
+    check_traces(root, old, new, base, prior, replay, (4, 6, 27, 29, 33, 64, 68, 72, 96), 6500)
+
+
+def check_traces(root, old, new, base, prior, replay, numbers, budget):
     traces = {}
     with (root / 'iterations.csv').open(encoding='utf-8', newline='') as f:
         for r in csv.DictReader(f):
@@ -207,13 +293,15 @@ def verify_v6(root):
             b = base[n][1].copy(stack=False)
             moves = [b.push_san(t) for t in r['pv'].split() if not re.fullmatch(r'\d+\.(?:\.\.)?', t)]
             require(moves and base[n][1].variation_san(moves) == r['pv'], where + ' PV')
-    expect = {(n, sig) for n in (4, 6, 27, 29, 33, 64, 68, 72, 96) for sig in (old, new)}
-    require(traces.keys() == expect and all(v == 6500 for v in traces.values()),
+    expect = {(n, sig) for n in numbers for sig in (old, new)}
+    require(traces.keys() == expect and all(v == budget for v in traces.values()),
             'incomplete iteration traces')
     print(f'PASS iterations.csv: {len(traces)} complete traces')
 
 
 def verify(root):
+    if root.name == 'v7':
+        return verify_v7(root)
     if root.name == 'v6':
         return verify_v6(root)
     # The two baseline matches and earlier loss cases are shared by both builds.

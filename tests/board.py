@@ -118,6 +118,64 @@ def check_syzygy_fallback(e):
     print("OK independent WDL fallback after DTZ load failure")
 
 
+def check_tablebase_history(e):
+    """Root table ranking must respect draws and preserve checkmate."""
+    # Synthetic KQvK streams. The side to move determines the WDL sign.
+    # Force only positions covered by the synthetic values, including a
+    # non-mating king retreat and a queen move that mates at halfmove 100.
+    wdl = bytes.fromhex("71 e8 23 5d 31 00 ee 66 55 00 80 04 80 00")
+    dtz = bytes.fromhex("d7 66 0c a5 31 00 0e 06 05 00 81 00")
+    start = "8/8/8/8/8/4K3/Q7/6k1"
+    before_return = " a2b2 g1h1 b2a2"
+    cycle = before_return + " h1g1"
+    e.mode(False)
+    with TemporaryDirectory() as tmp:
+        table = Path(tmp, "KQvK.rtbw")
+        table.write_bytes(wdl.ljust(80, b"\x00"))
+        for with_dtz in (False, True):
+            if with_dtz:
+                Path(tmp, "KQvK.rtbz").write_bytes(dtz.ljust(80, b"\x00"))
+            e.option("SyzygyPath", tmp)
+            e.ready()
+            for setup, move, drawing in [
+                (start + " w - - 99 1", "a2a1", True),
+                (start + " b - - 99 1", "g1f1", True),
+                (start + " w - - 0 1 moves" + before_return, "h1g1", False),
+                (start + " w - - 0 1 moves" + cycle + before_return, "h1g1", True),
+                ("7k/8/6K1/8/8/8/8/1Q6 w - - 99 1", "b1b8", False),
+            ]:
+                e.send("ucinewgame")
+                e.ready()
+                best, lines = e.search("fen " + setup, "depth 3 searchmoves " + move)
+                require(best == move and any(re.search(r"tbhits [1-9]", s) for s in lines), lines)
+                result = scores(lines)[-1]
+                require((result == ("cp", "0")) == drawing, (with_dtz, setup, result))
+                if move == "b1b8":
+                    require(result == ("mate", "1"), lines)
+            e.option("Syzygy50MoveRule", "false")
+            e.ready()
+            _, lines = e.search("fen " + start + " w - - 99 1", "depth 3 searchmoves a2a1")
+            require(scores(lines)[-1] != ("cp", "0"), lines)
+            _, lines = e.search("fen " + start + " w - - 92 1 moves" + cycle + before_return,
+                                "depth 3 searchmoves h1g1")
+            require(scores(lines)[-1] == ("cp", "0"), lines)
+            e.option("Syzygy50MoveRule", "true")
+            e.option("SyzygyPath", "<empty>")
+            e.ready()
+
+        # Loading a rook table as a queen table should fail cleanly.
+        table.write_bytes(wdl.replace(b"\x55", b"\x44").ljust(80, b"\x00"))
+        e.option("SyzygyPath", tmp)
+        e.ready()
+        e.send("position fen " + start + " w - - 0 1")
+        e.send("d")
+        report = "\n".join(e.ready())
+        require(re.search(r"Tablebases WDL:\s+0 \(0\)", report), report)
+        e.option("SyzygyPath", "<empty>")
+        e.ready()
+    print("OK WDL/DTZ root draws, third occurrence, mate on halfmove 100 and wrong material")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("engine", nargs="?", default="./cerebrum")
@@ -137,6 +195,7 @@ def main():
         check_rights(e)
         check_draws(e)
         check_syzygy_fallback(e)
+        check_tablebase_history(e)
 
 
 if __name__ == "__main__":

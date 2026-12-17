@@ -58,14 +58,14 @@ void time_init(Color us, int ply)
   if (!Limits.time[us])
     Limits.time[!us] = 0; // no clock for the moving side
   if (npmsec && Limits.time[us]) {
-    if (Time.availableNodes < 0) // Only once at game start
-      Time.availableNodes = npmsec * Limits.time[us]; // Time is in msec
+    if (Time.availableNodes[us] < 0) // Once per side at game start
+      Time.availableNodes[us] = npmsec * Limits.time[us]; // Time is in msec
 
     // Convert from millisecs to nodes
     // Bound carry-over after repeated increments by the maximum UCI
     // input in milliseconds, not by the range of a 32-bit node counter.
-    Time.availableNodes = min(Time.availableNodes, (int64_t)INT_MAX * npmsec);
-    Limits.time[us] = max(Time.availableNodes, 1);
+    Time.availableNodes[us] = min(Time.availableNodes[us], (int64_t)INT_MAX * npmsec);
+    Limits.time[us] = max(Time.availableNodes[us], 1);
     Limits.inc[us] *= npmsec;
     Limits.npmsec = npmsec;
   }

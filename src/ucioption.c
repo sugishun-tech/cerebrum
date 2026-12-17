@@ -475,7 +475,7 @@ bool option_set_by_name(char *name, char *value)
         if (errno || *end || end == value || val < opt->minVal || val > opt->maxVal)
           goto invalid;
         if (opt == optionsMap + OPT_NODES_TIME && opt->value != val)
-          Time.availableNodes = -1; // previous budget was in different units
+          reset_node_clocks(); // previous budget was in different units
         opt->value = (int)val;
         break;
       case OPT_TYPE_BUTTON:

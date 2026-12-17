@@ -671,6 +671,8 @@ class Window(QWidget):
                     chess.Termination.INSUFFICIENT_MATERIAL: "メイトに必要な駒が不足",
                     chess.Termination.FIFTY_MOVES: "50手ルール",
                     chess.Termination.THREEFOLD_REPETITION: "同一局面が3回出現",
+                    chess.Termination.SEVENTYFIVE_MOVES: "75手ルール",
+                    chess.Termination.FIVEFOLD_REPETITION: "同一局面が5回出現",
                 }.get(term, outcome.result())
             )
         else:
@@ -719,7 +721,7 @@ class Window(QWidget):
             or not self.roles[s]
         ):
             return
-        self.pending = (s, b.fen())
+        self.pending = (s, self.game, self.game.index, b.fen())
         worker = self.workers.get(s)
         if not worker:
             worker = Engine(self)
@@ -730,15 +732,19 @@ class Window(QWidget):
             worker.start(self.paths[self.roles[s]], self.threads, self.hash_mb)
         worker.play(b, self.duration.currentData())
 
-    def valid(self, s, worker):
+    def valid(self, s, worker, *, check_fen=True):
+        # Each move must match the requested FEN. Interim depth messages
+        # only update a label; don't serialize the board again for each one.
         return (
             self.workers.get(s) is worker
             and not self.closing
-            and self.pending == (s, self.game.board.fen())
+            and self.pending is not None
+            and self.pending[:3] == (s, self.game, self.game.index)
+            and (not check_fen or self.pending[3] == self.game.board.fen())
         )
 
     def analysis(self, s, worker, info):
-        if self.valid(s, worker):
+        if self.valid(s, worker, check_fen=False):
             self.last_info = info + "  (白視点)"
             self.detail.setText(self.last_info)
 
@@ -764,7 +770,7 @@ class Window(QWidget):
     def text_for(self, pgn):
         if pgn:
             return self.game.pgn(self.roles[True] or "Player", self.roles[False] or "Player")
-        return self.game.board.fen()
+        return self.game.board.fen(en_passant="fen")
 
     def copy(self, pgn):
         QApplication.clipboard().setText(self.text_for(pgn))

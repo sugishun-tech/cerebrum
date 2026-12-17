@@ -1,0 +1,11 @@
+pgn,game,round,a,color,ply,played,alternative,nodes,prior,changed,warm,warm_depth,cold,cold_depth,settings,engine,sha256
+deep.pgn,13,74561,loss,black,28,f6e4,h8e8,30000,6,0,f6e4,13,f6e4,13,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2
+deep.pgn,16,74562,loss,white,31,a1d1,f1d1,30000,6,0,a1d1,11,f1e1,11,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2
+deep.pgn,19,74564,win,black,46,h7h5,d6f8,30000,16,3,d8f6,13,d8f6,13,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2
+deep.pgn,27,74568,loss,black,36,c6e5,g7b2,30000,10,0,c6e5,14,g7b2,13,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2
+deep.pgn,32,74570,loss,black,100,h5h4,g4e5,30000,42,0,h5h4,14,g8h7,12,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2
+deep.pgn,35,74572,loss,black,28,a8b8,g8h8,30000,5,0,a8b8,11,a8b8,12,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2
+deep.pgn,36,74572,win,black,176,f3f2,b8b4,30000,79,28,b8b4,15,b8b4,14,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2
+deep.pgn,44,74576,win,white,65,d2b4,d2e3,30000,22,6,d2e3,14,d2e3,11,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2
+deep.pgn,48,74578,win,black,32,h7h6,d5c4,30000,8,2,h7h6,12,d5c4,13,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2
+deep.pgn,64,74586,loss,black,42,f6d7,d5d4,30000,13,0,f6d7,12,a8c8,12,,Cerebrum 0.7.0 64 BMI2,fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2

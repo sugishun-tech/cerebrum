@@ -1,0 +1,94 @@
+diff --git a/src/search.c b/src/search.c
+index fd0d4f6..b026e98 100644
+--- a/src/search.c
++++ b/src/search.c
+@@ -187,8 +187,10 @@ static int extract_ponder_from_tt(RootMove *rm, Position *pos);
+ 
+ // search_init() is called during startup to initialize various lookup tables
+ 
++static int experiment;
+ void search_init(void)
+ {
++  experiment = getenv("EXPERIMENT") ? atoi(getenv("EXPERIMENT")) : 0;
+   for (int i = 1; i < MAX_MOVES; i++)
+     Reductions[i] = (21.3 + 2 * log(Threads.numThreads)) * log(i + 0.25 * log(i));
+ }
+@@ -473,6 +475,10 @@ void thread_search(Position *pos)
+         mainThread.iterValue[i] = mainThread.previousScore;
+   }
+ 
++  if (experiment == 1)
++    for (int c = 0; c < 2; ++c)
++      for (int i=0; i<4096; ++i)
++        (*pos->mainHistory)[c][i] = (*pos->mainHistory)[c][i] * 3 / 4;
+   memmove(&((*pos->lowPlyHistory)[0]), &((*pos->lowPlyHistory)[2]),
+       (MAX_LPH - 2) * sizeof((*pos->lowPlyHistory)[0]));
+   memset(&((*pos->lowPlyHistory)[MAX_LPH - 2]), 0, 2 * sizeof((*pos->lowPlyHistory)[0]));
+@@ -901,6 +907,7 @@ INLINE Value search_node(Position *pos, Stack *ss, Value alpha, Value beta,
+   // At non-PV nodes we check for an early TT cutoff.
+   if (  !PvNode
+       && ss->ttHit
++      && (experiment != 8 || depth > 5 || cutNode == (ttValue >= beta))
+       && tte_depth(tte) >= depth
+       && ttValue != VALUE_NONE // Possible in case of TT access race.
+       && (ttValue >= beta ? (tte_bound(tte) & BOUND_LOWER)
+@@ -917,7 +924,7 @@ INLINE Value search_node(Position *pos, Stack *ss, Value alpha, Value beta,
+           update_cm_stats(ss-1, piece_on(prevSq), prevSq, -stat_bonus(depth + 1));
+       }
+       // Penalty for a quiet ttMove that fails low
+-      else if (!is_capture_or_promotion(pos, ttMove)) {
++      else if (experiment != 4 && !is_capture_or_promotion(pos, ttMove)) {
+         int penalty = -stat_bonus(depth);
+         history_update(*pos->mainHistory, stm(), ttMove, penalty);
+         update_cm_stats(ss, moved_piece(ttMove), to_sq(ttMove), penalty);
+@@ -1019,7 +1026,7 @@ INLINE Value search_node(Position *pos, Stack *ss, Value alpha, Value beta,
+       && !(ss-1)->checkersBB
+       && !captured_piece() && !excludedMove)
+   {
+-    int bonus = clamp(-depth * 4 * ((ss-1)->staticEval + ss->staticEval - 2 * Tempo), -1000, 1000);
++    int bonus = clamp(-depth * 4 * ((ss-1)->staticEval + ss->staticEval - (experiment == 2 ? 0 : 2 * Tempo)), -1000, 1000);
+     history_update(*pos->mainHistory, !stm(), (ss-1)->currentMove, bonus);
+   }
+ 
+@@ -1103,7 +1110,7 @@ INLINE Value search_node(Position *pos, Stack *ss, Value alpha, Value beta,
+     }
+   }
+ 
+-  if (PARAM(SearchSelective) && ss->staticEval >= beta)
++  if (experiment != 6 && PARAM(SearchSelective) && ss->staticEval >= beta)
+     improving = true;
+ 
+   probCutBeta = beta + PARAM(ProbCutMargin) - PARAM(ProbCutImproving) * improving;
+@@ -1292,8 +1299,11 @@ moves_loop: // When in check search starts from here
+         if (   lmrDepth < PARAM(FutilityParentDepth)
+             && !inCheck
+             && ss->staticEval + PARAM(FutilityParent) + PARAM(FutilitySlope) * lmrDepth <= alpha
+-            && history < 24000)
++            && history < 24000) {
++          if (experiment == 3 && abs(bestValue)<VALUE_KNOWN_WIN)
++            bestValue = max(bestValue, ss->staticEval + PARAM(FutilityParent) + PARAM(FutilitySlope)*lmrDepth);
+           continue;
++        }
+ 
+         // Prune moves with negative SEE at low depths and below a decreasing
+         // threshold at higher depths.
+@@ -1444,6 +1454,10 @@ moves_loop: // When in check search starts from here
+         // several plies of reduction, especially after a quiet hash move.
+         if (givesCheck && !captureOrPromotion && r > 2) r = 2;
+         if (givesCheck) r--;
++        if (experiment == 5 && !captureOrPromotion && !inCheck && !givesCheck) {
++          r -= clamp((*pos->mainHistory)[!stm()][from_to(move)] / 2800, -1, 2);
++          if (r > 1 && (ss->ttPv || PvNode)) --r;
++        }
+         if (captureOrPromotion) {
+           int hist = (*pos->captureHistory)[movedPiece][to_sq(move)][type_of_p(captured_piece())];
+           r -= clamp(hist / 3400, -1, 1);
+@@ -1828,7 +1842,7 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
+         &&  futilityBase > -VALUE_KNOWN_WIN
+         && type_of_m(move) != PROMOTION)
+     {
+-      if (moveCount > 2)
++      if (moveCount > (experiment == 7 ? 4 : 2))
+         continue;
+ 
+       futilityValue = futilityBase + PieceValue[EG][victim_type(pos, move)];

@@ -1,0 +1,37 @@
++ python3 tools/generate_openings.py --v4
+PASS 256 legal, balanced, distinct opening positions
++ python3 tools/check_matches.py results/v7
+PASS base.pgn: 160 games, 80 openings, +31 =92 -37, score 48.125%, faults 0
+PASS baseclock.pgn: 96 games, 48 openings, +8 =72 -16, score 45.833%, faults 0
+PASS clock.pgn: 96 games, 48 openings, +7 =72 -17, score 44.792%, faults 0
+PASS deep.pgn: 64 games, 32 openings, +5 =53 -6, score 49.219%, faults 0
+PASS duel.pgn: 256 games, 128 openings, +52 =152 -52, score 50.000%, faults 0
+PASS fish.pgn: 160 games, 80 openings, +36 =89 -35, score 50.313%, faults 0
+PASS long.pgn: 32 games, 16 openings, +0 =25 -7, score 39.062%, faults 0
+PASS time.pgn: 160 games, 80 openings, +27 =103 -30, score 49.062%, faults 0
+Total verified games 1024
++ python3 tools/check_turns.py results/v7
+PASS base-turns.csv: 68 decisive games, {'alternative': 66, 'no_gain': 2}
+PASS baseclock-turns.csv: 24 decisive games, {'alternative': 19, 'no_gain': 5}
+PASS fish-turns.csv: 71 decisive games, {'alternative': 69, 'no_gain': 2}
+PASS clock-turns.csv: 24 decisive games, {'alternative': 22, 'no_gain': 2}
+PASS deep-turns.csv: 11 decisive games, {'alternative': 10, 'no_gain': 1}
+PASS long-turns.csv: 7 decisive games, {'alternative': 4, 'no_gain': 3}
+PASS duel-turns.csv: 104 decisive games, {'alternative': 104}
+PASS time-turns.csv: 57 decisive games, {'alternative': 54, 'no_gain': 3}
+Total: 366 decisive games, 348 alternatives
+PASS base-replay.csv: 66 replay pair(s), 35 original losses reproduced
+PASS new-replay.csv: 66 replay pair(s)
+PASS recheck.csv: 66 actual replies, 56 identical moves with identical evaluations
+PASS fish-recheck.csv: 69 actual replies
+PASS fish-replay.csv: 69 replay pair(s), 34 original losses reproduced
+PASS deep-recheck.csv: 10 actual replies
+PASS deep-replay.csv: 10 replay pair(s), 6 original losses reproduced
+PASS iterations.csv: 14 complete traces
+PASS depths.csv: {'loss': 102, 'win': 105} probes, agreements {('loss', 8000): 12, ('loss', 40000): 25, ('loss', 160000): 28, ('win', 8000): 18, ('win', 40000): 22, ('win', 160000): 27}
+PASS mates.csv: 68 positions, {('Cerebrum 0.6.0 64 BMI2', 1): 5, ('Cerebrum 0.6.0 64 BMI2', 8): 44, ('Cerebrum 0.6.0 64 BMI2', 32): 64, ('Cerebrum 0.6.0 64 BMI2', 128): 68, ('Cerebrum 0.7.0 64 BMI2', 1): 67, ('Cerebrum 0.7.0 64 BMI2', 8): 68, ('Cerebrum 0.7.0 64 BMI2', 32): 68, ('Cerebrum 0.7.0 64 BMI2', 128): 68}
+PASS holdout-mates.csv: 53 positions, {('Cerebrum 0.6.0 64 BMI2', 1): 4, ('Cerebrum 0.6.0 64 BMI2', 8): 33, ('Cerebrum 0.6.0 64 BMI2', 32): 48, ('Cerebrum 0.6.0 64 BMI2', 128): 53, ('Cerebrum 0.7.0 64 BMI2', 1): 53, ('Cerebrum 0.7.0 64 BMI2', 8): 53, ('Cerebrum 0.7.0 64 BMI2', 32): 53, ('Cerebrum 0.7.0 64 BMI2', 128): 53}
++ python3 tools/screen_stats.py results/v7/dev/confirm-decay.csv results/v7/dev/confirm-lmr.csv results/v7/dev/corr.csv results/v7/dev/cut.csv results/v7/dev/exp1.csv results/v7/dev/exp2.csv results/v7/dev/exp3.csv results/v7/dev/exp4.csv results/v7/dev/exp5.csv results/v7/dev/exp6.csv results/v7/dev/exp7.csv results/v7/dev/exp8.csv results/v7/dev/lmr.csv results/v7/dev/rfp.csv
++ cmp - results/v7/dev/summary.txt
++ echo PASS
+PASS

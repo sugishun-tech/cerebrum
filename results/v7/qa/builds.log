@@ -1,0 +1,61 @@
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-shared cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum
+161c3bc962c203a2e60c7ac55fbd1a92b26619be477f55ea38e53383535dde64  cerebrum
++ tail -4
++ ./cerebrum bench 16 1 11 default depth
+===========================
+Total time (ms) : 1487
+Nodes searched  : 680854
+Nodes/second    : 457870
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-shared cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum-native
+fb7188cd068ec8c2581f44e144fff11afba57b575820118bcb2547abef5814f2  cerebrum-native
++ ./cerebrum-native bench 16 1 11 default depth
++ tail -4
+===========================
+Total time (ms) : 1112
+Nodes searched  : 680854
+Nodes/second    : 612278
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-shared cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum-avx2
+87c896830db07adb3ac0aa26e1e4149f0c4486f999b791cb782936e7313b0301  cerebrum-avx2
++ ./cerebrum-avx2 bench 16 1 11 default depth
++ tail -4
+===========================
+Total time (ms) : 1295
+Nodes searched  : 680854
+Nodes/second    : 525755
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-shared cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum-shared
+5c2239e05b86e31417d22543970c6591a9bb7d03010b383f542fa7b9e3106cc7  cerebrum-shared
++ tail -4
++ ./cerebrum-shared bench 16 1 11 default depth
+===========================
+Total time (ms) : 1132
+Nodes searched  : 680854
+Nodes/second    : 601461
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-shared cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum-frozen
+be42a9ece72fa5e524ef250369c8faf3e265263665e7fd2690466286b744d2bb  cerebrum-frozen
++ ./cerebrum-frozen bench 16 1 11 default depth
++ tail -4
+===========================
+Total time (ms) : 1361
+Nodes searched  : 680854
+Nodes/second    : 500260
++ for e in cerebrum cerebrum-native cerebrum-avx2 cerebrum-shared cerebrum-frozen cerebrum-pgo
++ sha256sum cerebrum-pgo
+f353aae81accdee492520f934e7b81f6fda63f517bbda0d02fbe00c1e5f4da1a  cerebrum-pgo
++ ./cerebrum-pgo bench 16 1 11 default depth
++ tail -4
+===========================
+Total time (ms) : 1020
+Nodes searched  : 680854
+Nodes/second    : 667503
++ python3 tests/nnue.py ./cerebrum ../sf --final --random 256 --all960
+python-chess 2.0.0, seed 2026, random 256, all960 True, final True
+Cerebrum 0.7.0 64: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=1276, position+history=242, mismatches=0/1518
+samples by bucket [(0, 10), (1, 12), (2, 9), (3, 10), (4, 36), (5, 62), (6, 75), (7, 1062)]
+PASS

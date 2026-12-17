@@ -155,6 +155,18 @@ static bool parse_fen(char *fen, char **input, Square *epTarget)
   return n > 0 && n < 128;
 }
 
+// A GUI normally sends the whole game again with one or two extra plies.
+// Save the last *validated* prefix before repetition keys are filtered for
+// the search. No pointers into a caller's Stack survive the command.
+enum { HISTORY = 100, PREFIX_LIMIT = 16384 };
+typedef struct {
+  size_t length;
+  char fen[128], moves[PREFIX_LIMIT];
+  int mode;
+  unsigned char board[offsetof(Position, moveList) - offsetof(Position, byTypeBB)];
+  unsigned char state[HISTORY][StateSize];
+} ReplayPrefix;
+
 bool position(Position *pos, char *str)
 {
   char fen[128];
@@ -172,7 +184,6 @@ bool position(Position *pos, char *str)
   // The live history is always in slots 0..99. Replay into a separate
   // 100-slot ring above it, reusing perft scratch space while idle. A bad
   // move, even after multiple wraps, cannot overwrite the previous position.
-  enum { HISTORY = 100 };
   Stack *ring = pos->stack + HISTORY;
   // pos_set initializes the entire board prefix. Replaying moves needs
   // only a node counter and (for classical builds) the two prefetch
@@ -182,41 +193,64 @@ bool position(Position *pos, char *str)
   atomic_init(&trial.nodes, 0);
   trial.pawnTable = NULL;
   trial.materialTable = NULL;
-  pos_set(&trial, fen, option_value(OPT_CHESS960));
-  {
-    const Position *pos = &trial; // position.h macros use this local name
-    if ((attackers_to(square_of(!stm(), KING)) & pieces_c(stm())) ||
-        popcount(checkers()) > 2) return false;
-    // A double check needs a discovered slider and two different lines
-    // of attack. One move cannot create two pawn/knight attacks.
-    Square king = square_of(stm(), KING);
-    if (more_than_one(checkers()) &&
-        (more_than_one(checkers() & pieces_pp(PAWN, KNIGHT)) ||
-         aligned(make_move(lsb(checkers()), msb(checkers())), king)))
-      return false;
-
-    // The EP field identifies the previous move, even if no capture is
-    // legal and pos_set() has discarded the EP square from the key.
-    // Undo the push in the occupancy and check the pawn on its old square
-    // separately. Our king could not have been in check before that move.
-    if (epTarget) {
-      Square to = epTarget ^ 8, from = to ^ 16;
-      Bitboard before = pieces() ^ sq_bb(to) ^ sq_bb(from);
-      if ((attackers_to_occ(pos, king, before) & pieces_c(!stm()) & ~sq_bb(to)) ||
-          (attacks_from_pawn(from, !stm()) & sq_bb(king)))
+  static ReplayPrefix last;
+  int mode = option_value(OPT_CHESS960);
+  size_t length = moves ? strlen(str) : 0;
+  bool resume = last.length && length >= last.length && last.mode == mode
+              && !strcmp(fen, last.fen) && !memcmp(str, last.moves, last.length)
+              && (!str[last.length] || strchr(" \t\r\n", str[last.length]));
+  // Tokenization changes the input. Stage only the new part, and commit
+  // it together with the board after the final move has been accepted.
+  char suffix[PREFIX_LIMIT];
+  size_t skip = resume ? last.length : 0;
+  bool cache = length && length < PREFIX_LIMIT;
+  if (cache && length > skip) memcpy(suffix, str + skip, length - skip);
+  if (resume) {
+    memcpy((unsigned char *)&trial + offsetof(Position, byTypeBB), last.board, sizeof last.board);
+    trial.st = ring + HISTORY - 1;
+    memcpy(trial.st, last.state[0], StateSize);
+    int n = min(HISTORY - 1, (int)trial.st->pliesFromNull);
+    for (int i = 1; i <= n; ++i)
+      memcpy(trial.st - i, last.state[i], StateSize);
+    pos_set_check_info(&trial);
+    str += skip;
+  } else {
+    pos_set(&trial, fen, mode);
+    {
+      const Position *pos = &trial; // position.h macros use this local name
+      if ((attackers_to(square_of(!stm(), KING)) & pieces_c(stm())) ||
+          popcount(checkers()) > 2) return false;
+      // A double check needs a discovered slider and two different lines
+      // of attack. One move cannot create two pawn/knight attacks.
+      Square king = square_of(stm(), KING);
+      if (more_than_one(checkers()) &&
+          (more_than_one(checkers() & pieces_pp(PAWN, KNIGHT)) ||
+           aligned(make_move(lsb(checkers()), msb(checkers())), king)))
         return false;
-    }
-    // Each extra piece (and each extra bishop on the same square color)
-    // costs at least one missing pawn. Impossible material can exceed
-    // assumptions of the move generator and the classical evaluator.
-    for (int side = WHITE; side <= BLACK; side++) {
-      Bitboard bishops = pieces_cp(side, BISHOP);
-      int promoted = max(0, piece_count(side, QUEEN) - 1)
-                   + max(0, piece_count(side, ROOK) - 2)
-                   + max(0, piece_count(side, KNIGHT) - 2)
-                   + max(0, (int)popcount(bishops & DarkSquares) - 1)
-                   + max(0, (int)popcount(bishops & ~DarkSquares) - 1);
-      if (promoted + piece_count(side, PAWN) > 8) return false;
+
+      // The EP field identifies the previous move, even if no capture is
+      // legal and pos_set() has discarded the EP square from the key.
+      // Undo the push in the occupancy and check the pawn on its old square
+      // separately. Our king could not have been in check before that move.
+      if (epTarget) {
+        Square to = epTarget ^ 8, from = to ^ 16;
+        Bitboard before = pieces() ^ sq_bb(to) ^ sq_bb(from);
+        if ((attackers_to_occ(pos, king, before) & pieces_c(!stm()) & ~sq_bb(to)) ||
+            (attacks_from_pawn(from, !stm()) & sq_bb(king)))
+          return false;
+      }
+      // Each extra piece (and each extra bishop on the same square color)
+      // costs at least one missing pawn. Impossible material can exceed
+      // assumptions of the move generator and the classical evaluator.
+      for (int side = WHITE; side <= BLACK; side++) {
+        Bitboard bishops = pieces_cp(side, BISHOP);
+        int promoted = max(0, piece_count(side, QUEEN) - 1)
+                     + max(0, piece_count(side, ROOK) - 2)
+                     + max(0, piece_count(side, KNIGHT) - 2)
+                     + max(0, (int)popcount(bishops & DarkSquares) - 1)
+                     + max(0, (int)popcount(bishops & ~DarkSquares) - 1);
+        if (promoted + piece_count(side, PAWN) > 8) return false;
+      }
     }
   }
   while (moves && (moves = next_token(&str))) {
@@ -247,6 +281,16 @@ bool position(Position *pos, char *str)
     memset(pos->st - k, 0, StateSize);
   pos->st->pliesFromNull = n;
   pos_set_check_info(pos);
+
+  if (cache && length != skip) {
+    last.mode = mode;
+    strcpy(last.fen, fen);
+    memcpy(last.moves + skip, suffix, length - skip);
+    last.length = length;
+    memcpy(last.board, (const unsigned char *)pos + offsetof(Position, byTypeBB), sizeof last.board);
+    for (int i = 0; i <= n; ++i)
+      memcpy(last.state[i], pos->st - i, StateSize);
+  }
 
   pos->rootKeyFlip = pos->st->key;
   (pos->st-1)->endMoves = pos->moveList;
@@ -462,6 +506,30 @@ static void flip_board(Position *pos)
   if (!position(pos, flipped)) puts("info string Invalid flipped position");
 }
 
+// UCI_Chess960 selects the wire notation both for searchmoves and for
+// outgoing PVs. A GUI may change it after sending the current position.
+// Never reinterpret nonstandard live castling rights as corner rooks:
+// doing so would also bypass the Chess960 rook-pin legality test.
+static void sync_castling_mode(Position *pos)
+{
+  bool mode = option_value(OPT_CHESS960);
+  if (mode == is_chess960()) return;
+  if (!mode) {
+    for (int side = WHITE; side <= BLACK; ++side)
+      for (int wing = KING_SIDE; wing <= QUEEN_SIDE; ++wing) {
+        int right = make_castling_right(side, wing);
+        Square corner = wing == KING_SIDE ? SQ_H1 : SQ_A1;
+        if (can_castle_cr(right) &&
+            (square_of(side, KING) != relative_square(side, SQ_E1) ||
+             castling_rook_square(right) != relative_square(side, corner))) {
+          puts("info string Nonstandard castling rights, changing mode on next position");
+          return;
+        }
+      }
+  }
+  pos->chess960 = mode;
+}
+
 static void stop_search(void)
 {
   if (!Threads.searching) return;
@@ -585,7 +653,10 @@ void uci_loop(int argc, char **argv)
       if (!position(&pos, str)) puts("info string Invalid position");
     } else if (!strcmp(token, "setoption")) {
       stop_search();
+      bool previous = option_value(OPT_CHESS960);
       setoption(str);
+      if (previous != option_value(OPT_CHESS960))
+        sync_castling_mode(&pos);
     } else if (!strcmp(token, "bench")) {
       stop_search();
       benchmark(&pos, str);

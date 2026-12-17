@@ -1,4 +1,4 @@
-Cerebrum 0.6.0, 2026-12-17. Distributed under GNU GPL version 3 (LICENSE).
+Cerebrum 0.7.0, 2026-12-17. Distributed under GNU GPL version 3 (LICENSE).
 This is an independent modified engine. It is not an official Stockfish release.
 All copyright notices and permissions of upstream authors are retained.
 
@@ -72,3 +72,14 @@ See gui/NOTICE for the board and bundled Python code. Stockfish 19
 was used externally to generate and filter openings and to play and
 analyze games. The source archive contains no external engine binary,
 NNUE weights or Syzygy files. See CHANGELOG.md and docs/results-v6.md.
+
+Cerebrum 0.7.0 changes (2026-12-17) relative to sugishun-tech/cerebrum
+a5bff8a8d46427a32980a3876cd786c689d8e475 include root mate detection,
+Syzygy draw handling, UCI replay caching, score reporting, node clock
+accounting, and an optional read-only layout for embedded NNUE weights.
+Kifu Chess updates PGN import and export. The distribution includes new
+paired trials, diagnostic tools and tests. The experimental history decay
+in results/v7/dev/experiments.patch was inspired by Stockfish 19 search.
+Recorded trials use Stockfish 19 as a separate executable. No network
+weights, Syzygy tables or engine binaries are bundled in the source ZIP.
+See CHANGELOG.md and docs/results-v7.md.

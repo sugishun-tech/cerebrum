@@ -1,0 +1,24 @@
++ python3 tests/nnue.py ./cerebrum-shared ../sf --final --random 512 --all960
+python-chess 2.0.0, seed 2026, random 512, all960 True, final True
+Cerebrum 0.7.0 64 BMI2: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=1516, position+history=482, mismatches=0/1998
+samples by bucket [(0, 10), (1, 12), (2, 9), (3, 14), (4, 67), (5, 107), (6, 130), (7, 1167)]
+PASS
++ python3 tests/config.py ./cerebrum-shared
+OK 66 parameters incl. both boundaries and rejection
+OK extended UCI and config parser
+OK export, external reload, fallback, spaces in paths and debug log
+PASS
++ python3 tests/search.py ./cerebrum-shared
+Cerebrum 0.7.0 64 BMI2: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 9 independent tactical decisions from wins and losses
+OK 12 mates within 8 nodes and root move restrictions
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS

@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """UCI completion, tiny budgets and move decoding. Run with a path to Cerebrum."""
 import argparse
+from pathlib import Path
+import chess.pgn
 import re
 import subprocess
 import statistics
@@ -41,12 +43,10 @@ def holds(e):
                     require(n <= target, lines)
                     if n == target:
                         break
-            elif target is None:
-                e.until("info depth ")
             else:
-                # With two threads a helper can exhaust an extremely
-                # small node budget before the first PV is printed.
-                e.ready()
+                # Even when helpers use up the budget immediately, a PV
+                # must arrive before bestmove is released by the GUI.
+                e.until("info depth ")
             if "infinite" in params:
                 e.send("ponderhit")  # never a substitute for stop here
             e.ready()
@@ -71,6 +71,33 @@ def holds(e):
     print("OK delayed bestmove after limits and mate, CLI searches")
 
 
+def interrupted(e):
+    # A single node does not complete the root move. A legal fallback
+    # should still be reported, without inventing a score or a draw.
+    for threads in (1, 2, 4):
+        e.option("Threads", threads)
+        e.option("MultiPV", 3)
+        e.option("UCI_ShowWDL", "true")
+        e.ready()
+        for _ in range(12):
+            move, lines = e.search("startpos", "nodes 1 searchmoves e2e4")
+            pv = [s for s in lines if " pv " in s]
+            require(move == "e2e4" and len(pv) == 1 and pv[0].startswith("info depth 0 ")
+                    and pv[0].endswith(" pv e2e4") and counted(pv) >= 1 and
+                    " score " not in pv[0] and " wdl " not in pv[0], (threads, move, lines))
+        # Exercise stop before the first iteration. With more time the
+        # engine can finish a genuine iteration before seeing stop.
+        e.send("position startpos\ngo infinite searchmoves d2d4\nstop")
+        lines = e.until("bestmove ")
+        require(lines[-1].split()[1] == "d2d4"
+                and any(" pv d2d4" in s for s in lines), lines)
+    e.option("Threads", 1)
+    e.option("MultiPV", 1)
+    e.option("UCI_ShowWDL", "false")
+    e.ready()
+    print("OK interrupted and one-node PVs across 1, 2, 4 workers")
+
+
 def small_clock(e):
     # Synthetic time makes the test independent of scheduling and CPU speed.
     e.option("nodestime", 1000)
@@ -82,8 +109,38 @@ def small_clock(e):
     e.ready()
     _, lines = e.search("startpos", "nodes 7 wtime 20")
     require(counted(lines) == 7, lines[-5:])
-    e.option("nodestime", 0)
     print("OK synthetic clock below time reserve, explicit node cap retained")
+
+    # One engine can play both sides. Each gets its own starting budget.
+    e.send("ucinewgame")
+    e.ready()
+    for root, expected in (("startpos", 1), ("startpos moves e2e4", 1000),
+                           ("startpos moves e2e4 e7e5", 1)):
+        _, lines = e.search(root, "wtime 1 btime 10000 nodes 1000")
+        require(counted(lines) == expected, lines[-4:])
+
+    # Only a ponderhit can turn a ponder into a move earning an increment.
+    for flag, release, expected in (("ponder", "stop", 1), ("infinite", "stop", 1),
+                                    ("ponder", "ponderhit", 1000)):
+        e.send("ucinewgame")
+        e.ready()
+        e.send("position startpos")
+        e.send(f"go {flag} wtime 1 winc 1000 nodes 1")
+        e.until("info depth ")
+        e.send(release)
+        e.until("bestmove ")
+        _, lines = e.search("startpos", "wtime 1 nodes 1000")
+        require(counted(lines) == expected, (flag, release, lines[-4:]))
+
+    # Checkmate does not credit the player who cannot move.
+    e.send("ucinewgame")
+    e.ready()
+    move, _ = e.search("fen 7k/6Q1/5K2/8/8/8/8/8 b - - 0 1", "btime 1 binc 1000")
+    require(move == "(none)", move)
+    _, lines = e.search("startpos moves e2e4", "btime 1 nodes 1000")
+    require(counted(lines) == 1, lines[-4:])
+    e.option("nodestime", 0)
+    print("OK separate white/black clocks, increments only on played turns")
 
 
 def decoder(e, full):
@@ -120,10 +177,20 @@ def replay(engine, baseline):
     with UCI(engine, 30) as a, UCI(baseline, 30) as b:
         for e in (a, b):
             e.init()
-        for plies in [0, 100]:
-            cmd = "position startpos moves " + "g1f3 g8f6 f3g1 f6g8 " * (plies // 4)
+        # A distinct sequence of incremental updates from a real game.
+        path = Path(__file__).resolve().parents[1] / "results/v7/base.pgn"
+        with path.open() as f:
+            game = chess.pgn.read_game(f)
+        moves = [m.uci() for m in game.mainline_moves()][:100]
+        prefix = "position startpos moves "
+        growing = [prefix + " ".join(moves[:n]) for n in range(1, len(moves)+1)]
+        for label, lineset in [
+                ("0 plies", ["position startpos moves"]),
+                ("100 plies", [prefix + " ".join(["g1f3 g8f6 f3g1 f6g8"] * 25)]),
+                ("growing 1-%d plies" % len(moves), growing)]:
             count = 20000
-            batch = (cmd.strip() + "\n") * count + "isready"
+            batch = ("\n".join(lineset) + "\n") * (count // len(lineset)) + "isready"
+            count = count // len(lineset) * len(lineset)
             data = {a: [], b: []}
             for i in range(8):
                 for e in ((a, b) if i % 2 else (b, a)):
@@ -133,7 +200,7 @@ def replay(engine, baseline):
                     data[e].append((time.monotonic_ns() - t) / (count * 1000))
                     require(lines == ["readyok"], lines[:5])
             for e in (a, b):
-                print(f"{e.name} {plies} plies, us/position: {statistics.median(data[e]):.3f} "
+                print(f"{e.name} {label}, us/position: {statistics.median(data[e]):.3f} "
                       + str([round(n, 3) for n in data[e]]))
 
 
@@ -146,6 +213,7 @@ if __name__ == "__main__":
     with UCI(args.engine, 20) as engine:
         engine.init()
         holds(engine)
+        interrupted(engine)
         small_clock(engine)
         decoder(engine, args.full)
     if args.compare:

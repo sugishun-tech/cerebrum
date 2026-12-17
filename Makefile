@@ -20,7 +20,7 @@ COMMON += -DFROZEN
 $(OBJECTS): build/frozen.h
 endif
 .DEFAULT_GOAL := all
-.PHONY: all native avx2 frozen clean pgo asan tsan install test bench match tune verify check-net
+.PHONY: all native shared avx2 frozen clean pgo asan tsan install test bench match tune verify check-net
 all: $(OUT)
 $(OUT): $(OBJECTS)
 	$(CC) $(OPT) $(EXTRA) $(LDFLAGS) $^ -lm -pthread $(LIBS) -o $@
@@ -29,7 +29,7 @@ $(OBJ)/%.o: src/%.c
 	$(CC) $(COMMON) $(OPT) $(EXTRA) $(CFLAGS) -MMD -MP -c $< -o $@
 # Generate compact three-piece tables from source, also for offline builds.
 HOSTCC ?= cc
-native avx2 asan tsan pgo: build/kxk_data.h build/kpk_data.h
+shared native avx2 asan tsan pgo: build/kxk_data.h build/kpk_data.h
 build/kxk_data.h: tools/kxkgen.c
 	@mkdir -p build
 	$(HOSTCC) -std=c17 -O3 -Wall -Wextra $< -o build/kxkgen
@@ -43,6 +43,8 @@ $(OBJ)/nnue.o: $(NET) | check-net
 -include $(OBJECTS:.o=.d)
 native:
 	$(MAKE) MODE=native OUT=cerebrum-native EXTRA="-march=native -flto"
+shared:
+	$(MAKE) MODE=shared OUT=cerebrum-shared EXTRA="-march=native -flto -DSFNET_SHARED"
 avx2:
 	$(MAKE) MODE=avx2 OUT=cerebrum-avx2 EXTRA="-march=x86-64-v3"
 frozen: cerebrum
@@ -66,6 +68,7 @@ check-net: $(NET)
 test: cerebrum check-net test-core
 	$(PYTHON) tests/check.py ./cerebrum
 	$(PYTHON) tests/test_tune.py
+	$(PYTHON) tests/test_match.py
 	$(PYTHON) tests/config.py ./cerebrum
 	$(PYTHON) tests/gui.py ./cerebrum
 	$(PYTHON) tests/state.py ./cerebrum
@@ -88,7 +91,7 @@ tune: cerebrum
 install: cerebrum
 	install -Dm755 cerebrum $(DESTDIR)$(PREFIX)/bin/cerebrum
 clean:
-	rm -rf build micro cerebrum-force-avx2 cerebrum-scalar cerebrum cerebrum-native cerebrum-avx2 cerebrum-pgo cerebrum-frozen cerebrum-asan cerebrum-tsan
+	rm -rf build micro cerebrum-force-avx2 cerebrum-scalar cerebrum cerebrum-native cerebrum-shared cerebrum-avx2 cerebrum-pgo cerebrum-frozen cerebrum-asan cerebrum-tsan
 
 .PHONY: micro
 micro: native

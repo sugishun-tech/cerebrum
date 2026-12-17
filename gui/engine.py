@@ -9,7 +9,7 @@ import re
 import shutil
 
 import chess
-from PyQt5.QtCore import QCoreApplication, QObject, QProcess, QTimer, pyqtSignal
+from PyQt5.QtCore import QCoreApplication, QObject, QProcess, Qt, QTimer, pyqtSignal
 
 
 class _Child(QProcess):
@@ -106,9 +106,10 @@ class Engine(QObject):
         self._proc.finished.connect(self._finished)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
+        self._timer.setTimerType(Qt.PreciseTimer)
         self._timer.timeout.connect(self._timeout)
         self._state = "new"
-        self._pending: tuple[chess.Board, int] | None = None
+        self._pending: tuple[chess.Board, str, int] | None = None
         self._board: chess.Board | None = None
         self._buffer = bytearray()
         self._err = b""
@@ -138,7 +139,11 @@ class Engine(QObject):
         if not board.is_valid() or board.is_game_over() or any(not m for m in board.move_stack):
             self._fail("この局面では対局を続けられない")
             return
-        self._pending = (board.copy(stack=True), max(1, min(int(ms), 2_000_000_000)))
+        # Freeze the UCI history now. Only the final position is needed
+        # to validate bestmove, so don't clone every Move in a long game.
+        self._pending = (
+            board.copy(stack=False), _position(board), max(1, min(int(ms), 2_000_000_000))
+        )
         if self._state in ("thinking", "overtime"):
             self._state = "discard"
             self._timer.start(self.STOP_MS)
@@ -257,6 +262,10 @@ class Engine(QObject):
         self._send(command + "isready")
 
     def _line(self, line):
+        # UCI allows tabs and runs of whitespace between tokens. This
+        # also applies to errors that should suppress a stale bestmove.
+        if "\t" in line or "  " in line:
+            line = " ".join(line.split())
         if self._state == "uci":
             if line.startswith("id name "):
                 self._name = line[8:].strip()[:100] or self._name
@@ -275,12 +284,12 @@ class Engine(QObject):
                 self._state = "idle"
                 self._dispatch()
                 return
-            self._board, ms = self._pending
+            self._board, position, ms = self._pending
             self._pending = None
             self._state = "thinking"
             self._last_info = ""
             self._timer.start(ms + self.GRACE_MS)
-            self._send(f"{_position(self._board)}\ngo movetime {ms}")
+            self._send(f"{position}\ngo movetime {ms}")
         elif self._state in ("thinking", "overtime", "discard"):
             if line.startswith("info ") and self._state != "discard":
                 # Cerebrum rolls back an invalid position. Its next

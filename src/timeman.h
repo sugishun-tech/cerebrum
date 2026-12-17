@@ -32,13 +32,18 @@ struct TimeManagement {
   TimePoint startTime;
   TimePoint optimumTime;
   TimePoint maximumTime;
-  int64_t availableNodes;
+  int64_t availableNodes[2]; // Independent balances when playing both colors.
   int tempoNNUE;
 };
 
 extern struct TimeManagement Time;
 
 void time_init(Color us, int ply);
+
+INLINE void reset_node_clocks(void)
+{
+  Time.availableNodes[WHITE] = Time.availableNodes[BLACK] = -1;
+}
 
 #define time_optimum() Time.optimumTime
 #define time_maximum() Time.maximumTime

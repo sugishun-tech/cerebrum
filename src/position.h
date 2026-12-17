@@ -284,6 +284,25 @@ PURE bool has_game_cycle(const Position *pos, int ply);
 #define non_pawn_material() (non_pawn_material_c(WHITE) + non_pawn_material_c(BLACK))
 #define pawns_only() (!pos->st->nonPawn)
 
+// The UCI replay code has removed all history keys which occurred
+// only once before the root. Within the search, a cycle is sufficient.
+INLINE bool has_repetition(const Position *pos)
+{
+  const Stack *st = pos->st;
+  // st->pliesFromNull is reset both on null moves and on zeroing moves.
+  int e = st->pliesFromNull - 4;
+  if (e >= 0) {
+    const Stack *stp = st - 2;
+    for (int i = 0; i <= e; i += 2) {
+      stp -= 2;
+      if (stp->key == st->key)
+        return true;
+    }
+  }
+
+  return false;
+}
+
 INLINE Bitboard blockers_for_king(const Position *pos, Color c)
 {
   return pos->st->blockersForKing[c];

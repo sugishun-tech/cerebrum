@@ -5,6 +5,11 @@
 #include "types.h"
 
 // Load/free only while search is idle. Rejection preserves the existing net.
+#ifdef SFNET_SHARED
+// Only for the built-in image with both immutable int8 weight blocks
+// contiguous and aligned. The image must remain valid until sfnet_free.
+bool sfnet_load_embedded(const void *data, size_t size);
+#endif
 bool sfnet_load_memory(const void *data, size_t size);
 bool sfnet_load(const char *path);
 bool sfnet_loaded(void);

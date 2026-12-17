@@ -11,7 +11,7 @@ make -j4 test
 
 ## C の単体試験
 
-`make test-core` は各試験を `build/` に生成して実行する。`board.py --corpus` による局面生成に Python を使う。表にある件数は [0.6.0 の実行記録](../results/v6/qa/test.log) に基づく。
+`make test-core` は各試験を `build/` に生成して実行する。`board.py --corpus` による局面生成に Python を使う。表にある件数は [0.7.0 の実行記録](../results/v7/qa/test.log) に基づく。
 
 | 試験 | 検査内容 |
 |---|---|
@@ -30,7 +30,7 @@ SEE の照合側では価値の低い駒から取り返し、同じ種類なら�
 `make test` は [check.py](check.py)、[state.py](state.py) のほか、次の試験を実行する。
 
 - [protocol.py](protocol.py) は反復履歴、探索中の入力、ponder、終了時の応答を確認する。0.6.0 では、直前の 1 手から生じ得ない両王手やアンパッサン欄と矛盾する FEN など 12 件を拒否して直前の盤面を保持し、合法な王手 6 件を受理することも調べる。
-- [search.py](search.py) は単一スレッドのノード上限、ステイルメイト、成り、3 駒終盤、MultiPV を調べる。クイーン捨てからの詰みと、王手でクイーンも狙うナイトの両取りは、初手を指定して読み筋を検査する。元の局面と白黒を入れ替えた局面の両方を使う。さらに勝局・敗局から選んだ 6 局面で、初手を指定せずに攻めと受けの手を検査する。
+- [search.py](search.py) は単一スレッドのノード上限、ステイルメイト、成り、3 駒終盤、MultiPV を調べる。クイーン捨てからの詰みと、王手でクイーンも狙うナイトの両取りは、初手を指定して読み筋を検査する。元の局面と白黒を入れ替えた局面の両方を使う。さらに勝局・敗局から選んだ 9 局面で、初手を指定せずに攻めと受けの手を検査する。8 ノードで 12 局面の即詰みと、候補手の限定も確認する。
 - [board.py](board.py) は Chess960 のキャスリング経路、応手、権利別のキー、半手数、戦力不足を検査する。合成した Syzygy ファイルで、DTZ の読み込みに失敗しても WDL を両色から使えることを調べる。ここでは外部の終盤表を必要としない。
 - [uci_limits.py](uci_limits.py) は停止・待機、ノード時計、UCI の指し手解釈を確認する。[polybook.py](polybook.py) は Polyglot 定跡、[kpk_uci.py](kpk_uci.py) は KPK の手数条件と成りを経る読み筋を検査する。
 - [gui.py](gui.py) は Python の UCI クライアントから先読みや候補手を検査する。[config.py](config.py) は係数の上下限、設定ファイル、拡張 UCI、重みの読み替えなど、[test_tune.py](test_tune.py) は調整ツールを検査する。
@@ -80,15 +80,18 @@ python3 tests/kxk_syzygy.py "$TB" --rook
 
 ## 局面集と対局記録
 
-[対局条件](../docs/match.md) に従い、開発用の v2 と検証用の v3 を個別に検査する。`check_matches.py` は指定ディレクトリ直下の PGN を再生し、先後交替、合法性、終局理由、CSV・JSON の得点と件数を照合する。時計や探索を再実行する手順は [0.6.0 の検証報告](../docs/results-v6.md) を参照。
+[対局条件](../docs/match.md) に従い、開発用の v2 と検証用の v3・v4 を個別に検査する。`check_matches.py` は指定ディレクトリ直下の PGN を再生し、先後交替、合法性、終局理由、CSV・JSON の得点と件数を照合する。時計や探索を再実行する手順は [0.7.0 の検証報告](../docs/results-v7.md) を参照。
 
 ```sh
 python3 tools/generate_openings.py
 python3 tools/generate_openings.py --fresh
-python3 tools/check_matches.py results/v6
+python3 tools/generate_openings.py --v4
+python3 tools/check_matches.py results/v7
+python3 tools/check_turns.py results/v7
+python3 tools/screen_stats.py results/v7/dev/*.csv
 ```
 
-過去の対局の検査には引数を `results/v4`、`results/v5`、`results/release` に変える。0.5.0 の試作版と最終版では `python3 tools/check_turns.py results/v5` と `python3 tools/check_turns.py results/release` で読み筋、手番、得点も照合できる。
+過去の対局の検査には引数を `results/v4`、`results/v5`、`results/release`、`results/v6` に変える。0.5.0 の試作版と最終版では `python3 tools/check_turns.py results/v5` と `python3 tools/check_turns.py results/release` で読み筋、手番、得点も照合できる。
 
 ## check.py
 
@@ -106,6 +109,13 @@ python3 tools/check_matches.py results/v6
 ## nnue.py
 
 `eval` の手番側の整数値を Stockfish 19 と照合する。初期配置、Chess960、駒数を変えた局面、ランダムな対局から選ぶ。王手中の局面は参照側が数値を返さないため省く。8 種類の駒数区分を網羅し、履歴がある場合は最終 FEN と初期 FEN ＋指し手履歴の両方を比較する。`--final` で白側の丸め後の最終静的評価も照合できる。探索中の差分キャッシュや最善手の一致はこの試験の対象外。
+
+## 0.7.0 の追加試験
+
+- [test_match.py](test_match.py) は、対局プロセスを使い回す場合の初期化・回収・障害時の再起動を調べる。
+- [protocol.py](protocol.py) は途中まで同じ指し手を含む入力、反復履歴をまたぐ手順の追加、途中での分岐、不正な末尾、Chess960 設定切替を含む。
+- [mate_test.py](../tools/mate_test.py) は各対局の最終手直前の FEN を読み直し、1・8・32・128 ノードで選んだ手で詰むかを python-chess で判定する。棋譜と異なる詰みも正解。
+- [test_pgn.py](../gui/test_pgn.py) は棋譜文字列の生成時間を測り、バイト単位の一致と読み直し後の局面を調べる。
 
 ## state.py
 

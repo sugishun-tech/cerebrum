@@ -960,27 +960,60 @@ static struct PairsData *setup_pairs(const uint8_t **ptr, size_t tb_size,
   return d;
 }
 
+// Reject a table saved under the wrong material name before looking up
+// any squares. fill_squares() assumes the indicated piece actually exists.
+// All streams in a table share one orientation. Pawn DTM tables may
+// reverse the material orientation, in which case the probe adjusts it.
+static bool matches_material(const struct BaseEntry *be, const uint8_t *data,
+                             int type, int num, bool split)
+{
+  if (type == WDL && !be->symmetric && !split)
+    return false;
+  const int extra = be->hasPawns && be->pawns[1];
+  int orientation = -1;
+  for (int t = 0; t < num; t++, data += be->num + 1 + extra) {
+    for (int shift = 0; shift <= (split ? 4 : 0); shift += 4) {
+      int pcs[16] = {0};
+      for (int i = 0; i < be->num; i++) {
+        int pc = (data[i + 1 + extra] >> shift) & 15;
+        if ((pc & 7) < PAWN || (pc & 7) > KING)
+          return false;
+        pcs[pc]++;
+      }
+      if (pcs[W_KING] != 1 || pcs[B_KING] != 1)
+        return false;
+      if (orientation < 0)
+        orientation = type == DTM && be->hasPawns
+                   && calc_key_from_pcs(pcs, false) != be->key;
+      if (calc_key_from_pcs(pcs, orientation) != be->key)
+        return false;
+    }
+  }
+  return true;
+}
+
 static NOINLINE bool init_table(struct BaseEntry *be, const char *str, int type)
 {
   const uint8_t *data = map_tb(str, tbSuffix[type], &be->mapping[type]);
   if (!data) return false;
 
-  if (read_le_u32(data) != tbMagic[type]) {
-    fprintf(stderr, "Corrupted table.\n");
+  bool split = type != DTZ && (data[4] & 0x01);
+  int num = num_tables(be, type);
+  if (read_le_u32(data) != tbMagic[type]
+      || !matches_material(be, data + 5, type, num, split)) {
+    fprintf(stderr, "Invalid table header or material: %s%s\n", str, tbSuffix[type]);
     unmap_file(data, be->mapping[type]);
     return false;
   }
 
   be->data[type] = data;
 
-  bool split = type != DTZ && (data[4] & 0x01);
   if (type == DTM)
     be->dtmLossOnly = data[4] & 0x04;
 
   data += 5;
 
   size_t tb_size[6][2];
-  int num = num_tables(be, type);
   struct EncInfo *ei = first_ei(be, type);
   int enc = !be->hasPawns ? PIECE_ENC : type != DTM ? FILE_ENC : RANK_ENC;
 
@@ -1741,6 +1774,15 @@ int TB_probe_dtz(Position *pos, int *success)
   return best;
 }
 
+// Tables have no game history. Match the search adjudication for a
+// move completing a third occurrence or reaching halfmove 100. Checkmate
+// still takes precedence, and the repetition rule also applies when
+// Syzygy50MoveRule is disabled.
+static bool root_draw(const Position *pos, bool useRule50)
+{
+  return useRule50 ? is_draw(pos) : has_repetition(pos);
+}
+
 // Use the DTZ tables to rank and score all root moves in the list.
 // A return value of 0 means that not all probes were successful.
 bool TB_root_probe_dtz(Position *pos, RootMoves *rm)
@@ -1757,7 +1799,8 @@ bool TB_root_probe_dtz(Position *pos, RootMoves *rm)
 
   // The border between draw and win lies at rank 1 or rank 900, depending
   // on whether the 50-move rule is used.
-  int bound = option_value(OPT_SYZ_50_MOVE) ? 900 : 1;
+  bool move50 = option_value(OPT_SYZ_50_MOVE);
+  int bound = move50 ? 900 : 1;
 
   // Probe, rank and score each move.
   pos->st->endMoves = (pos->st-1)->endMoves;
@@ -1782,6 +1825,8 @@ bool TB_root_probe_dtz(Position *pos, RootMoves *rm)
         v = 1;
     }
 
+    if (success && v && root_draw(pos, move50))
+      v = 0;
     undo_move(pos, m->pv[0]);
     if (!success) return false;
 
@@ -1831,6 +1876,8 @@ bool TB_root_probe_wdl(Position *pos, RootMoves *rm)
     RootMove *m = &rm->move[i];
     do_move(pos, m->pv[0], gives_check(pos, pos->st, m->pv[0]));
     v = -TB_probe_wdl(pos, &success);
+    if (success && v && root_draw(pos, move50))
+      v = 0;
     undo_move(pos, m->pv[0]);
     if (!success) return false;
     if (!move50)

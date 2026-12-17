@@ -4,12 +4,12 @@ Cerebrum は Debian 13 amd64 向けの C17 製チェスエンジン。Cfish を�
 
 ## Debian パッケージを選ぶ
 
-[GitHub Releases](https://github.com/sugishun-tech/cerebrum/releases) から用途に合うファイルを選ぶ。ファイル名の `0.6.0` は版番号の例。保存先で [README のインストール手順](../README.md) を実行する。
+[GitHub Releases](https://github.com/sugishun-tech/cerebrum/releases) から用途に合うファイルを選ぶ。ファイル名の `0.7.0` は版番号の例。保存先で [README のインストール手順](../README.md) を実行する。
 
 | 目的 | パッケージ | インストール後の使い方 |
 |---|---|---|
-| 日本語チェス盤で指す | `cerebrum-board_0.6.0_amd64.deb` | `kifu-chess` で起動。内蔵エンジンは `/usr/lib/kifu-chess/cerebrum` |
-| 他の GUI や端末から使う | `cerebrum-engine_0.6.0_amd64.deb` | `/usr/bin/cerebrum` を UCI エンジンとして指定 |
+| 日本語チェス盤で指す | `cerebrum-board_0.7.0_amd64.deb` | `kifu-chess` で起動。内蔵エンジンは `/usr/lib/kifu-chess/cerebrum` |
+| 他の GUI や端末から使う | `cerebrum-engine_0.7.0_amd64.deb` | `/usr/bin/cerebrum` を UCI エンジンとして指定 |
 
 両パッケージは共存できる。ボード版は旧 `kifu-chess` パッケージを置き換える。両方の deb と同じリリースの `SHA256SUMS` が手元にあれば、同じディレクトリに置いて `sha256sum -c SHA256SUMS` で照合できる。
 
@@ -70,3 +70,11 @@ go movetime 1000
 標準モードでは Stockfish 19 と同じ 19 項目を宣言する。探索手順、ハッシュキー、`eval` や `speedtest` の表示、異常入力への応答には差がある。`NumaPolicy` は Linux の探索スレッドの CPU 割り当てに使い、評価ネットワークの複製は行わない。`UCI_Elo` は強さの段階設定、WDL は勝・分・敗の推定値。どちらも Cerebrum の実戦成績による校正は行っていない。
 
 [探索係数の変更・対局試験・配布](development.md) · [変更履歴](../CHANGELOG.md) · [出典](../NOTICE) · [ライセンス](../LICENSE)
+
+## 短い探索と連続する局面入力
+
+`go nodes 1` や開始直後の `stop` で指し手に点数が付く前に探索を終えた場合、合法手があれば `info depth 0 ... pv` と `bestmove` を返す。このとき評価値と勝分敗の予測は未確定なので省略する。詰み・ステイルメイトなど合法手のない局面は `bestmove (none)` になる。
+
+GUI は通常どおり `position startpos moves ...` に全手順を渡せる。直前に検証した開始局面・規則・手順が一致すれば、続きを再生する。別の変化や長過ぎる手順にも対応し、不正な指し手を含む入力は丸ごと棄却する。
+
+`nodestime` を使う場合、白と黒の残りノード数を別々に管理する。新しい対局では `ucinewgame` と `isready` を送り、`readyok` を待つ。取り消した先読みには加算時間を付けない。

@@ -41,6 +41,8 @@ def main():
         second=Path(tmp)/"net 2.nnue"
         log=Path(tmp)/"debug.log"
         out=run(input=f"""setoption name Debug Log File value {log}
+position startpos moves d2d4 d7d5 c2c4 e7e6 b1c3 g8f6
+eval
 export_net {first}
 setoption name EvalFile value {first}
 isready
@@ -54,7 +56,10 @@ quit
         for f in [first,second]:
             assert sha256(f.read_bytes()).hexdigest()==expected
         assert "cannot load" in out and "readyok" in log.read_text()
-        assert len(set(x for x in out.splitlines() if "Final evaluation" in x))==1
+        # Embedded rows may be mapped read-only while custom networks
+        # have their own storage. Verify both paths and fallback.
+        scores = [line for line in out.splitlines() if "Final evaluation" in line]
+        assert len(scores) == 3 and len(set(scores)) == 1, scores
         print("OK export, external reload, fallback, spaces in paths and debug log")
     print("PASS")
 if __name__=="__main__":

@@ -1,0 +1,15 @@
+Cerebrum 0.7.0 64 BMI2: 19 UCI options
+OK delayed bestmove after limits and mate, CLI searches
+OK interrupted and one-node PVs across 1, 2, 4 workers
+OK synthetic clock below time reserve, explicit node cap retained
+OK separate white/black clocks, increments only on played turns
+OK decoded 614 legal moves across 28 positions and rejected invalid moves
+Cerebrum 0.7.0 64 BMI2: 19 UCI options
+Cerebrum 0.6.0 64 BMI2: 19 UCI options
+Cerebrum 0.7.0 64 BMI2 0 plies, us/position: 0.671 [0.681, 0.669, 0.673, 0.673, 0.661, 0.63, 0.658, 0.682]
+Cerebrum 0.6.0 64 BMI2 0 plies, us/position: 0.639 [0.645, 0.639, 0.677, 0.638, 0.652, 0.635, 0.639, 0.637]
+Cerebrum 0.7.0 64 BMI2 100 plies, us/position: 2.105 [2.115, 2.137, 2.108, 2.101, 2.123, 2.073, 1.698, 1.619]
+Cerebrum 0.6.0 64 BMI2 100 plies, us/position: 8.874 [9.181, 13.635, 9.04, 8.829, 8.894, 8.853, 6.17, 6.43]
+Cerebrum 0.7.0 64 BMI2 growing 1-100 plies, us/position: 0.596 [0.585, 0.672, 0.606, 0.564, 0.721, 0.544, 0.655, 0.577]
+Cerebrum 0.6.0 64 BMI2 growing 1-100 plies, us/position: 3.694 [3.954, 3.7, 3.688, 3.611, 3.342, 3.345, 3.748, 3.727]
+PASS

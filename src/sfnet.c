@@ -30,9 +30,17 @@ typedef struct {
 } Head;
 typedef struct {
     _Alignas(64) int16_t bias[L1], psq[PSQ][L1];
+#ifdef SFNET_SHARED
+    const int8_t (*tpp)[L1];
+#else
     int8_t tpp[TPP][L1];
+#endif
     int32_t psqt[PSQ][BUCKETS], tppt[TPP][BUCKETS];
     Head head[BUCKETS];
+#ifdef SFNET_SHARED
+    // Only external networks need a private copy of the uncompressed rows.
+    _Alignas(64) int8_t owned[][L1];
+#endif
 } Net;
 
 static Net *net;
@@ -177,16 +185,34 @@ static bool load_layer(Reader *r, int32_t bias[32], int8_t w[][128], int n) {
     return take(r, NULL, 32*n);
 }
 
-static bool unpack(Reader r, Net *m) {
+static bool load_threats(Reader *r, Net *m, bool embedded) {
+#ifdef SFNET_SHARED
+    if (embedded) {
+        // nnue.c packs the two int8 matrices next to each other. All
+        // compressed blocks still pass through the checked LEB decoder.
+        if ((uintptr_t)r->ptr % 64 != 0 || !take(r, NULL, TPP * L1))
+            return false;
+        m->tpp = (const int8_t (*)[L1])(const void *)(r->ptr - TPP * L1);
+        return leb(r, m->tppt, THREAT * BUCKETS, 32);
+    }
+    int8_t (*dst)[L1] = m->owned;
+    m->tpp = (const int8_t (*)[L1])dst;
+#else
+    int8_t (*dst)[L1] = m->tpp;
+#endif
+    return take(r, dst, THREAT * L1) &&
+           leb(r, m->tppt, THREAT * BUCKETS, 32) &&
+           take(r, dst + THREAT, PAIR * L1);
+}
+
+static bool unpack(Reader r, Net *m, bool embedded) {
     uint32_t length;
     if (!tag(&r, 0x6a448afa) || !tag(&r, 0xa85b2205) ||
         !take(&r, &length, 4) || !take(&r, NULL, length) ||
         !tag(&r, 0xcb685313) ||
-        !leb(&r, m->bias, L1, 16) ||
-        !take(&r, m->tpp, THREAT * L1) ||
-        !leb(&r, m->tppt, THREAT * BUCKETS, 32) ||
-        !take(&r, m->tpp + THREAT, PAIR * L1) ||
-        !leb(&r, m->tppt + THREAT, PAIR * BUCKETS, 32) ||
+        !leb(&r, m->bias, L1, 16)) return false;
+    if (!load_threats(&r, m, embedded)) return false;
+    if (!leb(&r, m->tppt + THREAT, PAIR * BUCKETS, 32) ||
         !leb(&r, m->psq, PSQ * L1, 16) ||
         !leb(&r, m->psqt, PSQ * BUCKETS, 32)) return false;
     for (int k = 0; k < BUCKETS; ++k) {
@@ -200,15 +226,19 @@ static bool unpack(Reader r, Net *m) {
     return !r.left;
 }
 
-// Ask Linux for transparent huge pages before writing the 100+ MiB of
+// Ask Linux for transparent huge pages before writing the decoded
 // weights. Search reads widely separated rows, which can exhaust a TLB
 // of ordinary pages. The hint needs neither privileges nor a reserved
 // pool. Keep the same allocation and free() contract on every path.
-static Net *allocate_net(void) {
+static Net *allocate_net(bool embedded) {
+    size_t size = sizeof(Net);
+#ifdef SFNET_SHARED
+    if (!embedded) size += (size_t)TPP * L1;
+#endif
 #if defined(__linux__) && defined(MADV_HUGEPAGE)
     if (delayedSettings.largePages) {
         const size_t page = 2u * 1024 * 1024;
-        const size_t bytes = (sizeof(Net) + page - 1) / page * page;
+        const size_t bytes = (size + page - 1) / page * page;
         Net *p = aligned_alloc(page, bytes);
         if (p) {
             (void)madvise(p, bytes, MADV_HUGEPAGE);
@@ -216,14 +246,14 @@ static Net *allocate_net(void) {
         }
     }
 #endif
-    return aligned_alloc(64, sizeof(Net));
+    return aligned_alloc(64, size);
 }
 
-bool sfnet_load_memory(const void *data, size_t size) {
+static bool load_net(const void *data, size_t size, bool embedded) {
     if (!data || size < TPP * L1 || size > 256u * 1024 * 1024) return false;
-    Net *next = allocate_net();
+    Net *next = allocate_net(embedded);
     if (!next) return false;
-    if (!unpack((Reader){data, size}, next)) {
+    if (!unpack((Reader){data, size}, next, embedded)) {
         free(next);
         return false;
     }
@@ -236,6 +266,16 @@ bool sfnet_load_memory(const void *data, size_t size) {
     net = next;
     ++generation;
     return true;
+}
+
+#ifdef SFNET_SHARED
+bool sfnet_load_embedded(const void *data, size_t size) {
+    return load_net(data, size, true);
+}
+#endif
+
+bool sfnet_load_memory(const void *data, size_t size) {
+    return load_net(data, size, false);
 }
 
 bool sfnet_load(const char *path) {

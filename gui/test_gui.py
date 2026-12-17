@@ -67,6 +67,10 @@ try:
     click("e2")
     click("e4")
     assert w.game.board.peek().uci() == "e2e4"
+    # Standard FEN keeps a double push even if no enemy pawn can take it.
+    assert w.text_for(False).split()[3] == "e3"
+    after_e4 = Game.parse(w.text_for(False))
+    assert Game.parse(after_e4.pgn("A", "B")).board.ep_square == chess.E3
     key(Qt.Key_F)
     assert not v.white_bottom and w.players[True].y() < w.players[False].y()
     click("c7")
@@ -126,6 +130,14 @@ try:
     for invalid in (
         '1. e4 1-0 e5',
         '[Result "0-1"]\n\n1. e4 1-0',
+        '[Result "0-1"]\n[Result "1-0"]\n\n1. e4 1-0',
+        '[SetUp "1"]\n\n1. e4 *',
+        "1. f3 e5 2. g4 Qh4# 1-0",
+        '[FEN "8/7k/1K6/7Q/8/8/8/8 b - - 150 71"]\n\n71... Kg7 *',
+        '[FEN "8/7k/1K6/8/8/8/8/8 b - - 0 71"]\n\n71... Kg7 *',
+        "Nf3 Nf6 Ng1 Ng8 " * 4 + "e4 *",
+        "8/5pk1/8/4p3/8/8/6K1/8 w - e6 4 23",
+        "8/5pk1/3K4/4p3/8/8/8/8 w - e6 0 23",
         "1. e4 --",
         "1. e4 e5 2. e5",
         f'[FEN "{chess.STARTING_FEN[:-3]}65535 1"]\n\n1. e4 *',
@@ -139,6 +151,26 @@ try:
         else:
             raise AssertionError(invalid[:80])
     print("PASS PGN claims, mainline bounds, black start and history cells")
+    w.parse("Nf3 Nf6 Ng1 Ng8 " * 4 + "1/2-1/2")
+    assert w.finished and "5回" in w.detail.text()
+    w.parse('[FEN "8/7k/1K6/7Q/8/8/8/8 b - - 149 71"]\n\n71... Kg7 1/2-1/2')
+    assert w.finished and "75手" in w.detail.text()
+    for text in (
+        "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O *",
+        "1. f3 e5 2. g4 Qh4# 0-1",
+        '[FEN "8/4P3/8/8/8/2k5/8/1K6 w - - 0 1"]\n\n1. e8=N 1/2-1/2',
+        f'[FEN "{fen}"]\n\n71... O-O 72. O-O-O 1/2-1/2',
+        "1. e4 a6 2. e5 d5 3. exd6 *",
+    ):
+        game = Game.parse(text)
+        for i in range(game.length, -1, -1):
+            game.jump(i)
+            reference = chess.pgn.Game.from_board(game.board)
+            reference.headers.update({"Event": "Kifu Chess", "White": 'a"b', "Black": "c\\d"})
+            if not game.future:
+                reference.headers["Result"] = game.import_result
+            assert game.pgn('a"b', "c\\d") == str(reference) + "\n", text
+    print("PASS automatic draws, contradictory results and cached SAN export at every ply")
     w.new.click()
     w.duration.setCurrentIndex(1)
     role(False, "Cerebrum")

@@ -1,0 +1,17 @@
+binary,run,ready_ms,peak_rss_kib
+./cerebrum-native,0,91.25,237428
+../work/cerebrum-native,0,61.53,237428
+./cerebrum-shared,0,43.56,157124
+../sf,0,894.42,324520
+../sf,1,426.99,324376
+./cerebrum-shared,1,42.88,156804
+../work/cerebrum-native,1,56.67,237416
+./cerebrum-native,1,95.36,237440
+./cerebrum-native,2,51.32,237436
+../work/cerebrum-native,2,55.14,237492
+./cerebrum-shared,2,61.13,157380
+../sf,2,758.09,324520
+../sf,3,460.37,324448
+./cerebrum-shared,3,44.54,151096
+../work/cerebrum-native,3,103.29,237416
+./cerebrum-native,3,60.05,237436
