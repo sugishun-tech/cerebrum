@@ -1,0 +1,19 @@
+cerebrum-board_0.5.0_amd64.deb: OK
+cerebrum-engine_0.5.0_amd64.deb: OK
+Package: cerebrum-engine
+Version: 0.5.0
+Architecture: amd64
+Package: cerebrum-board
+Version: 0.5.0
+Architecture: amd64
+info depth 6 seldepth 9 multipv 1 score cp 26 nodes 1078 nps 107800 tbhits 0 time 10 pv e2e4 c7c5 g1f3 b8c6 c2c3
+bestmove e2e4 ponder c7c5
+Cerebrum 0.5.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
+PASS both packages with identical engine

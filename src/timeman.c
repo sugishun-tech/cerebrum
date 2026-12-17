@@ -102,6 +102,17 @@ void time_init(Color us, int ply)
                                  maxScale*Time.optimumTime));
 
   if (use_time_management()) {
+    // check_time() gives an exhausted real clock one tick. For a
+    // synthetic clock the next poll could overshoot the whole budget,
+    // so apply a tight node cap, preserving any smaller explicit limit.
+    int margin = PARAM(TimeReserve) * unit;
+    int remaining = Time.maximumTime - margin;
+    if (Limits.npmsec && !Threads.ponder && remaining < PARAM(TimePoll)) {
+      uint64_t budget = remaining > 0 ? remaining : min(Time.maximumTime, PARAM(TimePoll));
+      if (!Limits.nodes || budget < Limits.nodes)
+        Limits.nodes = budget;
+    }
+
     int strength = log(max(1.0, Time.optimumTime * (double)Threads.numThreads / 10)) * 60;
     Time.tempoNNUE = clamp((strength + 264) / 24, 18, 30);
   } else

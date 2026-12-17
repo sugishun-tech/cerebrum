@@ -11,6 +11,25 @@ python3 tests/check.py ./cerebrum --reference "$SF" --all960 --random 100 --stre
 python3 tests/nnue.py ./cerebrum "$SF" --random 128 --all960
 ```
 
+## 0.5.0 で追加した検査
+
+```sh
+export PYTHONPATH="$PWD/gui"
+make -j4 test
+make -j4 native
+python3 tests/uci_limits.py ./cerebrum-native --full
+python3 tests/board.py ./cerebrum-native --full
+python3 tools/check_matches.py results/v5
+python3 tools/check_matches.py results/release
+python3 tools/check_turns.py results/v5
+python3 tools/check_turns.py results/release
+```
+
+- `make test` で KPK の全合法配置と残り手数、交換評価、駒取りと非駒取りの分類、重みの復号、Polyglot 定跡、UCI 待機・探索制限を検証する。実戦で起きたクイーン捨てからの詰みと、反転した局面での防御も含む。
+- `python3 tests/uci_limits.py ./cerebrum-native --compare /path/to/old-engine` で棋譜再生の時間を比較する。
+- 外部の Syzygy 3 駒表がある場合は `python3 tests/kpk_syzygy.py /path/to/syzygy` と `python3 tests/kxk_syzygy.py /path/to/syzygy` を実行する。後者に `--rook` を足すと KRvK を検査できる。
+- `check_turns.py` は保存した読み筋、手番、得点と棋譜の一致を調べる。エンジンの再実行手順は [検証報告](../docs/results-v5.md) に記載した。
+
 ## 0.4.0 で追加した検査
 
 ```sh

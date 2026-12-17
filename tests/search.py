@@ -24,6 +24,42 @@ def node_limits(engine):
     print(f"OK exact single-thread node budgets in {len(cases)*len(limits)} searches")
 
 
+def horizon(engine):
+    # Capturing the rook with a queen traps the king, but the rook
+    # promotion leaves an escape and wins. Both are in the capture stage.
+    fen = "k1r5/1P6/8/1K6/8/8/8/8 b - - 0 1"
+    board = chess.Board(fen)
+    board.push_uci("a8a7")
+    board.push_uci("b7c8q")
+    require(board.is_stalemate(), board)
+    _, lines = engine.search("fen " + fen, "depth 1 searchmoves a8a7")
+    require(scores(lines)[-1] == ("mate", "-5") and "pv a8a7 b7c8r" in lines[-1], lines)
+    # Stop just as iteration 2 enters its first child.
+    engine.send("ucinewgame")
+    engine.ready()
+    _, lines = engine.search("startpos", "nodes 21")
+    pv = [line for line in lines if ' pv ' in line]
+    require(len(pv) >= 2 and pv[-1].startswith("info depth 1 ") and
+            " nodes 21 " in pv[-1] and "bound" not in pv[-1], pv)
+    print("OK capture underpromotion at the horizon and interrupted root depth")
+
+
+def contact_check(engine):
+    # From the paired match. A queen sacrifice opens the c5-g1 diagonal
+    # and forces the rook to smother its own king. Check both orientations.
+    fen = "r1b1k2r/p4pp1/2pP4/2b5/3q2n1/1P4Pp/P1PNB2P/1RBQ1R1K w kq - 3 18"
+    b = chess.Board(fen)
+    for token in ("e2f3", "d4g1", "f1g1", "g4f2"):
+        b.push_uci(token)
+    require(b.is_checkmate(), b)
+    for case, defense in [(fen, "e2g4"), (chess.Board(fen).mirror().fen(), "e7g5")]:
+        engine.send("ucinewgame")
+        engine.ready()
+        move, lines = engine.search("fen " + case, "nodes 6500")
+        require(move == defense, (case, defense, move, lines[-2:]))
+    print("OK defended contact check and smothered mate, both colors")
+
+
 def draws(engine):
     for piece in "np":
         fen = f"7k/5K{piece}1/8/8/3BQ3/8/8/8 w - - 0 1"
@@ -80,6 +116,8 @@ if __name__ == "__main__":
     with UCI(sys.argv[1] if len(sys.argv) > 1 else "./cerebrum", 30) as uci:
         uci.init()
         node_limits(uci)
+        horizon(uci)
+        contact_check(uci)
         draws(uci)
         endings(uci)
         multipv(uci)

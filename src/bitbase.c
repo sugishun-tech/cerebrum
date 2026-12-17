@@ -23,13 +23,10 @@
 #include "bitboard.h"
 #include "types.h"
 
-// There are 24 possible pawn squares: the first 4 files and ranks from 2 to 7
-enum { MAX_INDEX = 2*24*64*64 };
+#include "kpk.h"
+#include "kpk_data.h"
 
-// Each uint32_t stores results of 32 positions, one per bit
-static uint32_t KPKBitbase[MAX_INDEX / 32];
-
-// A KPK bitbase index is an integer in [0, IndexMax] range
+// A KPK bitbase index is an integer in [0, 196608).
 //
 // Information is mapped in a way that minimizes the number of iterations:
 //
@@ -44,106 +41,51 @@ static unsigned bb_index(unsigned us, Square bksq, Square wksq, Square psq)
   return wksq | (bksq << 6) | (us << 12) | (file_of(psq) << 13) | ((RANK_7 - rank_of(psq)) << 15);
 }
 
-enum { RES_INVALID = 0, RES_UNKNOWN = 1, RES_DRAW = 2, RES_WIN = 4 };
+enum { INVALID = 126, DRAW = 127, DIST_MASK = 127 };
+
+// The build-time table replaces the old startup retrograde pass.
+void bitbases_init(void) {}
 
 bool bitbases_probe(Square wksq, Square wpsq, Square bksq, Color us)
 {
-  assert(file_of(wpsq) <= FILE_D);
-
-  unsigned idx = bb_index(us, bksq, wksq, wpsq);
-  return KPKBitbase[idx / 32] & (1U << (idx & 0x1F));
+    assert(file_of(wpsq) <= FILE_D);
+    return (progress[bb_index(us, bksq, wksq, wpsq)] & DIST_MASK) < INVALID;
 }
 
-static uint8_t initial(unsigned idx)
+// progress[i] = (least budget for optimal mate << 7) | distance.
+// A shorter clock can sometimes force an earlier pawn push, which
+// preserves the win at the cost of a longer mate. The sparse array
+// contains every such improvement, sorted by (index, budget).
+static int distance_with_clock(unsigned i, unsigned halfmoves)
 {
-  int ksq[2] = { (idx >> 0) & 0x3f, (idx >> 6) & 0x3f };
-  Color us   = (idx >> 12) & 0x01;
-  int psq    = make_square((idx >> 13) & 0x03, RANK_7 - ((idx >> 15) & 0x07));
+    unsigned entry = progress[i];
+    if (halfmoves <= 100 - KPK_MAX_HORIZON || (entry & DIST_MASK) >= INVALID)
+        return entry & DIST_MASK;
+    if (halfmoves >= 100) return DRAW;
+    unsigned left = 100 - halfmoves;
+    if ((entry >> 7) <= left) return entry & DIST_MASK;
 
-  // Check if two pieces are on the same square or if a king can be captured
-  if (   distance(ksq[WHITE], ksq[BLACK]) <= 1
-      || ksq[WHITE] == psq
-      || ksq[BLACK] == psq
-      || (us == WHITE && (PawnAttacks[WHITE][psq] & sq_bb(ksq[BLACK]))))
-    return RES_INVALID;
-
-  // Immediate win if a pawn can be promoted without getting captured
-  if (   us == WHITE
-      && rank_of(psq) == RANK_7
-      && ksq[us] != psq + NORTH
-      && (    distance(ksq[!us], psq + NORTH) > 1
-          || (PseudoAttacks[KING][ksq[us]] & sq_bb((psq + NORTH)))))
-    return RES_WIN;
-
-  // Immediate draw if it is a stalemate or a king captures undefended pawn
-  if (   us == BLACK
-      && (  !(PseudoAttacks[KING][ksq[us]] & ~(PseudoAttacks[KING][ksq[!us]] | PawnAttacks[!us][psq]))
-          || (PseudoAttacks[KING][ksq[us]] & sq_bb(psq) & ~PseudoAttacks[KING][ksq[!us]])))
-    return RES_DRAW;
-
-  // Position will be classified later
-  return RES_UNKNOWN;
+    unsigned target = (i << 14) | (left << 7) | DIST_MASK;
+    unsigned lo = 0, hi = sizeof slower / sizeof *slower;
+    while (lo < hi) {
+        unsigned mid = lo + (hi - lo) / 2;
+        if (slower[mid] <= target) lo = mid + 1;
+        else hi = mid;
+    }
+    if (!lo || (slower[lo - 1] >> 14) != i) return DRAW;
+    return slower[lo - 1] & DIST_MASK;
 }
 
-static uint8_t classify(uint8_t *db, unsigned idx)
+Value kpk_lookup(const Position *pos, int ply)
 {
-  int ksq[2] = { (idx >> 0) & 0x3f, (idx >> 6) & 0x3f };
-  Color us   = (idx >> 12) & 0x01;
-  int psq    = make_square((idx >> 13) & 0x03, RANK_7 - ((idx >> 15) & 0x07));
-
-  // White to move: If one move leads to a position classified as WIN, the
-  // result of the current position is WIN. If all moves lead to positions
-  // classified as DRAW, the current position is classified as DRAW,
-  // otherwise the current position is classified as UNKNOWN.
-  //
-  // Black to move: If one move leads to a position classified as DRAW, the
-  // result of the current position is DRAW. If all moves lead to positions
-  // classified as WIN, the position is classified as WIN, otherwise the
-  // current position is classified as UNKNOWN.
-
-  Color them = !us;
-  int good = (us == WHITE ? RES_WIN : RES_DRAW);
-  int bad  = (us == WHITE ? RES_DRAW : RES_WIN);
-
-  uint8_t r = RES_INVALID;
-  Bitboard b = PseudoAttacks[KING][ksq[us]];
-
-  while (b)
-    r |= us == WHITE ? db[bb_index(them, ksq[them]  , pop_lsb(&b), psq)]
-                     : db[bb_index(them, pop_lsb(&b), ksq[them]  , psq)];
-
-  if (us == WHITE) {
-    if (rank_of(psq) < RANK_7)      // Single push
-      r |= db[bb_index(them, ksq[them], ksq[us], psq + NORTH)];
-
-    if (   rank_of(psq) == RANK_2   // Double push
-        && psq + NORTH != ksq[us]
-        && psq + NORTH != ksq[them])
-      r |= db[bb_index(them, ksq[them], ksq[us], psq + NORTH + NORTH)];
-  }
-
-  return db[idx] = r & good  ? good  : r & RES_UNKNOWN ? RES_UNKNOWN : bad;
-}
-
-void bitbases_init()
-{
-  uint8_t *db = malloc(MAX_INDEX);
-  unsigned idx, repeat = 1;
-
-  // Initialize db with known win / draw positions
-  for (idx = 0; idx < MAX_INDEX; idx++)
-    db[idx] = initial(idx);
-
-  // Iterate through the positions until none of the unknown positions can be
-  // changed to either wins or draws (15 cycles needed).
-  while (repeat)
-    for (repeat = idx = 0; idx < MAX_INDEX; idx++)
-      repeat |= (db[idx] == RES_UNKNOWN && classify(db, idx) != RES_UNKNOWN);
-
-  // Map 32 results into one KPKBitbase[] entry
-  for (idx = 0; idx < MAX_INDEX; ++idx)
-      if (db[idx] == RES_WIN)
-          KPKBitbase[idx / 32] |= 1UL << (idx & 0x1F);
-
-  free(db);
+    Square pawn = lsb(pieces_p(PAWN));
+    Color strong = color_of(piece_on(pawn));
+    int mirror = (strong == BLACK ? 56 : 0) ^ (file_of(pawn) > FILE_D ? 7 : 0);
+    bool defend = stm() != strong;
+    unsigned i = bb_index(defend, square_of(!strong,KING) ^ mirror,
+                          square_of(strong,KING) ^ mirror, pawn ^ mirror);
+    int d = distance_with_clock(i, rule50_count());
+    if (d == DRAW) return VALUE_DRAW;
+    if (d == INVALID || ply + d > MAX_MATE_PLY) return VALUE_NONE;
+    return defend ? mated_in(ply+d) : mate_in(ply+d);
 }

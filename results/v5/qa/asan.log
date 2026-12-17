@@ -1,0 +1,42 @@
+python-chess 2.0.0, seed 2026, random 300, all960 False
+Cerebrum 0.5.0 64: 19 UCI options
+OK perft: 312 python-chess divide comparisons (475766 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 100 stop/ponder cycles, WDL tested
+OK random UCI sequences: 181 divide, 179 restricted searches
+PASS
+Cerebrum 0.5.0 64: 19 UCI options
+OK FEN, d, flip, key consistency: 83 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 71 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
+Cerebrum 0.5.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
+Cerebrum 0.5.0 64: 19 UCI options
+OK position rollback, replay ring, repetition, promotion and castles
+OK invalid go arguments, mixed-case options and rejected option values
+OK infinite and ponder lifecycle, single-command mode terminates
+PASS
+Cerebrum 0.5.0 64: 19 UCI options
+PASS 7 KPK searches with clock boundaries and legal promotion lines
+Cerebrum 0.5.0 64: 19 UCI options
+OK Polyglot weights, invalid records, move filters, special moves, depth and history
+PASS
+Cerebrum 0.5.0 64: 19 UCI options
+OK delayed bestmove after limits and mate, CLI searches
+OK synthetic clock below time reserve, explicit node cap retained
+OK decoded 614 legal moves across 28 positions and rejected invalid moves
+PASS
+===========================
+Total time (ms) : 2844
+Nodes searched  : 439141
+Nodes/second    : 154409

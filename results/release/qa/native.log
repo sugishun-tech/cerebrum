@@ -1,0 +1,54 @@
+python-chess 2.0.0, seed 2026, random 2200, all960 True
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+Stockfish 19: 19 UCI options
+OK perft: 3172 python-chess divide comparisons (2634758 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 200 stop/ponder cycles, WDL tested
+OK random UCI sequences: 513 divide, 487 restricted searches
+PASS
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+OK Chess960 king/rook paths and legal replies in 3954 positions
+OK file-specific Chess960 rights and incremental key
+OK halfmove clock 255→256 and four insufficient material cases
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+OK FEN, d, flip, key consistency: 1379 positions
+OK EP key difference only for legal captures
+OK malformed inputs: 2007 FEN, 7 go, 3 setoption, recovery
+OK EOF during go infinite
+PASS
+python-chess 2.0.0, seed 2026, random 2000, all960 True, final True
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=2926, position+history=1892, mismatches=0/4818
+samples by bucket [(0, 10), (1, 12), (2, 10), (3, 42), (4, 243), (5, 416), (6, 453), (7, 1740)]
+PASS
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+WDL 2
+DTZ 3
+PASS KQvK e3f3
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+OK delayed bestmove after limits and mate, CLI searches
+OK synthetic clock below time reserve, explicit node cap retained
+OK decoded 25362 legal moves across 1180 positions and rejected invalid moves
+PASS
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+PASS 7 KPK searches with clock boundaries and legal promotion lines
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+OK Polyglot weights, invalid records, move filters, special moves, depth and history
+PASS
+Cerebrum 0.5.0 64 BMI2: 19 UCI options
+OK position rollback, replay ring, repetition, promotion and castles
+OK invalid go arguments, mixed-case options and rejected option values
+OK infinite and ponder lifecycle, single-command mode terminates
+PASS

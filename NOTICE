@@ -1,4 +1,4 @@
-Cerebrum 0.2.0, 2026-12-17. Distributed under GNU GPL version 3 (LICENSE).
+Cerebrum 0.5.0, 2026-12-17. Distributed under GNU GPL version 3 (LICENSE).
 This is an independent modified engine. It is not an official Stockfish release.
 All copyright notices and permissions of upstream authors are retained.
 
@@ -46,3 +46,11 @@ search draw on Stockfish sf_19 (movepick.cpp and search.cpp). New
 three-piece retrograde generator, tests and match verification tools.
 The build derives KQvK and KRvK tables from the rules; no external
 tablebase files are redistributed. See docs/results-v4.md.
+
+Cerebrum 0.5.0 changes (2026-12-17) relative to sugishun-tech/cerebrum
+commit 7e5f491242ddf0f83e273e7aa92ae277fa5855b9 include UCI and time controls,
+book handling, move parsing and staging, exchange evaluation, selective
+search, protected contact checks, NNUE loading, and a rule-50-aware
+three-man pawn ending generator. Diagnostics, game records and test
+tools are described in docs/results-v5.md. No NNUE weights or Syzygy
+files are included in the source archive.

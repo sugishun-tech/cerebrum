@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Audit v5 diagnostic tables against the PGNs, without running any engines.
+
+This checks provenance, joins, move legality and calculated fields. It cannot
+verify that a reported engine evaluation is correct or that a move caused a loss.
+"""
+import argparse
+from collections import Counter
+import csv
+import json
+import math
+from pathlib import Path
+import re
+
+import chess
+import chess.pgn
+
+
+def require(condition, problem):
+    if not condition:
+        raise ValueError(problem)
+
+
+def table(path, expected):
+    with path.open(encoding='utf-8', newline='') as fh:
+        rows = {}
+        for r in csv.DictReader(fh):
+            n = int(r['game'])
+            require(n not in rows and None not in r and None not in r.values(),
+                    f'{path} #{n}: duplicate or malformed row')
+            rows[n] = r
+    require(set(rows) == set(expected), f'{path}: missing or extra {sorted(rows.keys() ^ set(expected))}')
+    return rows
+
+
+def pgn(path, subset=None):
+    games = {}
+    with path.open(encoding='utf-8') as fh:
+        number = 0
+        while (g := chess.pgn.read_game(fh)) is not None:
+            number += 1
+            require(not g.errors and g.headers['Result'] in ('1-0', '0-1', '1/2-1/2'),
+                    f'{path} #{number}: invalid PGN')
+            if g.headers['Result'] != '1/2-1/2' and (subset is None or number in subset):
+                games[number] = g
+            if subset is not None and number >= max(subset):
+                break
+    if subset is not None:
+        require(games.keys() == subset, f'{path}: expected decisive games {subset}')
+    return games
+
+
+def line(board, r, prefix, where):
+    san = r[prefix + '_pv']
+    b = board.copy(stack=False)
+    moves = [b.push_san(t) for t in san.split() if not re.fullmatch(r'\d+\.(?:\.\.)?', t)]
+    require(1 <= len(moves) <= 10 and moves[0].uci() == r[prefix]
+            and board.variation_san(moves) == san, f'{where}: {prefix} PV')
+    require(int(r[prefix + '_nodes']) > 0 and int(r[prefix + '_depth']) > 0,
+            f'{where}: {prefix} budget')
+    score = r[prefix + '_score']
+    if score.startswith('M'):
+        require(re.fullmatch(r'M[+-][1-9]\d*', score), f'{where}: mate score')
+        return math.copysign(1., int(score[1:]))
+    return math.tanh(int(score) / 130)
+
+
+def check_turns(path, games, source, analyst, budget=90000):
+    rows = table(path, games)
+    points = {}
+    counts = Counter()
+    for n, g in games.items():
+        r, h = rows[n], g.headers
+        where = f'{path} #{n}'
+        color = 'white' if h['Result'] == '0-1' else 'black'
+        loser = h[color.title()].split()[0]
+        require((r['pgn'], r['round'], r['result'], r['reason']) ==
+                (source, h['Round'], h['Result'], h['EndReason']), where + ': PGN identity')
+        require((r['color'], r['loser'], r['a']) ==
+                (color, loser, 'loss' if loser == 'A' else 'win'), where + ': losing side')
+        require((r['engine'], r['sha256']) == analyst and
+                (int(r['scan']), int(r['verify']), int(r['candidates'])) == (6000, budget, 4),
+                where + ': analyst or limits')
+        status = r['status']
+        counts[status] += 1
+        if status != 'alternative':
+            require(status in ('forfeit', 'no_gain', 'no_choice') and
+                    (status == 'forfeit') == (r['reason'] in ('time forfeit', 'watchdog',
+                                                             'engine failure', 'illegal move')),
+                    where + ': non-board result')
+            require(not any(v for k, v in r.items() if k in ('fen', 'ply', 'gain', 'game_line')
+                            or k.startswith(('played', 'alternative', 'free'))), where + ': stray data')
+            continue
+        moves = list(g.mainline_moves())
+        i = int(r['ply']) - 1
+        start = 0 if h['OpeningMoves'] == 'startpos' else len(h['OpeningMoves'].split())
+        require(start <= i < len(moves) - 1 and h['EndReason'] == 'checkmate', where + ': ply')
+        b = g.board()
+        for move in moves[:i]:
+            b.push(move)
+        require(b.fen() == r['fen'] and b.turn == (color == 'white') and
+                b.variation_san(moves[i:i+10]) == r['game_line'] and moves[i].uci() == r['played'],
+                where + ': FEN or game continuation')
+        require(r['played'] != r['alternative'] == r['free'], where + ': choices')
+        values = {k: line(b, r, k, where) for k in ('played', 'alternative', 'free')}
+        gain = values['alternative'] - values['played']
+        require(gain > 0 and round(gain, 6) == float(r['gain']), where + ': gain')
+        points[n] = (r, b, moves[i+1], start, h.get('NodesPerMove'))
+    print(f'PASS {path.name}: {len(rows)} decisive games, {dict(sorted(counts.items()))}')
+    return points
+
+
+def check_replay(path, points, engine, settings='', original=False):
+    rows = table(path, points)
+    repeated = 0
+    for n, (turn, board, _, start, nodes) in points.items():
+        r = rows[n]
+        where = f'{path} #{n}'
+        require(all(r[k] == turn[k] for k in ('pgn', 'round', 'a', 'color', 'ply',
+                                               'played', 'alternative')), where + ': turn identity')
+        require((r['engine'], r['sha256']) == engine and r['settings'] == settings,
+                where + ': engine or settings')
+        prior = (int(r['ply']) - 1 - start) // 2
+        require(r['nodes'] == nodes and int(r['prior']) == prior and
+                0 <= int(r['changed']) <= prior, where + ': replay history')
+        for key in ('warm', 'cold'):
+            require(chess.Move.from_uci(r[key]) in board.legal_moves and int(r[key + '_depth']) > 0,
+                    where + ': ' + key)
+        if original and r['a'] == 'loss':
+            require(r['changed'] == '0' and r['warm'] == r['played'], where + ': original replay')
+            repeated += 1
+    extra = f', {repeated} original losses reproduced' if original else ''
+    print(f'PASS {path.name}: {len(rows)} replay pair(s){extra}')
+    return rows
+
+
+def check_scores(path, points, replay=None):
+    rows = table(path, points)
+    identical = 0
+    for n, (turn, board, reply, _, _) in points.items():
+        r, where = rows[n], f'{path} #{n}'
+        require(all(r[k] == turn[k] for k in ('a', 'ply', 'fen', 'played', 'alternative',
+                                               'engine', 'sha256')) and int(r['budget']) == 200000,
+                where + ': recheck identity')
+        for key in ('played', 'alternative'):
+            line(board, r, key, where)
+        if replay is not None:
+            require(r['replay'] == replay[n]['warm'], where + ': warm move')
+            line(board, r, 'replay', where)
+            for key in ('played', 'alternative'):
+                if r[key] == r['replay']:
+                    require(all(r[key + s] == r['replay' + s] for s in
+                                ('_score', '_depth', '_nodes', '_pv')), where + ': duplicate search')
+                    identical += 1
+        b = board.copy(stack=False)
+        b.push_uci(r['played'])
+        require(reply.uci() == r['reply'], where + ': actual reply')
+        line(b, r, 'reply', where)
+    extra = f', {identical} identical moves with identical evaluations' if replay is not None else ''
+    print(f'PASS {path.name}: {len(rows)} actual replies{extra}')
+
+
+def verify(root):
+    # The two baseline matches and earlier loss cases are shared by both builds.
+    pilot = root.parent / 'v5' if root.name == 'release' else root
+    final = root != pilot
+
+    def executable(stem, side):
+        folder = pilot if stem.startswith('base-') else root
+        data = json.loads((folder / (stem + '.json')).read_text())
+        return data['engines'][side]['name'], data['sha256_' + side.lower()]
+
+    old, new, sf = executable('base-sf', 'A'), executable('sf', 'A'), executable('sf', 'B')
+    require(sf == executable('base-sf', 'B'), 'Stockfish identity differs between matches')
+    turns = {}
+    total = 0
+    for name in ('base-sf', 'base-clock', 'sf', 'clock', 'direct', 'long'):
+        folder = pilot if name.startswith('base-') else root
+        require(executable(name, 'A') == (old if name.startswith('base-') else new) and
+                executable(name, 'B') == (old if name == 'direct' else sf),
+                f'Binary mismatch in {name}')
+        games = pgn(folder / (name + '.pgn'))
+        total += len(games)
+        stem = 'base' if name == 'base-sf' else name
+        turns[name] = check_turns(folder / (stem + '-turns.csv'), games, name + '.pgn', sf)
+    print(f'Total: {total} decisive games, {sum(map(len, turns.values()))} alternatives')
+    base = turns['base-sf']
+    check_replay(pilot / 'base-replay.csv', base, old, original=True)
+    check_replay(root / 'sf-replay.csv', turns['sf'], new, original=True)
+    replay = check_replay(root / 'new-replay.csv', base, new)
+    check_replay(pilot / 'no-qselect.csv', {12: base[12]}, old, 'QSelective=0')
+    check_scores(root / 'recheck.csv', base, replay)
+    check_scores(root / 'sf-recheck.csv', turns['sf'])
+    source = root.parent / 'v4' / 'fixed-sf.pgn'
+    legacy = check_turns(pilot / 'legacy-turn.csv', pgn(source, {8}), source.name, sf, 600000)
+    check_replay(root / 'legacy-replay.csv', legacy, new)
+    if final:
+        cases = check_turns(pilot / 'sf-turns.csv', pgn(pilot / 'sf.pgn'), 'sf.pgn', sf)
+        contact = check_replay(root / 'contact.csv', {119: cases[119]}, new)
+        require(contact[119]['warm'] == contact[119]['cold'] == cases[119][0]['alternative'],
+                'Smothered mate defense missed')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path, nargs='?', default=Path('results/release'))
+    verify(parser.parse_args().directory)

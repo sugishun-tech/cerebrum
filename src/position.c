@@ -1027,9 +1027,8 @@ void do_null_move(Position *pos)
   }
 
   st->key ^= zob.side;
-  prefetch(tt_first_entry(st->key));
-
   st->rule50++;
+  prefetch(tt_first_entry(key()));
   st->pliesFromNull = 0;
   st->capturedPiece = 0;
 
@@ -1057,6 +1056,8 @@ Key key_after(const Position *pos, Move m)
 
   if (captured)
     k ^= zob.psq[captured][to];
+  else if (unlikely(rule50_count() >= 13) && type_of_p(pc) != PAWN)
+    k ^= make_key((rule50_count() + 1 - 14) / 8);
 
   return k ^ zob.psq[pc][to] ^ zob.psq[pc][from];
 }
@@ -1065,21 +1066,38 @@ Key key_after(const Position *pos, Move m)
 // Test whether SEE >= value.
 bool see_test(const Position *pos, Move m, int value)
 {
-  if (unlikely(type_of_m(m) != NORMAL))
-    return 0 >= value;
-
   Square from = from_sq(m), to = to_sq(m);
-  Bitboard occ;
-
   int swap = PieceValue[MG][piece_on(to)] - value;
+  int cost = PieceValue[MG][piece_on(from)];
+  Bitboard occ = pieces() & ~(sq_bb(from) | sq_bb(to));
+
+  if (unlikely(type_of_m(m) != NORMAL)) {
+    if (type_of_m(m) == CASTLING)
+      return 0 >= value;
+    if (type_of_m(m) == ENPASSANT) {
+      swap += PawnValueMg;
+      occ ^= sq_bb(to ^ 8);
+    } else {
+      cost = PieceValue[MG][promotion_type(m)];
+      swap += cost - PawnValueMg;
+    }
+  }
+
   if (swap < 0)
     return false;
 
-  swap = PieceValue[MG][piece_on(from)] - swap;
-  if (swap <= 0)
+  // Even a normally losing recapture can pay for itself by promoting.
+  // A promotion adds the same amount to both the gain and the piece at
+  // risk, so only the decision to stop exchanging changes.
+  Bitboard promoters = 0;
+  if (unlikely(sq_bb(to) & (Rank1BB | Rank8BB))) {
+    Color side = rank_of(to) == RANK_1 ? BLACK : WHITE;
+    promoters = attacks_from_pawn(to, !side) & pieces_cp(side, PAWN) & occ;
+  }
+  swap = cost - swap;
+  if (swap <= 0 && !promoters)
     return true;
 
-  occ = pieces() ^ sq_bb(from) ^ sq_bb(to);
   Color stm = color_of(piece_on(from));
   Bitboard attackers = attackers_to_occ(pos, to, occ), stmAttackers;
   bool res = true;
@@ -1088,33 +1106,46 @@ bool see_test(const Position *pos, Move m, int value)
     stm = !stm;
     attackers &= occ;
     if (!(stmAttackers = attackers & pieces_c(stm))) break;
-    if (    (stmAttackers & blockers_for_king(pos, stm))
-        && (pos->st->pinnersForKing[stm] & occ))
-      stmAttackers &= ~blockers_for_king(pos, stm);
-    if (!stmAttackers) break;
+    Bitboard pinned = stmAttackers & blockers_for_king(pos, stm);
+    if (unlikely(pinned && (pos->st->pinnersForKing[stm] & occ))) {
+      // A pinned slider can still recapture along the pin. Another pin
+      // elsewhere must not keep a piece pinned when its pinner is gone.
+      Square king = square_of(stm, KING);
+      while (pinned) {
+        Square s = pop_lsb(&pinned);
+        Bitboard line = LineBB[king][s];
+        if (!(line & sq_bb(to))
+            && (line & pos->st->pinnersForKing[stm] & occ & attacks_bb_queen(s, occ)))
+          stmAttackers &= ~sq_bb(s);
+      }
+      if (!stmAttackers) break;
+    }
+    if (unlikely(swap < res) && (!(stmAttackers & promoters)
+        || swap + QueenValueMg - PawnValueMg < res))
+      break;
     res = !res;
     Bitboard bb;
     if ((bb = stmAttackers & pieces_p(PAWN))) {
-      if ((swap = PawnValueMg - swap) < res) break;
+      if ((swap = PawnValueMg - swap) < res && !promoters) break;
       occ ^= bb & -bb;
       attackers |= attacks_bb_bishop(to, occ) & pieces_pp(BISHOP, QUEEN);
     }
     else if ((bb = stmAttackers & pieces_p(KNIGHT))) {
-      if ((swap = KnightValueMg - swap) < res) break;
+      if ((swap = KnightValueMg - swap) < res && !promoters) break;
       occ ^= bb & -bb;
     }
     else if ((bb = stmAttackers & pieces_p(BISHOP))) {
-      if ((swap = BishopValueMg - swap) < res) break;
+      if ((swap = BishopValueMg - swap) < res && !promoters) break;
       occ ^= bb & -bb;
       attackers |= attacks_bb_bishop(to, occ) & pieces_pp(BISHOP, QUEEN);
     }
     else if ((bb = stmAttackers & pieces_p(ROOK))) {
-      if ((swap = RookValueMg - swap) < res) break;
+      if ((swap = RookValueMg - swap) < res && !promoters) break;
       occ ^= bb & -bb;
       attackers |= attacks_bb_rook(to, occ) & pieces_pp(ROOK, QUEEN);
     }
     else if ((bb = stmAttackers & pieces_p(QUEEN))) {
-      if ((swap = QueenValueMg - swap) < res) break;
+      if ((swap = QueenValueMg - swap) < res && !promoters) break;
       occ ^= bb & -bb;
       attackers |=  (attacks_bb_bishop(to, occ) & pieces_pp(BISHOP, QUEEN))
                   | (attacks_bb_rook(to, occ) & pieces_pp(ROOK, QUEEN));

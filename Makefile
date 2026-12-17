@@ -29,12 +29,16 @@ $(OBJ)/%.o: src/%.c
 	$(CC) $(COMMON) $(OPT) $(EXTRA) $(CFLAGS) -MMD -MP -c $< -o $@
 # Generate compact three-piece tables from source, also for offline builds.
 HOSTCC ?= cc
-native avx2 asan tsan pgo: build/kxk_data.h
+native avx2 asan tsan pgo: build/kxk_data.h build/kpk_data.h
 build/kxk_data.h: tools/kxkgen.c
 	@mkdir -p build
 	$(HOSTCC) -std=c17 -O3 -Wall -Wextra $< -o build/kxkgen
 	./build/kxkgen > $@.tmp && mv $@.tmp $@
 $(OBJ)/kxk.o: build/kxk_data.h
+build/kpk_data.h: tools/kpkgen.c build/kxk_data.h
+	$(HOSTCC) -std=c17 -O3 -Wall -Wextra -Ibuild $< -o build/kpkgen
+	./build/kpkgen > $@.tmp && mv $@.tmp $@
+$(OBJ)/bitbase.o: build/kpk_data.h
 $(OBJ)/nnue.o: $(NET) | check-net
 -include $(OBJECTS:.o=.d)
 native:
@@ -67,7 +71,10 @@ test: cerebrum check-net test-core
 	$(PYTHON) tests/state.py ./cerebrum
 	$(PYTHON) tests/board.py ./cerebrum
 	$(PYTHON) tests/protocol.py ./cerebrum
+	$(PYTHON) tests/uci_limits.py ./cerebrum
+	$(PYTHON) tests/polybook.py ./cerebrum
 	$(PYTHON) tests/search.py ./cerebrum
+	$(PYTHON) tests/kpk_uci.py ./cerebrum
 	./cerebrum --validate-config config.toml
 verify: cerebrum check-net
 	$(PYTHON) tests/check.py ./cerebrum --reference $(SF) --strict-options --all960 --random 100 --stress 30
@@ -97,11 +104,17 @@ accuracy: native
 .PHONY: test-core
 CORE_TEST_FLAGS = -std=c17 -O3 -D_GNU_SOURCE -DIS_64BIT -DUSE_SSE2 -DNNUE -pthread -Ibuild -Isrc -ffunction-sections -Wl,--gc-sections
 BOARD_TEST_SRC = src/position.c src/bitboard.c src/movegen.c src/psqt.c src/misc.c
-test-core: build/kxk_data.h
+test-core: build/kxk_data.h build/kpk_data.h
 	$(CC) $(CORE_TEST_FLAGS) tests/tt.c src/tt.c -o build/test-tt
 	./build/test-tt
 	$(CC) $(CORE_TEST_FLAGS) tests/kxk.c src/kxk.c $(BOARD_TEST_SRC) -o build/test-kxk
 	./build/test-kxk
+	$(CC) $(CORE_TEST_FLAGS) tests/kpk.c src/bitbase.c src/kxk.c $(BOARD_TEST_SRC) -o build/test-kpk
+	./build/test-kpk
 	$(CC) $(CORE_TEST_FLAGS) tests/move_validity.c $(BOARD_TEST_SRC) -o build/move-validity
 	$(PYTHON) tests/board.py --corpus >build/move-validity.fen
 	./build/move-validity <build/move-validity.fen
+	$(CC) $(CORE_TEST_FLAGS) tests/exchange.c $(BOARD_TEST_SRC) -o build/test-exchange
+	./build/test-exchange <build/move-validity.fen
+	$(CC) $(CORE_TEST_FLAGS) tests/nnue_leb.c -o build/test-leb
+	./build/test-leb

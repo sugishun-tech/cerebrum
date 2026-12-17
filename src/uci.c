@@ -146,7 +146,7 @@ static bool parse_fen(char *fen, char **input)
       return false;
   }
   uint64_t half, full;
-  if (!number(fields[4], 255, &half) || !number(fields[5], 32768, &full))
+  if (!number(fields[4], UINT16_MAX - MAX_PLY, &half) || !number(fields[5], 32768, &full))
     return false;
   int n = snprintf(fen, 128, "%s %s %s %s %s %s", fields[0], fields[1], fields[2],
                    fields[3], fields[4], fields[5]);
@@ -171,7 +171,14 @@ bool position(Position *pos, char *str)
   // move, even after multiple wraps, cannot overwrite the previous position.
   enum { HISTORY = 100 };
   Stack *ring = pos->stack + HISTORY;
-  Position trial = { .st = ring };
+  // pos_set initializes the entire board prefix. Replaying moves needs
+  // only a node counter and (for classical builds) the two prefetch
+  // pointers beyond it. Avoid clearing the large search tables per line.
+  Position trial;
+  trial.st = ring;
+  atomic_init(&trial.nodes, 0);
+  trial.pawnTable = NULL;
+  trial.materialTable = NULL;
   pos_set(&trial, fen, option_value(OPT_CHESS960));
   {
     const Position *pos = &trial; // position.h macros use this local name
@@ -197,6 +204,7 @@ bool position(Position *pos, char *str)
       return false;
     }
     do_move(&trial, m, gives_check(&trial, trial.st, m));
+    if (trial.st->rule50 > UINT16_MAX - MAX_PLY) return false;
     trial.gamePly++;
     if (trial.st == ring + HISTORY) {
       memcpy(ring, trial.st, StateSize);
@@ -314,6 +322,33 @@ void uci_eval(Position *pos)
   printf("Final evaluation         %+.2f (white side)\n", stm() == WHITE ? value : -value);
 }
 
+// Finishing the calculation (depth/node/time/mate limit) and the GUI
+// authorizing bestmove are separate events. Only stop or ponderhit can
+// authorize a held reply. Bench and single-command searches never hold.
+static atomic_bool releaseBestmove = true;
+
+void uci_wait_bestmove(Position *pos)
+{
+  LOCK(Threads.lock);
+  if (!releaseBestmove) {
+    Threads.stop = true; // park any helper threads at the same limit
+    Threads.sleeping = true;
+    UNLOCK(Threads.lock);
+    thread_wait(pos, &releaseBestmove);
+  } else
+    UNLOCK(Threads.lock);
+}
+
+// Called with Threads.lock held. A release before the search reaches
+// thread_wait() is safe because its condition is persistent.
+static void release_bestmove(void)
+{
+  releaseBestmove = true;
+  if (Threads.sleeping)
+    thread_wake_up(threads_main(), THREAD_RESUME);
+  Threads.sleeping = false;
+}
+
 static void go(Position *pos, char *str, bool interactive)
 {
   bool ponderMode = false, restricted = false, clock = false;
@@ -370,6 +405,7 @@ static void go(Position *pos, char *str, bool interactive)
   // Single-command mode has no UCI reader to receive stop or ponderhit.
   if (!interactive && (ponderMode || Limits.infinite)) goto invalid;
   uci_process_settings();
+  releaseBestmove = !(ponderMode || Limits.infinite);
   Limits.startTime = now();
   start_thinking(pos, ponderMode);
   return;
@@ -410,9 +446,7 @@ static void stop_search(void)
   if (!Threads.searching) return;
   LOCK(Threads.lock);
   Threads.stop = true;
-  if (Threads.sleeping)
-    thread_wake_up(threads_main(), THREAD_RESUME);
-  Threads.sleeping = false;
+  release_bestmove();
   UNLOCK(Threads.lock);
   thread_wait_until_sleeping(threads_main());
 }
@@ -493,13 +527,12 @@ void uci_loop(int argc, char **argv)
       stop_search();
     } else if (!strcmp(token, "ponderhit")) {
       LOCK(Threads.lock);
-      if (Threads.ponder) {
+      if (Threads.searching && Threads.ponder) {
         Threads.ponder = false;
-        if (Threads.stopOnPonderhit || Threads.sleeping)
+        if (Threads.stopOnPonderhit)
           Threads.stop = true;
-        if (Threads.sleeping)
-          thread_wake_up(threads_main(), THREAD_RESUME);
-        Threads.sleeping = false;
+        if (!Limits.infinite)
+          release_bestmove();
       }
       UNLOCK(Threads.lock);
     } else if (!strcmp(token, "uci")) {
@@ -650,26 +683,30 @@ char *uci_move(char *str, Move m, int chess960)
 
 Move uci_to_move(const Position *pos, char *str)
 {
-  // Decode coordinates once. Serializing every legal move to ASCII here
-  // used to dominate long "position ... moves ..." histories.
+  // Validate the single candidate as in the TT path. Building the entire
+  // move list for every ply dominates long "position ... moves ..." lines.
   size_t length = strlen(str);
   if (length < 4 || length > 5 || str[0] < 'a' || str[0] > 'h'
       || str[1] < '1' || str[1] > '8' || str[2] < 'a' || str[2] > 'h'
       || str[3] < '1' || str[3] > '8') return MOVE_NONE;
   Square from = make_square(str[0] - 'a', str[1] - '1');
   Square to = make_square(str[2] - 'a', str[3] - '1');
-  int promo = tolower((unsigned char)str[4]);
-  ExtMove list[MAX_MOVES];
-  ExtMove *last = generate_legal(pos, list);
-  for (ExtMove *p = list; p < last; p++) {
-    Move m = p->move;
-    if (from_sq(m) != from) continue;
-    Square dest = to_sq(m);
-    if (type_of_m(m) == CASTLING && !is_chess960())
-      dest = make_square(dest > from ? FILE_G : FILE_C, rank_of(from));
-    if (to == dest && promo == (type_of_m(m) == PROMOTION
-                                 ? " pnbrqk"[promotion_type(m)] : 0))
-      return m;
-  }
-  return MOVE_NONE;
+  Move m = make_move(from, to);
+  if (length == 5) {
+    const char *pieces = "nbrq";
+    const char *promo = strchr(pieces, tolower((unsigned char)str[4]));
+    if (!promo) return MOVE_NONE;
+    m = make_promotion(from, to, KNIGHT + (promo - pieces));
+  } else if (piece_on(from) == make_piece(stm(), KING)) {
+    if (is_chess960() && piece_on(to) == make_piece(stm(), ROOK))
+      m = make_castling(from, to);
+    else if (!is_chess960() && from == relative_square(stm(), SQ_E1)) {
+      if (to == relative_square(stm(), SQ_G1))
+        m = make_castling(from, relative_square(stm(), SQ_H1));
+      else if (to == relative_square(stm(), SQ_C1))
+        m = make_castling(from, relative_square(stm(), SQ_A1));
+    }
+  } else if (piece_on(from) == make_piece(stm(), PAWN) && ep_square() && to == ep_square())
+    m = make_enpassant(from, to);
+  return is_pseudo_legal(pos, m) && is_legal(pos, m) ? m : MOVE_NONE;
 }

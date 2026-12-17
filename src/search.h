@@ -35,6 +35,7 @@ struct RootMove {
   int pvSize;
   Value score;
   Value previousScore;
+  int scoreDepth; // iteration producing this root score, independent of the current search
   int selDepth;
   uint64_t effort;
   int tbRank;

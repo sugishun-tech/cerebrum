@@ -1,0 +1,6 @@
+nodes A 15 median wall nps 775044
+nodes B 15 median wall nps 522277
+nodes C 15 median wall nps 992737
+perft A 15 median wall nps 341790410
+perft B 15 median wall nps 330578282
+perft C 15 median wall nps 179720968

@@ -1,0 +1,5 @@
+PASS clock.pgn: 96 games, 48 openings, +6 =64 -26, score 39.583%, faults 0
+PASS direct.pgn: 128 games, 64 openings, +23 =91 -14, score 53.516%, faults 0
+PASS long.pgn: 24 games, 12 openings, +0 =21 -3, score 43.750%, faults 0
+PASS sf.pgn: 128 games, 64 openings, +28 =63 -37, score 46.484%, faults 0
+Total verified games 376

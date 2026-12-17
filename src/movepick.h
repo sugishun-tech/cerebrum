@@ -68,6 +68,24 @@ enum {
 
 Move next_move(const Position *pos, bool skipQuiets);
 
+// Uniform history key before and after making an en passant capture.
+INLINE PieceType victim_type(const Position *pos, Move m)
+{
+  return type_of_m(m) == ENPASSANT ? PAWN : type_of_p(piece_on(to_sq(m)));
+}
+
+// A protected contact check against a boxed-in king can force
+// the defender to block the last escape square. SEE alone misses it.
+INLINE bool boxed_check(const Position *pos, Move move) {
+  if (type_of_p(moved_piece(move)) != QUEEN) return false;
+  Bitboard flights = attacks_from_king(square_of(!stm(), KING)) & ~pieces_c(!stm());
+  // Vacating the origin can reveal a defending slider behind the queen.
+  Bitboard from = sq_bb(from_sq(move));
+  return (flights & sq_bb(to_sq(move)))
+      && !(flights & ~sq_bb(to_sq(move)) & ~pawn_attacks_bb(pieces_cp(stm(), PAWN), stm()))
+      && (attackers_to_occ(pos, to_sq(move), pieces() ^ from) & pieces_c(stm()) & ~from);
+}
+
 // Initialisation of move picker data.
 
 INLINE void mp_init(const Position *pos, Move ttm, Depth d, int ply)
@@ -120,7 +138,7 @@ INLINE void mp_init_pc(const Position *pos, Move ttm, Value th)
 
   // In ProbCut we generate captures with SEE higher than the given
   // threshold.
-  if (!(ttm && is_pseudo_legal(pos, ttm) && is_capture(pos, ttm)
+  if (!(ttm && is_pseudo_legal(pos, ttm) && is_capture_or_promotion(pos, ttm)
             && see_test(pos, ttm, th)))
     st->stage++;
 }

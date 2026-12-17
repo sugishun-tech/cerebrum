@@ -9,6 +9,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(__linux__)
+#include <sys/mman.h>
+#include "settings.h"
+#endif
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(SFNET_SCALAR)
 #define SFNET_MULTIVERSION
 #include <immintrin.h>
@@ -62,6 +66,22 @@ static bool leb(Reader *r, void *dst, size_t n, int bits) {
         bytes < n || bytes > r->left) return false;
     const uint8_t *p = r->ptr, *end = p + bytes;
     uint8_t *out = dst;
+    // Common signed 16-bit weights use one or two bytes. Decode these
+    // pairs without branching on the length of each value. Any longer
+    // encodings and the final byte pass through the checked decoder.
+    if (bits == 16) {
+        while (n && end - p >= 2) {
+            unsigned a = p[0], b = p[1];
+            if (a & b & 128) break;
+            int one = (int)(a ^ 64) - 64;
+            int two = (int)(a & 127) + ((int)(b ^ 64) - 64) * 128;
+            int16_t value = (int16_t)(a & 128 ? two : one);
+            memcpy(out, &value, 2);
+            out += 2;
+            p += 1 + (a >> 7);
+            --n;
+        }
+    }
     for (size_t i = 0; i < n; ++i) {
         int64_t value = 0;
         int shift = 0;
@@ -124,9 +144,28 @@ static bool unpack(Reader r, Net *m) {
     return !r.left;
 }
 
+// Ask Linux for transparent huge pages before writing the 100+ MiB of
+// weights. Search reads widely separated rows, which can exhaust a TLB
+// of ordinary pages. The hint needs neither privileges nor a reserved
+// pool. Keep the same allocation and free() contract on every path.
+static Net *allocate_net(void) {
+#if defined(__linux__) && defined(MADV_HUGEPAGE)
+    if (delayedSettings.largePages) {
+        const size_t page = 2u * 1024 * 1024;
+        const size_t bytes = (sizeof(Net) + page - 1) / page * page;
+        Net *p = aligned_alloc(page, bytes);
+        if (p) {
+            (void)madvise(p, bytes, MADV_HUGEPAGE);
+            return p;
+        }
+    }
+#endif
+    return aligned_alloc(64, sizeof(Net));
+}
+
 bool sfnet_load_memory(const void *data, size_t size) {
     if (!data || size < TPP * L1 || size > 256u * 1024 * 1024) return false;
-    Net *next = aligned_alloc(64, sizeof(Net));
+    Net *next = allocate_net();
     if (!next) return false;
     if (!unpack((Reader){data, size}, next)) {
         free(next);

@@ -94,6 +94,7 @@ bool option_set_by_name(char *name, char *value);
 void setoption(char *str);
 bool position(Position *pos, char *str);
 void uci_process_settings(void);
+void uci_wait_bestmove(Position *pos);
 void uci_log_input(const char *command);
 void uci_eval(Position *pos);
 uint64_t uci_perft(Position *pos, int depth);

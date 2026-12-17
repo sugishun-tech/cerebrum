@@ -1,0 +1,2 @@
+pgn,game,round,a,color,ply,played,alternative,nodes,prior,changed,warm,warm_depth,cold,cold_depth,settings,engine,sha256
+sf.pgn,119,54380,loss,white,35,e2f3,e2g4,6500,10,2,e2g4,12,e2g4,12,,Cerebrum 0.5.0 64 BMI2,d6093e6ac8f8d7332eeef91089a489dcbdfdaab52043460ea84687bcea4cd09f

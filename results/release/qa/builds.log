@@ -1,0 +1,20 @@
+cerebrum
+===========================
+Total time (ms) : 369
+Nodes searched  : 270945
+Nodes/second    : 734268
+cerebrum-native
+===========================
+Total time (ms) : 418
+Nodes searched  : 270945
+Nodes/second    : 648193
+cerebrum-avx2
+===========================
+Total time (ms) : 311
+Nodes searched  : 270945
+Nodes/second    : 871205
+cerebrum-frozen
+===========================
+Total time (ms) : 301
+Nodes searched  : 270945
+Nodes/second    : 900149

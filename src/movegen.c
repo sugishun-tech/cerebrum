@@ -27,22 +27,17 @@
 enum { CAPTURES, QUIETS, QUIET_CHECKS, EVASIONS, NON_EVASIONS, LEGAL };
 
 
-INLINE ExtMove *make_promotions(ExtMove *list, Square to, Square ksq,
-    const int Type, const int D)
+INLINE ExtMove *make_promotions(ExtMove *list, Square to, Square ksq, const int D)
 {
-  if (Type == CAPTURES || Type == EVASIONS || Type == NON_EVASIONS) {
-    (list++)->move = make_promotion(to - D, to, QUEEN);
-    if (attacks_from_knight(to) & sq_bb(ksq))
-      (list++)->move = make_promotion(to - D, to, KNIGHT);
-  }
-
-  if (Type == QUIETS || Type == EVASIONS || Type == NON_EVASIONS) {
-    (list++)->move = make_promotion(to - D, to, ROOK);
-    (list++)->move = make_promotion(to - D, to, BISHOP);
-    if (!(attacks_from_knight(to) & sq_bb(ksq)))
-      (list++)->move = make_promotion(to - D, to, KNIGHT);
-  }
-
+  // Keep the order of the full legal list, including checking knights.
+  (list++)->move = make_promotion(to - D, to, QUEEN);
+  bool knightCheck = attacks_from_knight(to) & sq_bb(ksq);
+  if (knightCheck)
+    (list++)->move = make_promotion(to - D, to, KNIGHT);
+  (list++)->move = make_promotion(to - D, to, ROOK);
+  (list++)->move = make_promotion(to - D, to, BISHOP);
+  if (!knightCheck)
+    (list++)->move = make_promotion(to - D, to, KNIGHT);
   return list;
 }
 
@@ -99,7 +94,8 @@ INLINE ExtMove *generate_pawn_moves(const Position *pos, ExtMove *list,
   }
 
   // Promotions and underpromotions
-  if (pawnsOn7 && (Type != EVASIONS || (target & TRank8BB))) {
+  if (Type != QUIETS && Type != QUIET_CHECKS && pawnsOn7
+      && (Type != EVASIONS || (target & TRank8BB))) {
     Bitboard b1 = shift_bb(Right, pawnsOn7) & enemies;
     Bitboard b2 = shift_bb(Left , pawnsOn7) & enemies;
     Bitboard b3 = shift_bb(Up   , pawnsOn7) & emptySquares;
@@ -108,13 +104,13 @@ INLINE ExtMove *generate_pawn_moves(const Position *pos, ExtMove *list,
       b3 &= target;
 
     while (b1)
-      list = make_promotions(list, pop_lsb(&b1), pos->st->ksq, Type, Right);
+      list = make_promotions(list, pop_lsb(&b1), pos->st->ksq, Right);
 
     while (b2)
-      list = make_promotions(list, pop_lsb(&b2), pos->st->ksq, Type, Left);
+      list = make_promotions(list, pop_lsb(&b2), pos->st->ksq, Left);
 
     while (b3)
-      list = make_promotions(list, pop_lsb(&b3), pos->st->ksq, Type, Up);
+      list = make_promotions(list, pop_lsb(&b3), pos->st->ksq, Up);
   }
 
   // Standard and en-passant captures
@@ -220,11 +216,10 @@ kingMoves:
 }
 
 
-// generate_captures() generates all pseudo-legal captures plus queen and
-// checking knight promotions.
+// generate_captures() includes every promotion. Classifying e.g. a rook
+// promotion as quiet can miss a stalemate resource in quiescence.
 //
-// generate_quiets() generates all pseudo-legal non-captures and
-// underpromotions (except checking knight promotions).
+// generate_quiets() generates all other pseudo-legal non-captures.
 //
 // generate_evasions() generates all pseudo-legal check evasions
 //

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "kxk.h"
+#include "kpk.h"
 #include "kxk_data.h"
 
 static unsigned transpose(unsigned s) {
@@ -31,13 +31,15 @@ Value kxk_lookup(const Position *pos, int ply, Square major) {
 }
 
 // Reconstruct a principal variation for the GUI on a private position.
+// Continue across KPK promotion. The longest KPK DTM is 56 half-moves;
+// leave extra room for clock-constrained wins.
 // These lookups do not count as searched nodes. Only follow moves that
 // keep the distance-to-mate score, with alternating sign, unchanged.
 #include "movegen.h"
 int kxk_extend(const Position *root, Move *pv, Value score) {
     int end = VALUE_MATE - abs(score);
-    if (end < 2 || end > 32 || kxk_probe(root, 0) == VALUE_NONE) return 1;
-    Stack states[33];
+    if (end < 2 || end > 64 || three_probe(root, 0) == VALUE_NONE) return 1;
+    Stack states[65];
     Position copy = {0};
     memcpy(&copy, root, offsetof(Position, moveList));
     Position *pos = &copy;
@@ -45,14 +47,14 @@ int kxk_extend(const Position *root, Move *pv, Value score) {
     memcpy(states, root->st, StateSize);
     pos_set_check_info(pos);
     do_move(pos, pv[0], gives_check(pos, pos->st, pv[0]));
-    if (kxk_probe(pos, 1) != -score) return 1;
+    if (three_probe(pos, 1) != -score) return 1;
     int n = 1;
     while (n < end) {
         ExtMove list[MAX_MOVES], *last = generate_legal(pos, list);
         ExtMove *m = list;
         for (; m < last; m++) {
             do_move(pos, m->move, gives_check(pos, pos->st, m->move));
-            if (kxk_probe(pos, n + 1) == (n & 1 ? score : -score)) break;
+            if (three_probe(pos, n + 1) == (n & 1 ? score : -score)) break;
             undo_move(pos, m->move);
         }
         if (m == last) break;

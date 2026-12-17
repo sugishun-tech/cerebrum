@@ -105,11 +105,11 @@ static void score_captures(const Position *pos)
   // Price en passant and promotion gains even when the target is empty.
   for (ExtMove *m = st->cur; m < st->endMoves; m++) {
     Move move = m->move;
-    Piece victim = piece_on(to_sq(move));
-    int gain = type_of_m(move) == ENPASSANT ? PawnValueMg : PieceValue[MG][victim];
+    PieceType victim = victim_type(pos, move);
+    int gain = PieceValue[MG][victim];
     if (type_of_m(move) == PROMOTION)
       gain += PieceValue[MG][promotion_type(move)] - PawnValueMg;
-    m->value = 7 * gain + (*history)[moved_piece(move)][to_sq(move)][type_of_p(victim)];
+    m->value = 7 * gain + (*history)[moved_piece(move)][to_sq(move)][victim];
   }
 }
 
@@ -153,7 +153,12 @@ static void score_quiets(const Position *pos)
     Piece pc = piece_on(from);
     int pt = type_of_p(pc);
     int escape = !!(danger[pt] & sq_bb(from)) - !!(danger[pt] & sq_bb(to));
-    int check = (st->checkSquares[pt] & sq_bb(to)) && see_test(pos, m->move, -75);
+    int check = 0;
+    if (st->checkSquares[pt] & sq_bb(to)) {
+      if (see_test(pos, m->move, -75)) check = 1;
+      // Offset the heavy penalty for stepping onto an attacked square.
+      else if (boxed_check(pos, m->move)) check = 6;
+    }
     m->value =  2 * (*history)[c][move]
               +     (*cmh)[pc][to] + (*fmh)[pc][to]
               +     (*fmh2)[pc][to] + (*fmh3)[pc][to]
@@ -174,7 +179,7 @@ static void score_evasions(const Position *pos)
 
   for (ExtMove *m = st->cur; m < st->endMoves; m++)
     if (is_capture(pos, m->move))
-      m->value =  PieceValue[MG][piece_on(to_sq(m->move))]
+      m->value =  PieceValue[MG][victim_type(pos, m->move)]
                 - type_of_p(moved_piece(m->move));
     else
       m->value =      (*history)[c][from_to(m->move)]

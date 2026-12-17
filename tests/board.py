@@ -66,6 +66,10 @@ def check_draws(e):
     e.send("position fen " + fen(b) + " moves a4a5")
     b.push_uci("a4a5")
     display(e, b)
+    e.send("flip")
+    display(e, b.mirror())
+    e.send("flip")
+    display(e, b)
     for setup in (
         "4k3/8/8/8/8/8/8/4K3",
         "4k3/8/8/8/8/8/8/1N2K3",

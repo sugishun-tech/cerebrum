@@ -25,7 +25,7 @@
 #include <string.h>
 
 #include "evaluate.h"
-#include "kxk.h"
+#include "kpk.h"
 #include "params.h"
 #include "misc.h"
 #include "movegen.h"
@@ -340,19 +340,7 @@ void mainthread_search(void)
     }
   }
 
-  // When we reach the maximum depth, we can arrive here without Threads.stop
-  // having been raised. However, if we are pondering or in an infinite
-  // search, the UCI protocol states that we shouldn't print the best
-  // move before the GUI sends a "stop" or "ponderhit" command. We
-  // therefore simply wait here until the GUI sends one of those commands
-  // (which also raises Threads.stop).
-  LOCK(Threads.lock);
-  if (!Threads.stop && (Threads.ponder || Limits.infinite)) {
-    Threads.sleeping = true;
-    UNLOCK(Threads.lock);
-    thread_wait(pos, &Threads.stop);
-  } else
-    UNLOCK(Threads.lock);
+  uci_wait_bestmove(pos);
 
   // Stop the other threads if they have not stopped already
   Threads.stop = true;
@@ -542,6 +530,7 @@ void thread_search(Position *pos)
       // Skip the search if we have a mate value from DTM tables.
       if (abs(rm->move[pvIdx].tbRank) > 1000) {
         bestValue = rm->move[pvIdx].score = rm->move[pvIdx].tbScore;
+        rm->move[pvIdx].scoreDepth = pos->rootDepth;
         alpha = -VALUE_INFINITE;
         beta = VALUE_INFINITE;
         goto skip_search;
@@ -629,23 +618,24 @@ skip_search:
 
     // Every child (including capture of the last piece) is already
     // classified. Root move filtering and MultiPV have run normally.
-    if (!Threads.stop && kxk_probe(pos, 0) != VALUE_NONE) break;
+    if (!Threads.stop && three_probe(pos, 0) != VALUE_NONE) break;
 
     if (rm->move[0].pv[0] != lastBestMove) {
       lastBestMove = rm->move[0].pv[0];
       lastBestMoveDepth = pos->rootDepth;
     }
 
-    // Have we found a "mate in x"?
-    if (   Limits.mate
-        && bestValue >= VALUE_MATE_IN_MAX_PLY
-        && VALUE_MATE - bestValue <= 2 * Limits.mate)
-      Threads.stop = true;
-
     if (pos->threadIdx != 0)
       continue;
 
-  if (!Threads.stop && level<20 && pos->rootDepth==1+(int)level)
+    // Helpers must not end a mate search before the main thread has
+    // produced a move. MultiPV's last search need not be the best line.
+    if (   Limits.mate
+        && rm->move[0].score >= VALUE_MATE_IN_MAX_PLY
+        && VALUE_MATE - rm->move[0].score <= 2 * Limits.mate)
+      Threads.stop = true;
+
+    if (!Threads.stop && level<20 && pos->rootDepth==1+(int)level)
       picked=skill_pick(rm,multiPV,level);
 
 
@@ -728,7 +718,7 @@ skip_search:
 INLINE bool poll_search(Position *pos)
 {
   if (unlikely(Limits.nodes && Threads.numThreads == 1 &&
-               load_rlx(pos->nodes) >= Limits.nodes && !load_rlx(Threads.ponder))) {
+               load_rlx(pos->nodes) >= Limits.nodes)) {
     store_rlx(Threads.stop, true);
     return true;
   }
@@ -830,7 +820,7 @@ INLINE Value search_node(Position *pos, Stack *ss, Value alpha, Value beta,
                                              : value_draw(pos);
 
     if (!ss->excludedMove) {
-      Value exact = kxk_probe(pos, ss->ply);
+      Value exact = three_probe(pos, ss->ply);
       if (exact != VALUE_NONE) return exact;
     }
 
@@ -983,6 +973,10 @@ INLINE Value search_node(Position *pos, Stack *ss, Value alpha, Value beta,
     goto moves_loop;
   } else if (!rootNode && stalemate(pos)) {
     return VALUE_DRAW;
+  } else if (excludedMove) {
+    // The exclusion search shares its caller's position and stack frame.
+    // It changes the legal choices, not the unadjusted neural evaluation.
+    eval = ss->staticEval;
   } else if (ss->ttHit) {
     // Never assume anything about values stored in TT
     if ((eval = tte_eval(tte)) == VALUE_NONE)
@@ -1008,7 +1002,7 @@ INLINE Value search_node(Position *pos, Stack *ss, Value alpha, Value beta,
 
   if (   move_is_ok((ss-1)->currentMove)
       && !(ss-1)->checkersBB
-      && !captured_piece())
+      && !captured_piece() && !excludedMove)
   {
     int bonus = clamp(-depth * 4 * ((ss-1)->staticEval + ss->staticEval - 2 * Tempo), -1000, 1000);
     history_update(*pos->mainHistory, !stm(), (ss-1)->currentMove, bonus);
@@ -1257,14 +1251,18 @@ moves_loop: // When in check search starts from here
       if (   captureOrPromotion
           || givesCheck)
       {
-        // Capture history based pruning when the move doesn't give check
-        if (   !givesCheck && type_of_m(move) == NORMAL
-            && lmrDepth < 1
-            && (*pos->captureHistory)[movedPiece][to_sq(move)][type_of_p(piece_on(to_sq(move)))] < 0)
+        // Never discard a high-value capture solely on the basis of
+        // its history. This applies to exchanges and defensive captures.
+        if (!givesCheck && type_of_m(move) == NORMAL && lmrDepth < 1
+            && type_of_p(piece_on(to_sq(move))) == PAWN
+            && (*pos->captureHistory)[movedPiece][to_sq(move)][PAWN] < 0)
           continue;
 
-        // SEE based pruning
-        if ((alpha >= VALUE_DRAW || non_pawn_material_c(stm()) != PieceValue[MG][movedPiece])
+        // SEE cannot price a forced reply to a protected contact check.
+        // Preserve queen sacrifices that can seal the king's last flight.
+        if (type_of_m(move) != PROMOTION
+            && !(givesCheck && boxed_check(pos, move))
+            && (alpha >= VALUE_DRAW || non_pawn_material_c(stm()) != PieceValue[MG][movedPiece])
             && !see_test(pos, move, -PARAM(SEEThreshold) * depth))
           continue;
 
@@ -1427,6 +1425,9 @@ moves_loop: // When in check search starts from here
 
       if (PARAM(DynamicLMR)) {
         if (cutNode && !ttMove) r++;
+        // Revisit sound checking threats that could disappear behind
+        // several plies of reduction, especially after a quiet hash move.
+        if (givesCheck && !captureOrPromotion && r > 2) r = 2;
         if (givesCheck) r--;
         if (captureOrPromotion) {
           int hist = (*pos->captureHistory)[movedPiece][to_sq(move)][type_of_p(captured_piece())];
@@ -1437,7 +1438,7 @@ moves_loop: // When in check search starts from here
              - ss->statScore / PARAM(LMRHistory);
         }
       }
-      Depth d = clamp(newDepth - r, 1, newDepth + (r < -1 && moveCount <= 5));
+      Depth d = clamp(newDepth - r, 1, newDepth + (r < -1 && moveCount <= 5 && ss->ply < 2 * pos->rootDepth));
 
       value = -search_NonPV(pos, ss+1, -(alpha+1), d, 1);
 
@@ -1504,6 +1505,7 @@ moves_loop: // When in check search starts from here
       // PV move or new best move ?
       if (moveCount == 1 || value > alpha) {
         rm->score = value;
+        rm->scoreDepth = pos->rootDepth;
         rm->selDepth = pos->selDepth;
         rm->pvSize = 1;
 
@@ -1557,14 +1559,6 @@ moves_loop: // When in check search starts from here
         quietsSearched[quietCount++] = move;
     }
   }
-
-  // The following condition would detect a stop only after move loop has
-  // been completed. But in this case bestValue is valid because we have
-  // fully searched our subtree, and we can anyhow save the result in TT.
-  /*
-  if (Threads.stop)
-    return VALUE_DRAW;
-  */
 
   // Step 20. Check for mate and stalemate
   // All legal moves have been searched and if there are no legal moves,
@@ -1703,14 +1697,16 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
 
   assert(0 <= ss->ply && ss->ply < MAX_PLY);
 
-  Value exact = kxk_probe(pos, ss->ply);
+  Value exact = three_probe(pos, ss->ply);
   if (exact != VALUE_NONE) return exact;
-  if (!InCheck && stalemate(pos)) return VALUE_DRAW;
-  if (PARAM(QSelective) && !InCheck) {
-    // As in modern Stockfish, use captures and promotions in quiet nodes;
-    // deep captures are not restricted to immediate recaptures.
+
+  // In sparse endings a quiet rook or queen check can start a forcing
+  // sequence even when no capture is available. Look one ply beyond
+  // the normal horizon only once. An evasion never resets this budget.
+  bool checks = PARAM(QSelective) && !InCheck && depth == 0 &&
+                popcount(pieces()) <= 9 && pieces_cpp(stm(), ROOK, QUEEN);
+  if (PARAM(QSelective) && !InCheck && !checks)
     depth = DEPTH_QS_NO_CHECKS;
-  }
   // Decide whether or not to include checks: this fixes also the type of
   // TT entry depth that we are going to use. Note that in qsearch we use
   // only two types of depth in TT: DEPTH_QS_CHECKS or DEPTH_QS_NO_CHECKS.
@@ -1733,6 +1729,8 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
                           : (tte_bound(tte) &  BOUND_UPPER)))
     return ttValue;
 
+  // A TT cutoff above was already checked for legal moves on insertion.
+  if (!InCheck && stalemate(pos)) return VALUE_DRAW;
   Value rawEval = VALUE_NONE;
   // Evaluate the position statically
   if (InCheck) {
@@ -1775,7 +1773,7 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
 
   // Initialize move picker data for the current position, and prepare
   // to search the moves. Because the depth is <= 0 here, only captures,
-  // queen promotions and checks (only if depth >= DEPTH_QS_CHECKS) will
+  // promotions and checks (only if depth >= DEPTH_QS_CHECKS) will
   // be generated.
   if (PARAM(QSelective) && !InCheck && ttMove && !is_capture_or_promotion(pos,ttMove))
     ttMove = 0;
@@ -1801,7 +1799,7 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
       if (moveCount > 2)
         continue;
 
-      futilityValue = futilityBase + PieceValue[EG][piece_on(to_sq(move))];
+      futilityValue = futilityBase + PieceValue[EG][victim_type(pos, move)];
 
       if (futilityValue <= alpha) {
         bestValue = max(bestValue, futilityValue);
@@ -1817,7 +1815,7 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
 
     // Do not search moves with negative SEE values
     if (    bestValue > VALUE_TB_LOSS_IN_MAX_PLY
-        && !(InCheck && PvNode)
+        && !(InCheck && PvNode) && type_of_m(move) != PROMOTION
         && !see_test(pos, move, PARAM(QSelective) ? -PARAM(QSeeMargin) : 0))
       continue;
 
@@ -1837,7 +1835,7 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
                                            [moved_piece(move)]
                                            [to_sq(move)];
 
-    if (  !captureOrPromotion && !(InCheck && PvNode)
+    if (  !captureOrPromotion && !checks && !(InCheck && PvNode)
         && bestValue > VALUE_TB_LOSS_IN_MAX_PLY
         && (*(ss-1)->history)[moved_piece(move)][to_sq(move)] < CounterMovePruneThreshold
         && (*(ss-2)->history)[moved_piece(move)][to_sq(move)] < CounterMovePruneThreshold)
@@ -2006,7 +2004,7 @@ static void update_capture_stats(const Position *pos, Move move, Move *captures,
     int captureCnt, int bonus)
 {
   Piece moved_piece = moved_piece(move);
-  int captured = type_of_p(piece_on(to_sq(move)));
+  int captured = victim_type(pos, move);
 
   if (is_capture_or_promotion(pos, move))
     cpth_update(*pos->captureHistory, moved_piece, to_sq(move), captured, bonus);
@@ -2014,7 +2012,7 @@ static void update_capture_stats(const Position *pos, Move move, Move *captures,
   // Decrease all the other played capture moves
   for (int i = 0; i < captureCnt; i++) {
     moved_piece = moved_piece(captures[i]);
-    captured = type_of_p(piece_on(to_sq(captures[i])));
+    captured = victim_type(pos, captures[i]);
     cpth_update(*pos->captureHistory, moved_piece, to_sq(captures[i]), captured, -bonus);
   }
 }
@@ -2056,14 +2054,18 @@ static void check_time(void)
 {
   TimePoint elapsed = time_elapsed();
 
-  // An engine may not stop pondering until told so by the GUI
+  // Node budgets also apply to ponder. A separate UCI gate controls
+  // when we can publish the move after finishing a bounded search.
+  if (Limits.nodes && threads_nodes_searched() >= Limits.nodes) {
+    Threads.stop = true;
+    return;
+  }
   if (Threads.ponder)
     return;
-
-  if (   (use_time_management() && elapsed > time_maximum() - PARAM(TimeReserve) * max(1, Limits.npmsec))
-      || (Limits.movetime && elapsed >= Limits.movetime)
-      || (Limits.nodes && threads_nodes_searched() >= Limits.nodes))
-        Threads.stop = 1;
+  int reserve = PARAM(TimeReserve) * max(1, Limits.npmsec);
+  if ((use_time_management() && elapsed > max(0, time_maximum() - reserve))
+      || (Limits.movetime && elapsed >= Limits.movetime))
+    Threads.stop = true;
 }
 
 // uci_print_pv() prints PV information according to the UCI protocol.
@@ -2087,7 +2089,9 @@ static void uci_print_pv(Position *pos, Depth depth, Value alpha, Value beta)
     if (depth == 1 && !updated && i > 0)
       continue;
 
-    Depth d = updated ? depth : max(1, depth - 1);
+    // A stop during the first root move leaves the last iteration's
+    // score in place. Never present it as a newly completed search.
+    Depth d = max(1, rm->move[i].scoreDepth);
     Value v = updated ? rm->move[i].score : rm->move[i].previousScore;
 
     if (v == -VALUE_INFINITE)
@@ -2112,7 +2116,7 @@ static void uci_print_pv(Position *pos, Depth depth, Value alpha, Value beta)
            d, rm->move[i].selDepth + 1, i + 1,
            uci_value(buf, v));
 
-    if (!tb && i == pvIdx)
+    if (!tb && i == pvIdx && updated && rm->move[i].scoreDepth == depth)
       printf("%s", v >= beta ? " lowerbound" : v <= alpha ? " upperbound" : "");
 
     if (option_value(OPT_SHOW_WDL)) print_wdl(pos,v);
@@ -2273,7 +2277,7 @@ void start_thinking(Position *root, bool ponderMode)
       rm->move[i].pv[0] = moves->move[i].pv[0];
       rm->move[i].score = -VALUE_INFINITE;
       rm->move[i].previousScore = -VALUE_INFINITE;
-      rm->move[i].selDepth = 0;
+      rm->move[i].scoreDepth = rm->move[i].selDepth = 0;
       rm->move[i].tbRank = moves->move[i].tbRank;
       rm->move[i].tbScore = moves->move[i].tbScore;
     }

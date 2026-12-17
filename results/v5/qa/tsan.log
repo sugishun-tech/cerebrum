@@ -1,0 +1,14 @@
+python-chess 2.0.0, seed 2026, random 80, all960 False
+Cerebrum 0.5.0 64: 19 UCI options
+OK perft: 92 python-chess divide comparisons (260918 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 100 stop/ponder cycles, WDL tested
+OK random UCI sequences: 31 divide, 29 restricted searches
+PASS
+===========================
+Total time (ms) : 26954
+Nodes searched  : 433364
+Nodes/second    : 16077

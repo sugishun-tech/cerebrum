@@ -1298,30 +1298,6 @@ static NOINLINE int probe_dtz_table(Position *pos, int wdl, int *success)
   return probe_table(pos, wdl, success, DTZ);
 }
 
-// Add missing underpromotion captures to list of captures.
-// generate_captures() generates all queen promotions and knight promotions
-// that give check.
-static ExtMove *add_underprom_caps(Position *pos, ExtMove *m, ExtMove *end)
-{
-  ExtMove *extra = end;
-
-  for (; m < end; m++) {
-    Move move = m->move;
-    if (   type_of_m(move) == PROMOTION
-        && promotion_type(move) == QUEEN
-        && piece_on(to_sq(move)))
-    {
-      (*extra++).move = (Move)(move - (1 << 12)); // ROOK
-      (*extra++).move = (Move)(move - (2 << 12)); // BISHOP
-      // Skip knight promotion if it was already generated
-      if (m+1 == end || from_to((m+1)->move) != from_to(move))
-        (*extra++).move = (Move)(move - (3 << 12)); // KNIGHT
-    }
-  }
-
-  return extra;
-}
-
 // probe_ab() is not called for positions with en passant captures.
 static int probe_ab(Position *pos, int alpha, int beta, int *success)
 {
@@ -1331,7 +1307,7 @@ static int probe_ab(Position *pos, int alpha, int beta, int *success)
   // It is OK to generate more, as long as they are filtered out below.
   ExtMove *m = (pos->st-1)->endMoves;
   ExtMove *end = !checkers()
-                ? add_underprom_caps(pos, m, generate_captures(pos, m))
+                ? generate_captures(pos, m)
                 : generate_evasions(pos, m);
   pos->st->endMoves = end;
 
@@ -1377,7 +1353,7 @@ int TB_probe_wdl(Position *pos, int *success)
   // Generate (at least) all legal captures including (under)promotions.
   ExtMove *m = (pos->st-1)->endMoves;
   ExtMove *end = !checkers()
-                ? add_underprom_caps(pos, m, generate_captures(pos, m))
+                ? generate_captures(pos, m)
                 : generate_evasions(pos, m);
   pos->st->endMoves = end;
 
@@ -1472,11 +1448,7 @@ static Value probe_dtm_dc(Position *pos, int won, int *success)
   ExtMove *end, *m = (pos->st-1)->endMoves;
 
   // Generate at least all legal captures including (under)promotions
-  if (!checkers()) {
-    end = generate_captures(pos, m);
-    end = add_underprom_caps(pos, m, end);
-  } else
-    end = generate_evasions(pos, m);
+  end = checkers() ? generate_evasions(pos, m) : generate_captures(pos, m);
   pos->st->endMoves = end;
 
   for (; m < end; m++) {
@@ -1513,7 +1485,7 @@ static Value probe_dtm_loss(Position *pos, int *success)
   // Generate at least all legal captures including (under)promotions
   ExtMove *end, *m = (pos->st-1)->endMoves;
   end = checkers() ? generate_evasions(pos, m)
-                   : add_underprom_caps(pos, m, generate_captures(pos, m));
+                   : generate_captures(pos, m);
   pos->st->endMoves = end;
 
   for (; m < end; m++) {
@@ -1591,11 +1563,7 @@ Value TB_probe_dtm2(Position *pos, int wdl, int *success)
   ExtMove *end, *m = (pos->st-1)->endMoves;
 
   // Generate at least all legal captures including (under)promotions
-  if (!checkers()) {
-    end = generate_captures(pos, m);
-    end = add_underprom_caps(pos, m, end);
-  } else
-    end = generate_evasions(pos, m);
+  end = checkers() ? generate_evasions(pos, m) : generate_captures(pos, m);
   pos->st->endMoves = end;
 
   // Resolve captures, letting bestCap keep track of the best non-ep

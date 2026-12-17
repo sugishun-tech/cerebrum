@@ -1,0 +1,17 @@
+PASS base-turns.csv: 64 decisive games, {'alternative': 64}
+PASS base-clock-turns.csv: 29 decisive games, {'alternative': 25, 'no_gain': 4}
+PASS sf-turns.csv: 65 decisive games, {'alternative': 62, 'no_gain': 3}
+PASS clock-turns.csv: 32 decisive games, {'alternative': 29, 'no_gain': 3}
+PASS direct-turns.csv: 37 decisive games, {'alternative': 36, 'no_gain': 1}
+PASS long-turns.csv: 3 decisive games, {'alternative': 1, 'no_gain': 2}
+Total: 230 decisive games, 217 alternatives
+PASS base-replay.csv: 64 replay pair(s), 45 original losses reproduced
+PASS sf-replay.csv: 62 replay pair(s), 36 original losses reproduced
+PASS new-replay.csv: 64 replay pair(s)
+PASS no-qselect.csv: 1 replay pair(s)
+PASS recheck.csv: 64 actual replies, 44 identical moves with identical evaluations
+PASS sf-recheck.csv: 62 actual replies
+PASS legacy-turn.csv: 1 decisive games, {'alternative': 1}
+PASS legacy-replay.csv: 1 replay pair(s)
+PASS sf-turns.csv: 65 decisive games, {'alternative': 62, 'no_gain': 3}
+PASS contact.csv: 1 replay pair(s)

@@ -1,0 +1,9 @@
+nodes A 36 median wall nps 661780.0
+nodes B 36 median wall nps 620678.5
+nodes C 36 median wall nps 762657.5
+perft A 3 median wall nps 319764724
+perft B 3 median wall nps 311436164
+perft C 3 median wall nps 166359819
+search A 36 median wall nps 711083.0
+search B 36 median wall nps 605118.0
+search C 36 median wall nps 808646.0

@@ -3,11 +3,9 @@
 #include <stdio.h>
 
 #include "misc.h"
-#include "movegen.h"
+#include "search.h"
 #include "polybook.h"
-#include "thread.h"
 #include "types.h"
-#include "uci.h"
 
 struct PolyHash {
   uint64_t key;
@@ -16,14 +14,7 @@ struct PolyHash {
   uint32_t learn;
 };
 
-static Key polyglot_key(const Position *pos);
-static Move pg_move_to_sf_move(const Position *pos, uint16_t pg_move);
-
-static int find_first_key(PolyBook *pb, uint64_t key);
-static int get_key_data(PolyBook *pb);
-
-static bool check_do_search(PolyBook *pb, const Position *pos);
-static bool check_draw(Position *pos, Move m);
+_Static_assert(sizeof(struct PolyHash) == 16, "Polyglot record size");
 
 // Random numbers from PolyGlot, used to compute book hash keys
 static const union {
@@ -302,16 +293,13 @@ PolyBook polybook, polybook2;
 
 static bool useBestBookMove = true;
 static int maxBookDepth = 255;
-PRNG sr;
-
-static bool initialised = false;
+static PRNG sr;
 
 static void pb_release(PolyBook *pb)
 {
-  if (pb->polyhash) {
+  if (pb->polyhash)
     unmap_file(pb->polyhash, pb->mapping);
-    pb->polyhash = NULL;
-  }
+  *pb = (PolyBook){0};
 }
 
 void pb_free(void)
@@ -322,37 +310,29 @@ void pb_free(void)
 
 void pb_init(PolyBook *pb, const char *bookfile)
 {
-  if (!initialised) {
-    prng_init(&sr, time(NULL));
-    for (int i = 0; i < 10; i++)
-      prng_rand(&sr);
-    initialised = true;
-  }
-
-  if (!bookfile || strlen(bookfile) == 0 || strcmp(bookfile, "<empty>") == 0) {
-    pb->enabled = false;
-    return;
-  }
-
   pb_release(pb);
+  if (!bookfile || !*bookfile || !strcmp(bookfile, "<empty>"))
+    return;
+
+  if (!sr.s)
+    prng_init(&sr, (uint64_t)time(NULL) | 1);
 
   FD fd = open_file(bookfile);
   if (fd != FD_ERR) {
-    pb->keycount = file_size(fd) / 16;
-    pb->polyhash = map_file(fd, &pb->mapping);
+    size_t bytes = file_size(fd);
+    if (bytes && bytes % sizeof(struct PolyHash) == 0) {
+      pb->keycount = bytes / sizeof(struct PolyHash);
+      pb->polyhash = map_file(fd, &pb->mapping);
+    }
     close_file(fd);
   }
 
   if (!pb->polyhash) {
-    printf("info string Could not open %s\n", bookfile);
-    pb->enabled = false;
+    printf("info string Could not load Polyglot book %s\n", bookfile);
     return;
   }
 
   printf("info string Book loaded: %s\n", bookfile);
-
-  pb->enabled = true;
-  pb->do_search = true;
 }
 
 void pb_set_best_book_move(bool best_book_move)
@@ -363,58 +343,6 @@ void pb_set_best_book_move(bool best_book_move)
 void pb_set_book_depth(int book_depth)
 {
   maxBookDepth = book_depth;
-}
-
-Move pb_probe(PolyBook *pb, Position *pos)
-{
-  Move m1 = 0;
-
-  if (!pb->enabled) return m1;
-  if (!check_do_search(pb, pos)) return m1;
-
-  if (pb->book_depth_count >= maxBookDepth)
-    return m1;
-
-  Key key = polyglot_key(pos);
-
-  int n = find_first_key(pb, key);
-
-  if (n < 1) {
-    pb->search_counter++;
-    if (pb->search_counter > 4) {
-      // Stop searching after 4 times not in the book till position changes
-      // according to check_do_search()
-      pb->do_search = false;
-      pb->search_counter = 0;
-      pb->book_depth_count = 0;
-    }
-
-    return m1;
-  }
-
-  pb->book_depth_count++;
-
-  ssize_t idx1 = useBestBookMove ? pb->index_best : pb->index_rand;
-
-  m1 = pg_move_to_sf_move(pos, from_be_u16(pb->polyhash[idx1].move));
-
-  if (!is_draw(pos)) return m1; // 64
-  if (n == 1) return m1;
-
-  // Special case draw position and 2 moves available
-
-  if (!check_draw(pos, m1))
-    return m1;
-
-  ssize_t idx2 = pb->index_first;
-  if (idx1 == idx2) idx2++;
-
-  Move m2 = pg_move_to_sf_move(pos, from_be_u16(pb->polyhash[idx2].move));
-
-  if (!check_draw(pos, m2))
-    return m2;
-
-  return 0;
 }
 
 static Key polyglot_key(const Position *pos)
@@ -444,148 +372,70 @@ static Key polyglot_key(const Position *pos)
   return key;
 }
 
-// A PolyGlot book move is encoded as follows:
-//
-// bit  0- 5: destination square (from 0 to 63)
-// bit  6-11: origin square (from 0 to 63)
-// bit 12-14: promotion piece (from KNIGHT == 1 to QUEEN == 4)
-//
-// Castling moves follow "king captures rook" representation. So in case book
-// move is a promotion we have to convert to our representation, in all the
-// other cases we can directly compare with a Move after having masked out
-// the special Move's flags (bit 14-15) that are not supported by PolyGlot.
-//
-// SF:
-// bit  0- 5: destination square (from 0 to 63)
-// bit  6-11: origin square (from 0 to 63)
-// bit 12-13: promotion piece type - 2 (from KNIGHT-2 to QUEEN-2)
-// bit 14-15: special move flag: promotion (1), en passant (2), castling (3)
-static Move pg_move_to_sf_move(const Position *pos, uint16_t pg_move)
+// Polyglot uses the same from/to and king-to-rook castling coordinates,
+// but promotions are 1..4 (knight..queen), with no special-move flags.
+static uint16_t book_encoding(Move m)
 {
-  Move move = (Move)pg_move;
-
-  int pt = (move >> 12) & 7;
-  if (pt)
-    return make_promotion(from_sq(move), to_sq(move), pt + 1);
-
-  // Add 'special move' flags and verify it is legal
-  ExtMove *m = (pos->st-1)->endMoves;
-  ExtMove *end = generate_legal(pos, m);
-  for (; m < end; m++)
-    if (move == (m->move & (~(3 << 14)))) //  Compare with MoveType (bit 14-15)  masked out
-      return m->move;
-
-  return 0;
+  unsigned promotion = type_of_m(m) == PROMOTION ? promotion_type(m) - 1 : 0;
+  return (uint16_t)(from_to(m) | (promotion << 12));
 }
 
-static int find_first_key(PolyBook *pb, uint64_t key)
+Move pb_probe(const PolyBook *pb, const Position *pos)
 {
-  pb->index_first = -1;
-  pb->index_count = 0;
-  pb->index_weight_count = 0;
-  pb->index_best = -1;
-  pb->index_rand = -1;
+  // Count full moves, not successful lookups. Re-analysis of a position
+  // and switching games must not consume or reset the book depth.
+  if (!pb->polyhash || game_ply() / 2 >= maxBookDepth)
+    return MOVE_NONE;
 
-  ssize_t start = 0;
-  ssize_t end = pb->keycount;
+  // The book key has no history. Let the search adjudicate a possible
+  // repetition or 50-move draw instead of playing a history-blind move.
+  if (pos->hasRepeated || rule50_count() >= 99)
+    return MOVE_NONE;
 
-  do {
-    ssize_t mid = (end + start) / 2;
-
+  Key key = polyglot_key(pos);
+  size_t first = 0, last = pb->keycount;
+  while (first < last) {
+    size_t mid = first + (last - first) / 2;
     if (from_be_u64(pb->polyhash[mid].key) < key)
-      start = mid;
-    else {
-      if (from_be_u64(pb->polyhash[mid].key) > key)
-        end = mid;
-      else {
-        start = max(mid - 4, 0);
-        end = min(mid + 4, pb->keycount);
-      }
-    }
-  } while (end - start > 8);
+      first = mid + 1;
+    else
+      last = mid;
+  }
+  if (first == pb->keycount || from_be_u64(pb->polyhash[first].key) != key)
+    return MOVE_NONE;
 
-  for (ssize_t i = start; i < end; i++)
-    if (key == from_be_u64(pb->polyhash[i].key)) {
-      pb->index_first = i;
-      while (   pb->index_first > 0
-             && key == from_be_u64(pb->polyhash[pb->index_first - 1].key))
-        pb->index_first--;
-      return get_key_data(pb);
-    }
+  // Match the encodings of already-legal root moves, including searchmoves.
+  // Never construct a speculative board state from unchecked book data.
+  const RootMoves *rm = pos->rootMoves;
+  uint16_t codes[MAX_MOVES];
+  for (int i = 0; i < rm->size; ++i)
+    codes[i] = book_encoding(rm->move[i].pv[0]);
 
-  return -1;
-}
-
-static int get_key_data(PolyBook *pb)
-{
-  int best_weight = from_be_u16(pb->polyhash[pb->index_first].weight);
-  pb->index_weight_count = best_weight;
-  uint64_t key = pb->polyhash[pb->index_first].key;
-
-  pb->index_count = 1;
-  pb->index_best = pb->index_first;
-
-  for (ssize_t i = pb->index_first + 1; i < pb->keycount; i++) {
-    if (pb->polyhash[i].key != key)
+  Move selected = MOVE_NONE;
+  unsigned best = 0;
+  uint64_t total = 0;
+  for (size_t i = first; i < pb->keycount; ++i) {
+    const struct PolyHash *record = &pb->polyhash[i];
+    if (from_be_u64(record->key) != key)
       break;
+    unsigned weight = from_be_u16(record->weight);
+    if (!weight || (useBestBookMove && weight <= best))
+      continue;
+    uint16_t code = from_be_u16(record->move);
+    int j = 0;
+    while (j < rm->size && codes[j] != code)
+      ++j;
+    if (j == rm->size)
+      continue;
 
-    pb->index_count++;
-    pb->index_weight_count += from_be_u16(pb->polyhash[i].weight);
-    if (from_be_u16(pb->polyhash[i].weight) > best_weight) {
-      best_weight = from_be_u16(pb->polyhash[i].weight);
-      pb->index_best = i;
+    // Weighted reservoir sampling. A zero weight disables the entry.
+    if (UINT64_MAX - total < weight)
+      return MOVE_NONE;
+    total += weight;
+    if (useBestBookMove || prng_rand(&sr) % total < weight) {
+      selected = rm->move[j].pv[0];
+      best = weight;
     }
   }
-
-  int rand_pos = prng_rand(&sr) % pb->index_weight_count;
-  int weight_count = 0;
-  pb->index_rand = pb->index_best;
-
-  for (ssize_t i = pb->index_first; i < pb->index_first + pb->index_count; i++) {
-    if (   rand_pos >= weight_count
-        && rand_pos < weight_count + from_be_u16(pb->polyhash[i].weight))
-    {
-      pb->index_rand = i;
-      break;
-    }
-    weight_count += from_be_u16(pb->polyhash[i].weight);
-  }
-
-  return pb->index_count;
-}
-
-static bool check_do_search(PolyBook *pb, const Position *pos)
-{
-  pb->akt_position = pieces();
-  pb->akt_anz_pieces = popcount(pb->akt_position);
-
-  Bitboard b = pb->akt_position ^ pb->last_position;
-  int n2 = popcount(b);
-
-  bool pos_changed =   n2 > 6
-                    || pb->akt_position == pb->last_position
-                    || pb->akt_anz_pieces > pb->last_anz_pieces
-                    || pb->akt_anz_pieces < pb->last_anz_pieces - 2
-                    || raw_key() == 0xB4D30CD15A43432D;
-
-  // Reset do_search and book depth counter if postion changed more
-  // than one move can do or in initial position
-  if (pos_changed) {
-    pb->book_depth_count = 0;
-    pb->do_search = true;
-  }
-
-  pb->last_position = pb->akt_position;
-  pb->last_anz_pieces = pb->akt_anz_pieces;
-
-  return pb->do_search;
-}
-
-static bool check_draw(Position *pos, Move m)
-{
-  do_move(pos, m, gives_check(pos, pos->st, m));
-  bool draw = is_draw(pos); // 64
-  undo_move(pos, m);
-
-  return draw;
+  return selected;
 }
