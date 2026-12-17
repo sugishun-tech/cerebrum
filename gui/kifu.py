@@ -378,7 +378,7 @@ class Window(QWidget):
         head.addStretch()
         self.step = label("", "muted")
         head.addWidget(self.step)
-        self._table_state = []
+        self._table_index = self._table_length = 0
         self.table = QTableWidget(0, 3)
         t = self.table
         t.setHorizontalHeaderLabels(["手数", "白", "黒"])
@@ -533,7 +533,7 @@ class Window(QWidget):
         self.stop()
         self.game = game
         self.table.setRowCount(0)
-        self._table_state.clear()
+        self._table_index = self._table_length = 0
         self.paused = review and any(self.roles.values())
         self.refresh()
 
@@ -583,24 +583,20 @@ class Window(QWidget):
     def redraw_list(self):
         t = self.table
         t.setUpdatesEnabled(False)
-        # Reuse unchanged Qt cells on every CPU turn and history step.
-        # A branch can replace the last move without changing the length.
         length, index = self.game.length, self.game.index
-        offset = int(not self.game.board.root().turn)
+        offset = int(length and not self.game.line[0][1])
         rows = (length + offset + 1) // 2 if length else 0
         t.setRowCount(rows)
-        if length < len(self._table_state) and rows and (length + offset) % 2:
+        if length < self._table_length and rows and (length + offset) % 2:
             t.takeItem(rows - 1, 2)  # shortened line ends after White
-        del self._table_state[length:]
-        for entry in self.game.notation():
-            n, side, san, ply = entry
-            state = (entry, ply == index, ply > index)
-            if ply > len(self._table_state):
-                self._table_state.append(state)
-            elif self._table_state[ply - 1] == state:
-                continue
-            else:
-                self._table_state[ply - 1] = state
+        # Only the old and new highlights, the plies between them, and any
+        # new cells can change. This includes a branch of unchanged length.
+        start = max(0, min(self._table_index, index) - 1)
+        stop = max(self._table_index, index) if index != self._table_index else start
+        if length > self._table_length:
+            stop = length
+        self._table_index, self._table_length = index, length
+        for n, side, san, ply in self.game.line[start:stop]:
             row = (ply - 1 + offset) // 2
             if (side or ply == 1) and not t.item(row, 0):
                 num = QTableWidgetItem(str(n))
@@ -639,8 +635,10 @@ class Window(QWidget):
             QTimer.singleShot(0, self.reveal_current)
 
     def reveal_current(self):
-        row = (self.game.index - 1 + (not self.game.board.root().turn)) // 2
-        current = self.table.item(row, 1 if not self.game.board.turn else 2) if row >= 0 else None
+        if not self.game.index:
+            return
+        row = (self.game.index - 1 + (not self.game.line[0][1])) // 2
+        current = self.table.item(row, 1 if not self.game.board.turn else 2)
         if current:
             self.table.doItemsLayout()
             self.table.scrollToItem(current, QAbstractItemView.PositionAtCenter)
@@ -769,7 +767,8 @@ class Window(QWidget):
 
     def text_for(self, pgn):
         if pgn:
-            return self.game.pgn(self.roles[True] or "Player", self.roles[False] or "Player")
+            return self.game.pgn(self.roles[True] or "Player", self.roles[False] or "Player",
+                                 keep_roster=True)
         return self.game.board.fen(en_passant="fen")
 
     def copy(self, pgn):

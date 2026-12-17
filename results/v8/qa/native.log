@@ -1,0 +1,32 @@
+python-chess 2.0.0, seed 2026, random 100, all960 True
+Cerebrum 0.8.0 64 BMI2: 19 UCI options
+Stockfish 19: 19 UCI options
+OK perft: 1072 python-chess divide comparisons (651952 leaf nodes), start/5, kiwipete/4
+OK tactics: rook mate, en passant mate, knight underpromotion mate, queen capture
+OK terminal & draw scores: mate, stalemate, 100/150 halfmoves, third occurrence
+OK nodestime depth, movetime and pinned-pawn stalemate
+OK Chess960: stationary king, swapping rook and king, black castle
+OK UCI: MultiPV, limits, searchmoves, 30 stop/ponder cycles, WDL tested
+PASS
+python-chess 2.0.0, seed 2026, random 128, all960 True, final True
+Cerebrum 0.8.0 64 BMI2: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=1155, position+history=121, mismatches=0/1276
+samples by bucket [(0, 10), (1, 12), (2, 9), (3, 8), (4, 23), (5, 35), (6, 43), (7, 1015)]
+PASS
+Cerebrum 0.8.0 64 BMI2: 19 UCI options
+OK delayed bestmove after limits and mate, CLI searches
+OK interrupted and one-node PVs across 1, 2, 4 workers
+OK timed forced moves, mates and explicit analysis limits
+OK synthetic clock below time reserve, explicit node cap retained
+OK separate white/black clocks, increments only on played turns
+OK decoded 25362 legal moves across 1180 positions and rejected invalid moves
+Cerebrum 0.8.0 64 BMI2: 19 UCI options
+Cerebrum 0.7.0 64 BMI2: 19 UCI options
+Cerebrum 0.8.0 64 BMI2 0 plies, us/position: 0.644 [0.653, 0.647, 0.649, 0.634, 0.641, 0.629, 0.648, 0.618]
+Cerebrum 0.7.0 64 BMI2 0 plies, us/position: 0.640 [0.645, 0.634, 0.625, 0.655, 0.686, 0.639, 0.64, 0.639]
+Cerebrum 0.8.0 64 BMI2 100 plies, us/position: 2.021 [2.043, 2.046, 2.025, 2.019, 1.972, 2.023, 1.944, 2.012]
+Cerebrum 0.7.0 64 BMI2 100 plies, us/position: 1.969 [2.334, 1.953, 1.973, 1.947, 2.071, 1.913, 1.97, 1.968]
+Cerebrum 0.8.0 64 BMI2 growing 1-100 plies, us/position: 0.752 [0.775, 0.755, 0.788, 0.744, 0.749, 0.766, 0.735, 0.594]
+Cerebrum 0.7.0 64 BMI2 growing 1-100 plies, us/position: 0.771 [0.807, 0.777, 0.796, 0.771, 0.738, 0.77, 0.729, 0.426]
+PASS

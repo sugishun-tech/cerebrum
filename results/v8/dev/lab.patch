@@ -1,0 +1,192 @@
+--- a/src/movepick.c
++++ b/src/movepick.c
+@@ -26,6 +26,7 @@
+ 
+ #include "movepick.h"
+ #include "thread.h"
++extern int trial;
+ 
+ // An insertion sort which sorts moves in descending order up to and
+ // including a given limit. The order of moves smaller than the limit is
+@@ -162,6 +163,8 @@
+     m->value =  2 * (*history)[c][move]
+               +     (*cmh)[pc][to] + (*fmh)[pc][to]
+               +     (*fmh2)[pc][to] + (*fmh3)[pc][to]
++              + (trial==4 ? (*(st-3)->history)[pc][to] : 0)
++              + (trial==8 ? pos->pawnHist[pawn_key() & 255][pc][to] : 0)
+               + 14 * PieceValue[MG][pc] * escape + 12000 * check
+               + (st->mp_ply < MAX_LPH ? min(4, st->depth / 3) * (*lph)[st->mp_ply][move] : 0);
+   }
+--- a/src/position.h
++++ b/src/position.h
+@@ -173,6 +173,8 @@
+   Score contempt;
+   int failedHighCnt;
+   int16_t correction[2][16384];
++  int16_t continuation[32768];
++  PieceToHistory pawnHist[256];
+   int16_t pieceCorrection[2][2][4096];
+ 
+   // Pointers to thread-specific tables.
+--- a/src/search.c
++++ b/src/search.c
+@@ -49,6 +49,21 @@
+ static Depth TB_ProbeDepth;
+ 
+ static int base_ct;
++int trial;
++static bool knight_fork(const Position *pos, const Stack *ss) {
++    Bitboard queens = pieces_cp(!stm(), QUEEN);
++    Bitboard knights = pieces_cp(stm(), KNIGHT);
++    if (!knights) return false;
++    while (queens) {
++        Square target = pop_lsb(&queens);
++        Bitboard dst = ss->checkSquares[KNIGHT] & attacks_from_knight(target) & ~pieces();
++        while (dst) {
++            Square to = pop_lsb(&dst);
++            if (attacks_from_knight(to) & knights) return true;
++        }
++    }
++    return false;
++}
+ 
+ // A bounded residual per side and pawn structure. No corrected values
+ // are written back into the shared static-eval field of the TT.
+@@ -66,10 +81,15 @@
+ INLINE void learn_corr(int16_t *slot, int bonus) {
+   *slot += bonus - *slot * abs(bonus) / 4096;
+ }
++INLINE unsigned raw_key_index(const Position *pos) {
++  const Stack *ss = pos->st;
++  return ((ss-2)->currentMove * 11939u + (ss-1)->currentMove) & 32767;
++}
+ INLINE Value corrected(Position *pos, Value raw) {
+   if (!PARAM(Correction)) return raw;
+   int residual = 2 * *corr_slot(pos) + *piece_corr_slot(pos,WHITE) + *piece_corr_slot(pos,BLACK);
+   int offset = residual * PARAM(Correction) / 6400;
++  if (trial==7) offset += pos->continuation[raw_key_index(pos)] / 32;
+   return clamp(raw+offset, VALUE_TB_LOSS_IN_MAX_PLY+1, VALUE_TB_WIN_IN_MAX_PLY-1);
+ }
+ 
+@@ -176,7 +196,7 @@
+ static Value value_from_tt(Value v, int ply, int r50c);
+ static void update_pv(Move *pv, Move move, Move *childPv);
+ static void update_cm_stats(Stack *ss, Piece pc, Square s, int bonus);
+-static void update_quiet_stats(const Position *pos, Stack *ss, Move move,
++static void update_quiet_stats(Position *pos, Stack *ss, Move move,
+     int bonus, Depth depth);
+ static void update_capture_stats(const Position *pos, Move move, Move *captures,
+     int captureCnt, int bonus);
+@@ -189,6 +209,7 @@
+ 
+ void search_init(void)
+ {
++  trial = getenv("TRIAL") ? atoi(getenv("TRIAL")) : 0;
+   for (int i = 1; i < MAX_MOVES; i++)
+     Reductions[i] = (21.3 + 2 * log(Threads.numThreads)) * log(i + 0.25 * log(i));
+ }
+@@ -225,6 +246,8 @@
+     stats_clear(pos->lowPlyHistory);
+     memset(pos->correction,0,sizeof pos->correction);
+     memset(pos->pieceCorrection,0,sizeof pos->pieceCorrection);
++    memset(pos->continuation,0,sizeof pos->continuation);
++    memset(pos->pawnHist,0,sizeof pos->pawnHist);
+   }
+ 
+   TB_release();
+@@ -1094,7 +1117,8 @@
+       && !(ss-1)->checkersBB
+       && !captured_piece() && !excludedMove)
+   {
+-    int bonus = clamp(-depth * 4 * ((ss-1)->staticEval + ss->staticEval - 2 * Tempo), -1000, 1000);
++    int bonus = trial==2 ? clamp(-12*((ss-1)->staticEval + ss->staticEval), -1500, 1500)
++                         : clamp(-depth * 4 * ((ss-1)->staticEval + ss->staticEval - 2 * Tempo), -1000, 1000);
+     history_update(*pos->mainHistory, !stm(), (ss-1)->currentMove, bonus);
+   }
+ 
+@@ -1178,7 +1202,7 @@
+     }
+   }
+ 
+-  if (PARAM(SearchSelective) && ss->staticEval >= beta)
++  if (trial!=3 && PARAM(SearchSelective) && ss->staticEval >= beta)
+     improving = true;
+ 
+   probCutBeta = beta + PARAM(ProbCutMargin) - PARAM(ProbCutImproving) * improving;
+@@ -1359,6 +1383,7 @@
+       } else {
+ 
+         int follow = (*cmh)[movedPiece][to_sq(move)] + (*fmh)[movedPiece][to_sq(move)];
++        if (trial==8) follow += pos->pawnHist[pawn_key() & 255][movedPiece][to_sq(move)];
+         int history = follow + 2 * (*pos->mainHistory)[stm()][from_to(move)];
+         if (!inCheck && follow < -3900 * depth) continue;
+         lmrDepth = max(0, lmrDepth + history / 7500);
+@@ -1528,6 +1553,8 @@
+              - ss->statScore / PARAM(LMRHistory);
+         }
+       }
++      if (trial==5 && !inCheck && !captureOrPromotion && ss->statScore > 0)
++        r -= 1 + (ss->statScore > 6000);
+       Depth d = clamp(newDepth - r, 1, newDepth + (r < -1 && moveCount <= 5 && ss->ply < 2 * pos->rootDepth));
+ 
+       value = -search_NonPV(pos, ss+1, -(alpha+1), d, 1);
+@@ -1668,6 +1695,7 @@
+       // Decrease all the other played quiet moves
+       for (int i = 0; i < quietCount; i++) {
+         history_update(*pos->mainHistory, stm(), quietsSearched[i], -bonus);
++        if (trial==8) cms_update(pos->pawnHist[pawn_key() & 255], moved_piece(quietsSearched[i]), to_sq(quietsSearched[i]), -bonus);
+         update_cm_stats(ss, moved_piece(quietsSearched[i]),
+             to_sq(quietsSearched[i]), -bonus);
+       }
+@@ -1721,6 +1749,7 @@
+     int diff = bestValue - ss->staticEval;
+     int bonus = clamp(diff * depth * PARAM(CorrectionRate) / 16, -768, 768);
+     learn_corr(corr_slot(pos), bonus);
++    if (trial==7) learn_corr(&pos->continuation[raw_key_index(pos)], bonus);
+     learn_corr(piece_corr_slot(pos, WHITE), bonus);
+     learn_corr(piece_corr_slot(pos, BLACK), bonus);
+   }
+@@ -1812,6 +1841,7 @@
+       && !(attacks_from_king(ss->ksq) & ~pieces_c(!stm())
+            & ~pawn_attacks_bb(pieces_cp(stm(), PAWN), stm())))
+     checks = true;
++  if (trial==1 && !InCheck && depth==0 && !checks && knight_fork(pos,ss)) checks=true;
+   if (PARAM(QSelective) && !InCheck)
+     depth = checks ? DEPTH_QS_CHECKS : DEPTH_QS_NO_CHECKS;
+   // Decide whether or not to include checks: this fixes also the type of
+@@ -1920,6 +1950,9 @@
+       }
+     }
+ 
++    if (trial==6 && InCheck && !PvNode && bestValue > VALUE_TB_LOSS_IN_MAX_PLY
++        && !is_capture_or_promotion(pos,move) && !givesCheck)
++      continue;
+     // Do not search moves with negative SEE values
+     if (    bestValue > VALUE_TB_LOSS_IN_MAX_PLY
+         && !(InCheck && PvNode) && type_of_m(move) != PROMOTION
+@@ -2097,6 +2130,8 @@
+ 
+   if (ss->checkersBB)
+     return;
++  if (trial==4 && move_is_ok((ss-3)->currentMove))
++    cms_update(*(ss-3)->history, pc, s, bonus/2);
+ 
+   if (move_is_ok((ss-4)->currentMove))
+     cms_update(*(ss-4)->history, pc, s, bonus);
+@@ -2128,7 +2163,7 @@
+ // update_quiet_stats() updates killers, history, countermove and countermove
+ // plus follow-up move history when a new quiet best move is found.
+ 
+-static void update_quiet_stats(const Position *pos, Stack *ss, Move move,
++static void update_quiet_stats(Position *pos, Stack *ss, Move move,
+     int bonus, Depth depth)
+ {
+   if (ss->killers[0] != move) {
+@@ -2138,6 +2173,7 @@
+ 
+   Color c = stm();
+   history_update(*pos->mainHistory, c, move, bonus);
++  if (trial==8) cms_update(pos->pawnHist[pawn_key() & 255], moved_piece(move), to_sq(move), bonus);
+   update_cm_stats(ss, moved_piece(move), to_sq(move), bonus);
+ 
+   if (type_of_p(moved_piece(move)) != PAWN)

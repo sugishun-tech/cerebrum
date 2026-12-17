@@ -23,12 +23,20 @@ def _check_board(board):
             raise ValueError("ポーンを進める前に相手のキングが王手を受けている")
 
 
+def _automatic_draw(board):
+    # Only used when a legal move exists. Threefold and 50 moves are
+    # claimable draws, not mandatory stops when editing a recorded game.
+    return (board.halfmove_clock >= 150 or board.is_insufficient_material()
+            or (board.halfmove_clock >= 16 and board.is_fivefold_repetition()))
+
+
 class _Mainline(chess.pgn.BaseVisitor):
     """Read the first main line directly into its board, without a PGN tree."""
 
     def begin_headers(self):
         self.headers = chess.pgn.Headers({})
         self.marker = None
+        self.in_variation = False
         return self.headers
 
     def visit_header(self, tagname, tagvalue):
@@ -39,11 +47,20 @@ class _Mainline(chess.pgn.BaseVisitor):
         self.headers[tagname] = tagvalue
 
     def end_headers(self):
-        if self.headers.get("SetUp") == "1" and "FEN" not in self.headers:
+        setup = self.headers.get("SetUp")
+        if setup == "1" and "FEN" not in self.headers:
             raise ValueError("開始局面の FEN がない")
+        if setup not in (None, "0", "1") or (
+            setup == "0" and self.headers.get("FEN", chess.STARTING_FEN) != chess.STARTING_FEN
+        ):
+            raise ValueError("開始局面の指定が不正")
 
     def begin_variation(self):
+        self.in_variation = True
         return chess.pgn.SKIP
+
+    def end_variation(self):
+        self.in_variation = False
 
     def visit_board(self, board):
         # The engine receives the root FEN and all moves. A pawn move can
@@ -59,8 +76,7 @@ class _Mainline(chess.pgn.BaseVisitor):
             raise ValueError("棋譜が長すぎる")
         # The parser can still find legal moves after an automatic draw.
         # A claimable draw, on the other hand, need not end a recorded game.
-        if (board.halfmove_clock >= 150 or board.is_insufficient_material()
-                or (board.halfmove_clock >= 16 and board.is_fivefold_repetition())):
+        if _automatic_draw(board):
             raise ValueError("自動引き分け成立後の手がある")
 
     def visit_result(self, result):
@@ -69,6 +85,9 @@ class _Mainline(chess.pgn.BaseVisitor):
         self.marker = result
 
     def result(self):
+        # An unclosed RAV makes the parser skip the rest of the main line.
+        if self.in_variation:
+            raise ValueError("変化手順の閉じ括弧がない")
         if not self.board.move_stack and not any(k in self.headers for k in ("FEN", "Event")):
             raise ValueError("読み込める棋譜が見つからない")
         result = self.marker or self.headers.get("Result", "*")
@@ -78,7 +97,9 @@ class _Mainline(chess.pgn.BaseVisitor):
             outcome = self.board.outcome()
             if outcome and outcome.result() != result:
                 raise ValueError("終局時の盤面と棋譜の結果が一致しない")
-        return self.board, result
+        roster = {key: self.headers[key] for key in ("Event", "Site", "Date", "Round", "White", "Black")
+                  if key in self.headers}
+        return self.board, result, roster
 
 
 class Game:
@@ -86,6 +107,7 @@ class Game:
         self.board = board if board is not None else chess.Board()
         self.future = []
         self.import_result = "*"
+        self.import_roster = {}
         self.line = []
         b = self.board.root()
         for move in self.board.move_stack:
@@ -97,9 +119,10 @@ class Game:
         self.line.append((number, turn, san, len(self.line) + 1))
 
     def commit(self, move):
-        if move not in self.board.legal_moves:
+        if move not in self.board.legal_moves or _automatic_draw(self.board):
             raise ValueError("この局面では指せない手")
         self.import_result = "*"
+        self.import_roster.clear()
         del self.line[self.index :]
         self._record(self.board, move)
         self.future.clear()
@@ -131,16 +154,18 @@ class Game:
         if not text:
             raise ValueError("有効な FEN または PGN を指定してほしい")
         result = "*"
-        if text.split(maxsplit=1)[0].count("/") == 7:
+        roster = {}
+        if text[0] in "12345678pnbrqkPNBRQK" and text.split(maxsplit=1)[0].count("/") == 7:
             b = chess.Board(text)
         else:
-            parsed = chess.pgn.read_game(StringIO(text), Visitor=_Mainline)
+            parsed = chess.pgn.read_game(StringIO(text, newline=None), Visitor=_Mainline)
             if not parsed:
                 raise ValueError("読み込める棋譜が見つからない")
-            b, result = parsed
+            b, result, roster = parsed
         _check_board(b)
         game = cls(b)
         game.import_result = result
+        game.import_roster = roster
         return game
 
     def outcome(self):
@@ -156,7 +181,7 @@ class Game:
             return chess.Outcome(chess.Termination.FIFTY_MOVES, None)
         return result
 
-    def pgn(self, white, black):
+    def pgn(self, white, black, *, keep_roster=False):
         # The line already contains canonical SAN. Export just its visible
         # prefix, without rebuilding a tree or replaying all moves again.
         p = chess.pgn.Game()
@@ -165,6 +190,10 @@ class Game:
         if root.ep_square is not None:
             p.headers["FEN"] = root.fen(en_passant="fen")
         p.headers.update({"Event": "Kifu Chess", "White": white, "Black": black})
+        if keep_roster:
+            # Imported player names describe the moves even while reviewing
+            # an earlier ply. A newly played branch clears the attribution.
+            p.headers.update(self.import_roster)
         outcome = self.outcome()
         result = p.headers["Result"] = (
             outcome.result() if outcome else self.import_result if not self.future else "*"

@@ -33,6 +33,7 @@ struct TimeManagement {
   TimePoint optimumTime;
   TimePoint maximumTime;
   int64_t availableNodes[2]; // Independent balances when playing both colors.
+  uint64_t ponderNodes; // Work completed before the opponent actually moved.
   int tempoNNUE;
 };
 

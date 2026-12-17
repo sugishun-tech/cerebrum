@@ -127,11 +127,33 @@ try:
     w.parse("{https://example.org} 1. e4 (1. e5) e5 2. Nf3 *")
     assert w.game.index == 3 and w.table.item(0, 1).text() == "e4"
     assert w.table.item(1, 2) is None and w.table.item(1, 1).text() == "Nf3"
+    assert Game.parse("{https://site/a/b/c/d/e} 1. e4 *").index == 1
+    # CR-only clipboard input, nested variations and escaped names. The
+    # source tags belong to the recorded players, not to the review roles.
+    tags = ('[Event "大会"]\r[Site "東京"]\r[Date "2026.01.02"]\r[Round "3"]\r'
+            '[White "A\\"B"]\r[Black "C\\\\D"]\r[Result "0-1"]\r')
+    w.parse(tags + '\r1. e4 (1. d4 (1. c4)) c5 0-1')
+    before = w.text_for(True)
+    assert w.game.index == 2 and before.startswith(tags.replace("\r", "\n"))
+    assert Game.parse(before).import_roster == w.game.import_roster
+    w.jump(1)
+    assert '[Event "大会"]' in w.text_for(True) and w.text_for(True).strip().endswith("*")
+    w.jump(2)
+    assert w.text_for(True) == before
+    w.jump(1)
+    click("e7")
+    click("e5")
+    assert '[White "Player"]' in w.text_for(True) and '[Event "大会"]' not in w.text_for(True)
+    assert w.text_for(True).strip().endswith("e5 *")
+    print("PASS PGN roster, CR lines, nested variations, review and new branch")
     for invalid in (
         '1. e4 1-0 e5',
         '[Result "0-1"]\n\n1. e4 1-0',
         '[Result "0-1"]\n[Result "1-0"]\n\n1. e4 1-0',
         '[SetUp "1"]\n\n1. e4 *',
+        '[SetUp "2"]\n\n1. e4 *',
+        f'[SetUp "0"]\n[FEN "{fen}"]\n\n71... O-O *',
+        "1. e4 (1. d4 (1. c4) d5 2. e5 1-0",
         "1. f3 e5 2. g4 Qh4# 1-0",
         '[FEN "8/7k/1K6/7Q/8/8/8/8 b - - 150 71"]\n\n71... Kg7 *',
         '[FEN "8/7k/1K6/8/8/8/8/8 b - - 0 71"]\n\n71... Kg7 *',
@@ -153,6 +175,12 @@ try:
     print("PASS PGN claims, mainline bounds, black start and history cells")
     w.parse("Nf3 Nf6 Ng1 Ng8 " * 4 + "1/2-1/2")
     assert w.finished and "5回" in w.detail.text()
+    try:
+        w.game.commit(chess.Move.from_uci("e2e4"))
+    except ValueError:
+        assert w.game.index == 16
+    else:
+        raise AssertionError("Move committed after fivefold repetition")
     w.parse('[FEN "8/7k/1K6/7Q/8/8/8/8 b - - 149 71"]\n\n71... Kg7 1/2-1/2')
     assert w.finished and "75手" in w.detail.text()
     for text in (

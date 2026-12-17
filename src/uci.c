@@ -216,6 +216,7 @@ bool position(Position *pos, char *str)
     str += skip;
   } else {
     pos_set(&trial, fen, mode);
+    trial.rootEp = epTarget;
     {
       const Position *pos = &trial; // position.h macros use this local name
       if ((attackers_to(square_of(!stm(), KING)) & pieces_c(stm())) ||
@@ -259,6 +260,8 @@ bool position(Position *pos, char *str)
       printf("info string Invalid move %.16s\n", moves);
       return false;
     }
+    trial.rootEp = (from_sq(m) ^ to_sq(m)) == 16 &&
+                   type_of_p(trial.board[from_sq(m)]) == PAWN ? to_sq(m) ^ 8 : 0;
     do_move(&trial, m, gives_check(&trial, trial.st, m));
     if (trial.st->rule50 > UINT16_MAX - MAX_PLY) return false;
     trial.gamePly++;
@@ -465,7 +468,7 @@ static void go(Position *pos, char *str, bool interactive)
   // An opponent's clock or an increment alone must not start an
   // accidentally unbounded timed search.
   if (!Limits.time[stm()] && !Limits.depth && !Limits.movetime && !Limits.mate
-      && !Limits.nodes && !Limits.infinite && !ponderMode && (clock || !interactive))
+      && !Limits.nodes && !Limits.infinite && (clock || !interactive))
     goto invalid;
   // Single-command mode has no UCI reader to receive stop or ponderhit.
   if (!interactive && (ponderMode || Limits.infinite)) goto invalid;
@@ -482,7 +485,12 @@ invalid:
 static void flip_board(Position *pos)
 {
   char fen[128], flipped[140] = "fen ", *s = fen, *out = flipped + 4;
+  // Keep a pinned double push through a round trip, even though its
+  // EP square is absent from the repetition key and normal display.
+  Square savedEp = ep_square();
+  pos->st->epSquare = pos->rootEp;
   pos_fen(pos, fen);
+  pos->st->epSquare = savedEp;
   char *ranks[8];
   for (int i = 0; i < 8; i++) {
     ranks[i] = s;
@@ -553,6 +561,7 @@ void uci_loop(int argc, char **argv)
   char *token;
 
   LOCK_INIT(Threads.lock);
+  reset_node_clocks();
 
   // Threads.searching is only read and set by the UI thread.
   // The UI thread uses it to know whether it must still call
@@ -617,6 +626,10 @@ void uci_loop(int argc, char **argv)
     } else if (!strcmp(token, "ponderhit")) {
       LOCK(Threads.lock);
       if (Threads.searching && Threads.ponder) {
+        // Keep the full amount of search in UCI telemetry, but debit
+        // only work performed on our own clock. uci_wait_bestmove()
+        // acquires this lock before committing the synthetic balance.
+        Time.ponderNodes = threads_nodes_searched();
         Threads.ponder = false;
         if (Threads.stopOnPonderhit)
           Threads.stop = true;
@@ -645,6 +658,7 @@ void uci_loop(int argc, char **argv)
       stop_search();
       uci_process_settings();
       search_clear();
+      reset_node_clocks();
     } else if (!strcmp(token, "go")) {
       stop_search();
       go(&pos, str, argc == 1);

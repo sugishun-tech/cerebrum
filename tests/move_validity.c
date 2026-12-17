@@ -18,7 +18,8 @@ static uint8_t legal[65536];
 int main(void)
 {
   char fen[256];
-  size_t positions = 0;
+  size_t positions = 0, counts = 0;
+  ExtMove scratch[MAX_MOVES], reference[MAX_MOVES];
   Position *pos = &board;
   psqt_init();
   bitboards_init();
@@ -28,6 +29,11 @@ int main(void)
   while (fgets(fen, sizeof fen, stdin)) {
     pos_set(pos, fen, true);
     const ExtMove *end = generate_legal(pos, moves);
+    if (count_legal(pos, scratch) != end - moves) {
+      fprintf(stderr, "Wrong root count: %s", fen);
+      return 1;
+    }
+    ++counts;
     memset(legal, 0, sizeof legal);
     for (ExtMove *p = moves; p != end; ++p)
       legal[p->move] = 1;
@@ -48,6 +54,11 @@ int main(void)
         fprintf(stderr, "Wrong checkers: %s move %04x\n", fen, p->move);
         return 1;
       }
+      if (count_legal(pos, scratch) != generate_legal(pos, reference) - reference) {
+        fprintf(stderr, "Wrong child count: %s move %04x\n", fen, p->move);
+        return 1;
+      }
+      ++counts;
       undo_move(pos, p->move);
       if (raw_key() != before) {
         fprintf(stderr, "Wrong restored key: %s move %04x\n", fen, p->move);
@@ -58,6 +69,7 @@ int main(void)
   }
   if (!positions || ferror(stdin))
     return 1;
+  printf("Compared %zu leaf counts with legal lists\n", counts);
   printf("Checked %zu positions and %zu 16-bit move candidates\n",
          positions, positions * 65536);
   return 0;

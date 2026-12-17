@@ -79,6 +79,31 @@ def test(e, folder):
         load(record(board, encoded, 3))
         probe(board, expected)
 
+    # Pinned EP is irrelevant for repetition but included by Polyglot.
+    before = chess.Board("8/5p2/8/r5PK/8/8/8/4k3 b - - 0 1")
+    for board, push, move in ((before.copy(), "f7f5", "h5h6"),
+                              (before.mirror(), "f2f4", "h4h3")):
+        history = "fen " + board.fen() + " moves " + push
+        board.push_uci(push)
+        require(board.has_pseudo_legal_en_passant() and not board.has_legal_en_passant(),
+                board.fen())
+        load(record(board, move, 1))
+        for setup in ("fen " + board.fen(en_passant="fen"), history, history):
+            result, lines = e.search(setup, "depth 1")
+            require(result == move and not any("info depth " in s for s in lines), lines)
+        e.send("flip\nflip\ngo depth 1")
+        lines = e.until("bestmove ")
+        require(lines[-1].split()[1] == move and not any("info depth " in s for s in lines),
+                lines)
+        # Removing the EP file now produces a different book key.
+        probe(board)
+    # A double push without a possible capturing pawn contributes no EP key.
+    after = initial.copy()
+    after.push_uci("e2e4")
+    load(record(after, "b7b6", 1))
+    result, lines = e.search("startpos moves e2e4", "depth 1")
+    require(result == "b7b6" and not any("info depth " in s for s in lines), lines)
+
     # BookDepth follows the FEN fullmove number, independent of call order.
     late = initial.copy()
     late.fullmove_number = 2

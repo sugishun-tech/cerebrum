@@ -1,0 +1,16 @@
+testing 
+PASS 24 large LEB128 blocks including split pairs, tails and truncation
+PASS all 32 LEB128 offsets for pairs, triples and overflow
+PASS signed LEB128 int16 domain, truncation, overflow and all two-byte inputs
+testing -DSFNET_NO_AVX512
+PASS 24 large LEB128 blocks including split pairs, tails and truncation
+PASS all 32 LEB128 offsets for pairs, triples and overflow
+PASS signed LEB128 int16 domain, truncation, overflow and all two-byte inputs
+testing -DSFNET_SCALAR
+PASS 24 large LEB128 blocks including split pairs, tails and truncation
+PASS all 32 LEB128 offsets for pairs, triples and overflow
+PASS signed LEB128 int16 domain, truncation, overflow and all two-byte inputs
+testing -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie
+PASS 24 large LEB128 blocks including split pairs, tails and truncation
+PASS all 32 LEB128 offsets for pairs, triples and overflow
+PASS signed LEB128 int16 domain, truncation, overflow and all two-byte inputs

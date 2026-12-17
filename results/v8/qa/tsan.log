@@ -1,0 +1,25 @@
+nn-1a298aa575a0.nnue: OK
+Cerebrum 0.8.0 64: 19 UCI options
+OK position rollback, replay ring, repetition, promotion and castles
+OK KQvK, KRvK and KPK draw replies for both colors, bench current history
+OK 12 impossible FENs rejected, 6 genuine checks accepted
+OK live Chess960 castling notation for both wings and colors
+OK invalid go arguments, mixed-case options and rejected option values
+OK infinite and ponder lifecycle, single-command mode terminates
+Cerebrum 0.8.0 64 stderr: 
+Position: 1/1 (6k1/8/8/8/Q7/8/8/1K6 b - - 7 4)
+
+===========================
+Total time (ms) : 1
+Nodes searched  : 6
+Nodes/second    : 6000
+
+PASS
+Cerebrum 0.8.0 64: 19 UCI options
+OK delayed bestmove after limits and mate, CLI searches
+OK interrupted and one-node PVs across 1, 2, 4 workers
+OK timed forced moves, mates and explicit analysis limits
+OK synthetic clock below time reserve, explicit node cap retained
+OK separate white/black clocks, increments only on played turns
+OK decoded 614 legal moves across 28 positions and rejected invalid moves
+PASS

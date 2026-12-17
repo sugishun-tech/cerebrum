@@ -13,7 +13,7 @@ static bool decode(uint32_t bytes, size_t n) {
     return leb(&r, out, n, 16) && !r.left;
 }
 
-// The large-block decoder reads eight input bytes at a time. Exercise
+// The vector decoders read 8 or 32 input bytes at a time. Exercise
 // both phases of pair crossings, tails, and a scalar-only third byte.
 static void groups(void) {
     enum { N = 8199 };
@@ -50,8 +50,40 @@ static void groups(void) {
     puts("PASS 24 large LEB128 blocks including split pairs, tails and truncation");
 }
 
+// Place a pair or triple at each offset in a 32-byte block. A leading
+// continuation at offset 31 must not be lost on fallback or truncation.
+static void crossings(void) {
+    enum { N = 4096 };
+    static uint8_t data[21+N+2] = "COMPRESSED_LEB128";
+    static int16_t out[N+1];
+    for (unsigned offset = 0; offset < 32; ++offset) {
+        unsigned at = 32 + offset;
+        for (unsigned length = 2; length <= 3; ++length) {
+            memset(data+21, 0, N+2);
+            uint8_t *p = data+21+at;
+            p[0] = 0x80;
+            p[1] = length == 2 ? 0x7f : 0x80;
+            if (length == 3) p[2] = 0x7e;
+            uint32_t bytes = N + length - 1;
+            memcpy(data+17, &bytes, 4);
+            Reader r = {data, 21+bytes};
+            out[N] = 1234;
+            assert(leb(&r, out, N, 16) && !r.left && out[N] == 1234);
+            for (unsigned j = 0; j < N; ++j)
+                assert(out[j] == (j != at ? 0 : length == 2 ? -128 : INT16_MIN));
+            if (length == 3) {
+                p[2] = 2; // +32768
+                r = (Reader){data, 21+bytes};
+                assert(!leb(&r, out, N, 16));
+            }
+        }
+    }
+    puts("PASS all 32 LEB128 offsets for pairs, triples and overflow");
+}
+
 int main(void) {
     groups();
+    crossings();
     uint8_t *p = buf+21;
     for (int x=INT16_MIN; x<=INT16_MAX; ++x) {
         int v=x;

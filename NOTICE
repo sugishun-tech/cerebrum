@@ -1,4 +1,4 @@
-Cerebrum 0.7.0, 2026-12-17. Distributed under GNU GPL version 3 (LICENSE).
+Cerebrum 0.8.0, 2026-12-17. Distributed under GNU GPL version 3 (LICENSE).
 This is an independent modified engine. It is not an official Stockfish release.
 All copyright notices and permissions of upstream authors are retained.
 
@@ -83,3 +83,13 @@ in results/v7/dev/experiments.patch was inspired by Stockfish 19 search.
 Recorded trials use Stockfish 19 as a separate executable. No network
 weights, Syzygy tables or engine binaries are bundled in the source ZIP.
 See CHANGELOG.md and docs/results-v7.md.
+
+Cerebrum 0.8.0 changes (2026-12-17) relative to sugishun-tech/cerebrum
+4651fa3b5cf5886b57566531c11277cd17af1dbe:
+Copyright (C) 2026 The Cerebrum contributors. The engine changes cover
+root draws by repetition, clock handling, Polyglot keys, perft leaf counts,
+and an AVX-512 VBMI2 decoder for signed 16-bit network weights. Kifu Chess
+updates PGN handling, history navigation and UCI reporting. Stockfish 19
+was used externally for games and analysis. Experimental search changes
+are separate patches in results/v8/dev. The source archive contains no
+engine binaries, Syzygy tables or network weights. See docs/results-v8.md.

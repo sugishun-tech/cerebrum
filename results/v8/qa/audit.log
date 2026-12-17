@@ -1,0 +1,29 @@
+PASS base.pgn: 128 games, 64 openings, +23 =65 -40, score 43.359%, faults 0
+PASS baseclock.pgn: 96 games, 48 openings, +20 =62 -14, score 53.125%, faults 0
+PASS clock.pgn: 96 games, 48 openings, +4 =75 -17, score 43.229%, faults 0
+PASS deep.pgn: 64 games, 32 openings, +3 =51 -10, score 44.531%, faults 0
+PASS duel.pgn: 192 games, 96 openings, +22 =149 -21, score 50.260%, faults 0
+PASS fish.pgn: 128 games, 64 openings, +23 =65 -40, score 43.359%, faults 0
+PASS newcheck.pgn: 128 games, 64 openings, +12 =90 -26, score 44.531%, faults 0
+PASS newfinal.pgn: 288 games, 144 openings, +35 =206 -47, score 47.917%, faults 0
+PASS oldcheck.pgn: 128 games, 64 openings, +17 =95 -16, score 50.391%, faults 0
+PASS oldfinal.pgn: 288 games, 144 openings, +37 =204 -47, score 48.264%, faults 0
+Total verified games 1536
+PASS base-turns.csv: 63 decisive games, {'alternative': 60, 'no_gain': 3}
+PASS fish-turns.csv: 63 decisive games, {'alternative': 60, 'no_gain': 3}
+PASS deep-turns.csv: 13 decisive games, {'alternative': 8, 'no_gain': 5}
+PASS baseclock-turns.csv: 34 decisive games, {'alternative': 29, 'no_gain': 5}
+PASS clock-turns.csv: 21 decisive games, {'alternative': 20, 'no_gain': 1}
+PASS oldcheck-turns.csv: 33 decisive games, {'alternative': 30, 'no_gain': 3}
+PASS newcheck-turns.csv: 38 decisive games, {'alternative': 34, 'no_gain': 4}
+PASS oldfinal-turns.csv: 84 decisive games, {'alternative': 77, 'no_gain': 7}
+PASS newfinal-turns.csv: 82 decisive games, {'alternative': 77, 'no_gain': 5}
+PASS duel-turns.csv: 43 decisive games, {'alternative': 37, 'no_gain': 6}
+Total: 474 decisive games, 432 alternatives
+PASS fish-replay.csv: 60 replay pair(s), 38 original losses reproduced
+PASS depths.csv: {'loss': 114, 'win': 66} probes, agreements {('loss', 7000): 12, ('loss', 35000): 29, ('loss', 140000): 28, ('win', 7000): 15, ('win', 35000): 18, ('win', 140000): 19}
+PASS base-recheck.csv: 60 actual replies
+PASS fish-recheck.csv: 60 actual replies
+Identical games at 7000 nodes: 128
+PASS 256 unique clock openings matched by side and order
+PASS iterations.csv: 60 complete traces

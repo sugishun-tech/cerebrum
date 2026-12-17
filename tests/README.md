@@ -11,7 +11,7 @@ make -j4 test
 
 ## C の単体試験
 
-`make test-core` は各試験を `build/` に生成して実行する。`board.py --corpus` による局面生成に Python を使う。表にある件数は [0.7.0 の実行記録](../results/v7/qa/test.log) に基づく。
+`make test-core` は各試験を `build/` に生成して実行する。`board.py --corpus` による局面生成に Python を使う。表にある件数は [0.8.0 の実行記録](../results/v8/qa/test.log) に基づく。
 
 | 試験 | 検査内容 |
 |---|---|
@@ -80,18 +80,18 @@ python3 tests/kxk_syzygy.py "$TB" --rook
 
 ## 局面集と対局記録
 
-[対局条件](../docs/match.md) に従い、開発用の v2 と検証用の v3・v4 を個別に検査する。`check_matches.py` は指定ディレクトリ直下の PGN を再生し、先後交替、合法性、終局理由、CSV・JSON の得点と件数を照合する。時計や探索を再実行する手順は [0.7.0 の検証報告](../docs/results-v7.md) を参照。
+[対局条件](../docs/match.md) に従い、開発用の v2 と検証用の v3・v4 を個別に検査する。`check_matches.py` は指定ディレクトリ直下の PGN を再生し、先後交替、合法性、終局理由、CSV・JSON の得点と件数を照合する。時計や探索を再実行する手順は [0.8.0 の検証報告](../docs/results-v8.md) を参照。
 
 ```sh
 python3 tools/generate_openings.py
 python3 tools/generate_openings.py --fresh
 python3 tools/generate_openings.py --v4
-python3 tools/check_matches.py results/v7
-python3 tools/check_turns.py results/v7
-python3 tools/screen_stats.py results/v7/dev/*.csv
+python3 tools/check_matches.py results/v8
+python3 tools/check_turns.py results/v8
+python3 tools/screen_stats.py results/v8/dev/t*.csv results/v8/dev/confirm13.csv
 ```
 
-過去の対局の検査には引数を `results/v4`、`results/v5`、`results/release`、`results/v6` に変える。0.5.0 の試作版と最終版では `python3 tools/check_turns.py results/v5` と `python3 tools/check_turns.py results/release` で読み筋、手番、得点も照合できる。
+過去の対局の検査には引数を `results/v4`、`results/v5`、`results/release`、`results/v6`、`results/v7` に変える。0.5.0 の試作版と最終版では `python3 tools/check_turns.py results/v5` と `python3 tools/check_turns.py results/release` で読み筋、手番、得点も照合できる。
 
 ## check.py
 
@@ -109,6 +109,14 @@ python3 tools/screen_stats.py results/v7/dev/*.csv
 ## nnue.py
 
 `eval` の手番側の整数値を Stockfish 19 と照合する。初期配置、Chess960、駒数を変えた局面、ランダムな対局から選ぶ。王手中の局面は参照側が数値を返さないため省く。8 種類の駒数区分を網羅し、履歴がある場合は最終 FEN と初期 FEN ＋指し手履歴の両方を比較する。`--final` で白側の丸め後の最終静的評価も照合できる。探索中の差分キャッシュや最善手の一致はこの試験の対象外。
+
+## 0.8.0 の追加試験
+
+- [draw_replies.py](draw_replies.py) は、相手が次に反復を申告できる手と勝ちを維持する手を含む 3 駒局面を選び、外部の WDL 表と照合する。対局履歴を必ず渡す。[protocol.py](protocol.py) と [board.py](board.py) に外部ファイル不要の回帰例もある。
+- [move_validity.c](move_validity.c) は最終段の高速な手数計算を通常の合法手リストと比較する。[nnue_leb.c](nnue_leb.c) は 32 通りの開始位置で復号の境界を検査する。
+- [uci_limits.py](uci_limits.py) は唯一手、1 手詰み、明示的な探索上限、先読み中の課金、ハッシュ消去の影響を確認する。[polybook.py](polybook.py) はピンされたポーンがある場合の定跡キーを含む。
+- [test_history.py](../gui/test_history.py) は前進、後退、分岐を含む棋譜表と全手順を照合する。[clock_review.py](../tools/clock_review.py) は新旧の実戦で最初に着手が異なる時点、最初の唯一手、敗戦の分岐候補を半手単位で記録する。該当なしは 0。
+- [再現手順と測定条件](../docs/results-v8.md) に比較対象、必要なファイル、実行例をまとめた。
 
 ## 0.7.0 の追加試験
 

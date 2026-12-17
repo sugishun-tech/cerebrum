@@ -1,0 +1,80 @@
+--- a/src/search.c
++++ b/src/search.c
+@@ -49,6 +49,7 @@
+ static Depth TB_ProbeDepth;
+ 
+ static int base_ct;
++static int trial;
+ 
+ // A bounded residual per side and pawn structure. No corrected values
+ // are written back into the shared static-eval field of the TT.
+@@ -189,6 +190,7 @@
+ 
+ void search_init(void)
+ {
++  trial = getenv("TRIAL") ? atoi(getenv("TRIAL")) : 0;
+   for (int i = 1; i < MAX_MOVES; i++)
+     Reductions[i] = (21.3 + 2 * log(Threads.numThreads)) * log(i + 0.25 * log(i));
+ }
+@@ -632,10 +634,11 @@
+       // Start with a small aspiration window and, in the case of a fail
+       // high/low, re-search with a bigger window until we're not failing
+       // high/low anymore.
++      bool rescue = false;
+       pos->failedHighCnt = 0;
+       while (true) {
+         Depth adjustedDepth = max(1, pos->rootDepth - pos->failedHighCnt - searchAgainCounter);
+-        bestValue = search_PV(pos, ss, alpha, beta, adjustedDepth);
++        bestValue = search_PV(pos, ss, alpha, beta, max(1, adjustedDepth - rescue));
+ 
+         // Bring the best move to the front. It is critical that sorting
+         // is done with a stable algorithm because all the values but the
+@@ -670,6 +673,10 @@
+           // before spending another wide search on the same move.
+           beta = alpha;
+           alpha = max(bestValue - delta, -VALUE_INFINITE);
++          if (trial==9 && !rescue && pos->rootDepth >= 7)
++            rescue = true;
++          if (trial==10)
++            alpha = max(bestValue - 4 * delta, -VALUE_INFINITE);
+ 
+           pos->failedHighCnt = 0;
+           if (pos->threadIdx == 0)
+@@ -678,6 +685,10 @@
+           alpha = max(beta - delta, alpha);
+           beta = min(bestValue + delta, VALUE_INFINITE);
+           pos->failedHighCnt++;
++          rescue=false;
++        } else if (rescue) {
++          rescue=false;
++          continue;
+         } else
+           break;
+ 
+@@ -1592,6 +1603,8 @@
+         }
+ 
+       rm->effort += load_rlx(pos->nodes) - before;
++      if (trial==11 && moveCount == 1 && value <= alpha && depth>=6 && abs(value)<VALUE_KNOWN_WIN)
++        depth--;
+       // PV move or new best move ?
+       if (moveCount == 1 || value > alpha) {
+         rm->score = value;
+@@ -1812,6 +1825,17 @@
+       && !(attacks_from_king(ss->ksq) & ~pieces_c(!stm())
+            & ~pawn_attacks_bb(pieces_cp(stm(), PAWN), stm())))
+     checks = true;
++  if (trial==12 && !InCheck && (depth==0 || type_of_p(captured_piece())==QUEEN) && !checks && pieces_cp(stm(),KNIGHT)) {
++    Bitboard queens = pieces_cp(!stm(), QUEEN);
++    while (queens && !checks) {
++        Square target = pop_lsb(&queens);
++        Bitboard dst = ss->checkSquares[KNIGHT] & attacks_from_knight(target) & ~pieces();
++        while (dst && !checks) {
++            Square to = pop_lsb(&dst);
++            checks = (attacks_from_knight(to) & pieces_cp(stm(),KNIGHT)) != 0;
++        }
++    }
++  }
+   if (PARAM(QSelective) && !InCheck)
+     depth = checks ? DEPTH_QS_CHECKS : DEPTH_QS_NO_CHECKS;
+   // Decide whether or not to include checks: this fixes also the type of

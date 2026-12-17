@@ -214,6 +214,9 @@ for line in sys.stdin:
         self.assertEqual(_summary("info depth 20 score mate 2", chess.BLACK), "深さ 20  ·  #-2")
         self.assertFalse(_summary("info depth 4 score cp 20 lowerbound", chess.BLACK))
         self.assertFalse(_summary("info depth 4 multipv 2 score cp 20", chess.WHITE))
+        self.assertFalse(_summary("info depth 4 string old score cp 999", chess.WHITE))
+        self.assertEqual(_summary("info depth 4 score cp 15 string lowerbound multipv 2",
+                                  chess.BLACK), "深さ 4  ·  -0.15")
 
     def test_real(self):
         if not binaries:

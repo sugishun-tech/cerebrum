@@ -1,0 +1,8 @@
+Cerebrum 0.8.0 64 BMI2: 19 UCI options
+OK Chess960 king/rook paths and legal replies in 3954 positions
+OK file-specific Chess960 rights and incremental key
+OK halfmove clock 255→256 and four insufficient material cases
+OK independent WDL fallback after DTZ load failure
+OK WDL/DTZ root draws, third occurrence, mate on halfmove 100 and wrong material
+Cerebrum 0.8.0 64 BMI2 stderr: Invalid table header or material: KQvK.rtbw
+

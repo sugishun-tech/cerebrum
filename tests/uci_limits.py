@@ -98,6 +98,30 @@ def interrupted(e):
     print("OK interrupted and one-node PVs across 1, 2, 4 workers")
 
 
+def obvious_choices(e):
+    # First game in the 0.7.0 reference match, after 108 plies.
+    forced = "fen 7k/6rP/8/p2R3R/P4r1K/8/8/8 w - - 8 55"
+    for position, expected in [(forced, "h4h3"), ("fen " + KNIGHT_MATE, "f7f8n"),
+                               ("fen " + EP_MATE, "f5g6")]:
+        e.send("ucinewgame")
+        e.ready()
+        move, lines = e.search(position, "wtime 10000 btime 10000")
+        pv = [line for line in lines if " pv " in line]
+        require(move == expected and len(pv) == 1 and pv[0].startswith("info depth 1 ")
+                and " score " in pv[0], (move, pv))
+    # Even with an explicit depth a managed clock can hit the pre-existing
+    # 2 ms forced-move allowance first. A synthetic clock removes scheduling
+    # jitter and sanitizer overhead from this check.
+    e.option("nodestime", 1000)
+    e.send("ucinewgame")
+    e.ready()
+    for position, limits in [(forced, "depth 4"), ("startpos", "depth 4 searchmoves e2e4")]:
+        move, lines = e.search(position, "wtime 10000 " + limits)
+        require(any(line.startswith("info depth 4 ") for line in lines), lines)
+    e.option("nodestime", 0)
+    print("OK timed forced moves, mates and explicit analysis limits")
+
+
 def small_clock(e):
     # Synthetic time makes the test independent of scheduling and CPU speed.
     e.option("nodestime", 1000)
@@ -119,6 +143,18 @@ def small_clock(e):
         _, lines = e.search(root, "wtime 1 btime 10000 nodes 1000")
         require(counted(lines) == expected, lines[-4:])
 
+    # Clearing evaluation data in the same game must preserve both
+    # balances. Resetting either clock here would accept a new 10s budget.
+    e.send("ucinewgame")
+    for root in ("startpos", "startpos moves e2e4"):
+        _, lines = e.search(root, "wtime 1 btime 1 nodes 1000")
+        require(counted(lines) == 1, lines[-4:])
+    e.option("Clear Hash")
+    e.ready()
+    for root in ("startpos", "startpos moves e2e4"):
+        _, lines = e.search(root, "wtime 10000 btime 10000 nodes 1000")
+        require(counted(lines) == 1, lines[-4:])
+
     # Only a ponderhit can turn a ponder into a move earning an increment.
     for flag, release, expected in (("ponder", "stop", 1), ("infinite", "stop", 1),
                                     ("ponder", "ponderhit", 1000)):
@@ -131,6 +167,21 @@ def small_clock(e):
         e.until("bestmove ")
         _, lines = e.search("startpos", "wtime 1 nodes 1000")
         require(counted(lines) == expected, (flag, release, lines[-4:]))
+
+    # Ponder work can exceed our entire remaining clock while the
+    # opponent is thinking. A correct prediction still costs zero if
+    # all the work was done before the hit. Use a fresh budget of
+    # 20,000 synthetic nodes and wait until the cap parks the worker.
+    e.send("ucinewgame")
+    e.ready()
+    e.send("position startpos")
+    e.send("go ponder wtime 20 nodes 21000")
+    while counted(e.until("info depth ")) < 21000:
+        pass
+    e.send("ponderhit")
+    e.until("bestmove ")
+    _, lines = e.search("startpos", "wtime 20 nodes 7")
+    require(counted(lines) == 7, lines[-4:])
 
     # Checkmate does not credit the player who cannot move.
     e.send("ucinewgame")
@@ -214,6 +265,7 @@ if __name__ == "__main__":
         engine.init()
         holds(engine)
         interrupted(engine)
+        obvious_choices(engine)
         small_clock(engine)
         decoder(engine, args.full)
     if args.compare:

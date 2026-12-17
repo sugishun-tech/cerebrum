@@ -156,6 +156,7 @@ struct Position {
   Key rootKeyFlip;
   uint16_t gamePly;
   bool hasRepeated;
+  uint8_t rootEp; // Last double push before legal EP filtering, for Polyglot.
 
   ExtMove *moveList;
 

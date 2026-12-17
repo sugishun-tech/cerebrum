@@ -1,0 +1,46 @@
+Cerebrum 0.8.0 64: 19 UCI options
+OK position rollback, replay ring, repetition, promotion and castles
+OK KQvK, KRvK and KPK draw replies for both colors, bench current history
+OK 12 impossible FENs rejected, 6 genuine checks accepted
+OK live Chess960 castling notation for both wings and colors
+OK invalid go arguments, mixed-case options and rejected option values
+OK infinite and ponder lifecycle, single-command mode terminates
+Cerebrum 0.8.0 64 stderr: 
+Position: 1/1 (6k1/8/8/8/Q7/8/8/1K6 b - - 7 4)
+
+===========================
+Total time (ms) : 1
+Nodes searched  : 6
+Nodes/second    : 6000
+
+PASS
+Cerebrum 0.8.0 64: 19 UCI options
+OK Chess960 king/rook paths and legal replies in 140 positions
+OK file-specific Chess960 rights and incremental key
+OK halfmove clock 255→256 and four insufficient material cases
+OK independent WDL fallback after DTZ load failure
+OK WDL/DTZ root draws, third occurrence, mate on halfmove 100 and wrong material
+Cerebrum 0.8.0 64 stderr: Invalid table header or material: KQvK.rtbw
+
+Cerebrum 0.8.0 64: 19 UCI options
+OK exact single-thread node budgets in 20 searches
+OK capture underpromotion at the horizon and interrupted root depth
+OK defended contact check and smothered mate, both colors
+OK queen sacrifice, smothered mate and checking knight fork in both orientations
+OK 9 independent tactical decisions from wins and losses
+OK 12 mates within 8 nodes and root move restrictions
+OK pinned piece stalemates, mate on halfmove 100, KPK corner draws
+OK 36 unique shortest KQvK moves and complete legal mating lines
+OK 3 MultiPV searches with legal continuations
+PASS
+Cerebrum 0.8.0 64: 19 UCI options
+OK delayed bestmove after limits and mate, CLI searches
+OK interrupted and one-node PVs across 1, 2, 4 workers
+OK timed forced moves, mates and explicit analysis limits
+OK synthetic clock below time reserve, explicit node cap retained
+OK separate white/black clocks, increments only on played turns
+OK decoded 614 legal moves across 28 positions and rejected invalid moves
+PASS
+Cerebrum 0.8.0 64: 19 UCI options
+OK Polyglot weights, invalid records, move filters, special moves, depth and history
+PASS

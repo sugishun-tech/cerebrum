@@ -1,0 +1,6 @@
+python-chess 2.0.0, seed 2026, random 4000, all960 True, final True
+Cerebrum 0.8.0 64 BMI2: 19 UCI options
+Stockfish 19: 19 UCI options
+positions=4814, position+history=3780, mismatches=0/8594
+samples by bucket [(0, 10), (1, 12), (2, 10), (3, 89), (4, 474), (5, 866), (6, 912), (7, 2441)]
+PASS

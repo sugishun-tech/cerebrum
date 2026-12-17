@@ -36,6 +36,7 @@ ExtMove *generate_quiet_checks(const Position *pos, ExtMove *list);
 ExtMove *generate_evasions(const Position *pos, ExtMove *list);
 ExtMove *generate_non_evasions(const Position *pos, ExtMove *list);
 ExtMove *generate_legal(const Position *pos, ExtMove *list);
+unsigned count_legal(const Position *pos, ExtMove *scratch);
 
 #endif
 

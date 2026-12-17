@@ -141,6 +141,8 @@ def check_tablebase_history(e):
                 (start + " w - - 99 1", "a2a1", True),
                 (start + " b - - 99 1", "g1f1", True),
                 (start + " w - - 0 1 moves" + before_return, "h1g1", False),
+                (start + " w - - 0 1 moves a2b2 g1h1", "b2a2", False),
+                (start + " w - - 0 1 moves" + cycle + " a2b2 g1h1", "b2a2", True),
                 (start + " w - - 0 1 moves" + cycle + before_return, "h1g1", True),
                 ("7k/8/6K1/8/8/8/8/1Q6 w - - 99 1", "b1b8", False),
             ]:

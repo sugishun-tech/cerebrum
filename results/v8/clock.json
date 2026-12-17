@@ -1,0 +1,96 @@
+{
+  "settings": {
+    "engine": "./cerebrum-native",
+    "baseline": "../sf",
+    "arg_a": [],
+    "set_a": [],
+    "arg_b": [],
+    "set_b": [],
+    "games": 96,
+    "threads": 1,
+    "hash": 16,
+    "jobs": 2,
+    "nodes": null,
+    "tc": "1+0.01",
+    "time_ratio": 1.0,
+    "max_plies": 512,
+    "suite": "v4",
+    "pairs_unique": true,
+    "seed": 83001,
+    "out": "results/v8/clock",
+    "sprt": null,
+    "force": false,
+    "reuse_processes": true
+  },
+  "chess_version": "2.0.0",
+  "sha256_a": "9d978fcdb39598e236080785216f0d147bc5a1299f6935110861be48bc5efcab",
+  "sha256_b": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "sha256_openings": "a040d3105a0b8e5c798ad59940eea014957b53139997763fd1187a8c2972b683",
+  "opening_count": 256,
+  "sampling": "fixed without replacement",
+  "pairs": 48,
+  "pentanomial": [
+    0,
+    16,
+    29,
+    3,
+    0
+  ],
+  "score": 0.4322916666666667,
+  "elo": -47.33936222581986,
+  "score_ci95": [
+    0.2518668525505148,
+    0.6259678216576393
+  ],
+  "elo_ci95": [
+    -189.12315294211507,
+    89.45721679184506
+  ],
+  "pair_variance": 0.020583998226950357,
+  "wins": 4,
+  "draws": 75,
+  "losses": 17,
+  "terminations": {
+    "insufficient_material": 19,
+    "fifty_moves": 5,
+    "threefold_repetition": 48,
+    "checkmate": 21,
+    "stalemate": 3
+  },
+  "engines": {
+    "A": {
+      "moves": 6164,
+      "infos": 6164,
+      "ms": 119299.68106399974,
+      "depth": 83722,
+      "nps": 4734116632,
+      "nodes": 87146093,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Cerebrum 0.8.0 64 BMI2",
+      "mean_depth": 13.58241401687216,
+      "mean_nps": 768026.7086307593,
+      "mean_ms": 19.35426363789743
+    },
+    "B": {
+      "moves": 6166,
+      "infos": 6166,
+      "ms": 117017.4027529174,
+      "depth": 78095,
+      "nps": 5188610188,
+      "nodes": 85442627,
+      "faults": 0,
+      "timeouts": 0,
+      "failures": 0,
+      "illegal": 0,
+      "name": "Stockfish 19",
+      "mean_depth": 12.665423289004217,
+      "mean_nps": 841487.2182938696,
+      "mean_ms": 18.97784670011635
+    }
+  },
+  "distinct_openings": 48,
+  "finished": true
+}

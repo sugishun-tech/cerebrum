@@ -1,0 +1,8 @@
+Cerebrum 0.8.0 64: 19 UCI options
+OK delayed bestmove after limits and mate, CLI searches
+OK interrupted and one-node PVs across 1, 2, 4 workers
+OK timed forced moves, mates and explicit analysis limits
+OK synthetic clock below time reserve, explicit node cap retained
+OK separate white/black clocks, increments only on played turns
+OK decoded 614 legal moves across 28 positions and rejected invalid moves
+PASS

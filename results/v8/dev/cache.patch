@@ -1,0 +1,40 @@
+--- a/src/sfnet.c
++++ b/src/sfnet.c
+@@ -47,6 +47,7 @@
+ static void select_kernels(void);
+ static uint64_t generation;
+ static bool initialized;
++static int span=2, weight=0;
+ 
+ typedef struct { const uint8_t *ptr; size_t left; } Reader;
+ 
+@@ -257,6 +258,8 @@
+         free(next);
+         return false;
+     }
++    if (getenv("SPAN")) span=atoi(getenv("SPAN"));
++    if (getenv("WEIGHT")) weight=atoi(getenv("WEIGHT"));
+     if (!initialized) {
+         sf_features_init();
+         select_kernels();
+@@ -329,7 +332,10 @@
+     __m512i a = _mm512_loadu_si512(entry->snapshot + OFFSET);
+     __m512i b = _mm512_loadu_si512(pos->board);
+     Bitboard changed = _mm512_cmpneq_epi8_mask(a,b);
+-    return changed & pieces_p(KING) ? 65 : popcount(changed);
++    if (changed & pieces_p(KING)) return 65;
++    Bitboard p;
++    memcpy(&p,entry->snapshot + PAWN*sizeof(Bitboard),sizeof p);
++    return popcount(changed) + weight * popcount(p ^ pieces_p(PAWN));
+ #else
+     Bitboard b[KING+1], old_white;
+     memcpy(b, entry->snapshot, sizeof b);
+@@ -716,7 +722,7 @@
+     // differs in at most the two squares of an ordinary move.
+     if (ply) {
+         unsigned best = entry->stamp == generation ? distance_to(entry,pos) : 65;
+-        for (unsigned i=0; i<2 && best>2; ++i) {
++        for (unsigned i=0; i<span && best>2; ++i) {
+             Pair *candidate = ancestors[(prev - i) % HISTORY_SLOTS];
+             if (candidate && candidate->stamp == generation) {
+                 unsigned cost = distance_to(candidate,pos);

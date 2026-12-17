@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Audit v5, v6 or v7 diagnostic tables against the PGNs, without running any engines.
+"""Audit v5 through v8 diagnostic tables against the PGNs, without running any engines.
 
 This checks provenance, joins, move legality and calculated fields. It cannot
 verify that a reported engine evaluation is correct or that a move caused a loss.
@@ -299,7 +299,55 @@ def check_traces(root, old, new, base, prior, replay, numbers, budget):
     print(f'PASS iterations.csv: {len(traces)} complete traces')
 
 
+def verify_v8(root):
+    def executable(stem, side):
+        data = json.loads((root / (stem + '.json')).read_text())
+        return data['engines'][side]['name'], data['sha256_' + side.lower()]
+
+    old, new, sf = executable('base', 'A'), executable('fish', 'A'), executable('fish', 'B')
+    turns, total = {}, 0
+    for stem in ('base', 'fish', 'deep', 'baseclock', 'clock', 'oldcheck', 'newcheck', 'oldfinal', 'newfinal', 'duel'):
+        a = old if stem in ('base', 'baseclock', 'oldcheck', 'oldfinal') else new
+        b = old if stem == 'duel' else sf
+        require(executable(stem, 'A') == a and executable(stem, 'B') == b,
+                f'Binary mismatch in {stem}')
+        source = root / (stem + '.pgn')
+        games = pgn(source)
+        total += len(games)
+        turns[stem] = check_turns(root / (stem + '-turns.csv'), games, source.name, sf)
+    print(f'Total: {total} decisive games, {sum(map(len, turns.values()))} alternatives')
+    replay = check_replay(root / 'fish-replay.csv', turns['fish'], new, original=True)
+    check_depths(root / 'depths.csv', turns['fish'], new)
+    for stem in ('base', 'fish'):
+        check_scores(root / (stem + '-recheck.csv'), turns[stem])
+
+    # Compare move sequences, not raw PGN bytes, which include engine names.
+    def lines(stem):
+        with (root / (stem + '.pgn')).open(encoding='utf-8') as f:
+            while (g := chess.pgn.read_game(f)) is not None:
+                yield (g.headers['OpeningMoves'], g.headers['White'].startswith('A '),
+                       g.headers['Result'], list(g.mainline_moves()))
+    before, after = list(lines('base')), list(lines('fish'))
+    require(len(before) == len(after) == 128, 'fixed-node sample')
+    print('Identical games at 7000 nodes:', sum(a == b for a, b in zip(before, after)))
+    seen = set()
+    for a, b in [('baseclock', 'clock'), ('oldcheck', 'newcheck'), ('oldfinal', 'newfinal')]:
+        starts = [r[:2] for r in lines(a)]
+        require(starts == [r[:2] for r in lines(b)], 'unpaired clock samples')
+        pool = {r[0] for r in starts}
+        require(not (pool & seen), 'reused clock openings')
+        seen.update(pool)
+    require(len(seen) == 256, 'incomplete time control set')
+    print(f'PASS {len(seen)} unique clock openings matched by side and order')
+    # All move sequences matched at the same budget. Replay data from the
+    # new build also gives the expected best moves for old-build traces.
+    require(before == after, 'identical fixed-node games required for shared replay')
+    check_traces(root, old, old, turns['base'], replay, replay, turns['base'], 7000)
+
+
 def verify(root):
+    if root.name == 'v8':
+        return verify_v8(root)
     if root.name == 'v7':
         return verify_v7(root)
     if root.name == 'v6':

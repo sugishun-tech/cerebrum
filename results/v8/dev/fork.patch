@@ -1,0 +1,39 @@
+--- a/src/movepick.h
++++ b/src/movepick.h
+@@ -82,6 +82,16 @@
+   if (type_of_p(moved_piece(move)) == KNIGHT)
+     return attacks_from_knight(to_sq(move)) & pieces_cp(!stm(), QUEEN);
+   if (type_of_p(moved_piece(move)) != QUEEN) return false;
++  // A queen can be given up on a checking square, drawing its
++  // counterpart into a checking knight fork with the king.
++  Square to = to_sq(move);
++  if (piece_on(to) && (pieces_cp(!stm(), QUEEN) & attacks_bb_queen(to, pieces()))) {
++    Bitboard dst = pos->st->checkSquares[KNIGHT] & attacks_from_knight(to) & ~pieces();
++    while (dst) {
++      Square s = pop_lsb(&dst);
++      if (attacks_from_knight(s) & pieces_cp(stm(), KNIGHT)) return true;
++    }
++  }
+   Bitboard flights = attacks_from_king(square_of(!stm(), KING)) & ~pieces_c(!stm());
+   // Vacating the origin can reveal a defending slider behind the queen.
+   Bitboard from = sq_bb(from_sq(move));
+--- a/src/search.c
++++ b/src/search.c
+@@ -1812,6 +1812,17 @@
+       && !(attacks_from_king(ss->ksq) & ~pieces_c(!stm())
+            & ~pawn_attacks_bb(pieces_cp(stm(), PAWN), stm())))
+     checks = true;
++  if (PARAM(QSelective) && !InCheck && !checks && depth<0 && type_of_p(captured_piece())==QUEEN
++      && (ss-1)->checkersBB && pieces_cp(stm(),KNIGHT)) {
++    Square sq = to_sq((ss-1)->currentMove);
++    if (piece_on(sq) == make_piece(!stm(), QUEEN)) {
++      Bitboard dst = ss->checkSquares[KNIGHT] & attacks_from_knight(sq) & ~pieces();
++      while (dst && !checks) {
++        Square s = pop_lsb(&dst);
++        checks = (attacks_from_knight(s) & pieces_cp(stm(),KNIGHT)) != 0;
++      }
++    }
++  }
+   if (PARAM(QSelective) && !InCheck)
+     depth = checks ? DEPTH_QS_CHECKS : DEPTH_QS_NO_CHECKS;
+   // Decide whether or not to include checks: this fixes also the type of

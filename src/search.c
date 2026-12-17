@@ -204,7 +204,6 @@ void search_clear(void)
   }
 
   ++evalGeneration;
-  reset_node_clocks();
 
   tt_clear();
   for (int i = 0; i < numCmhTables; i++)
@@ -252,7 +251,7 @@ INLINE uint64_t perft_node(Position *pos, Depth depth, const bool Root)
       nodes++;
     } else {
       do_move(pos, m->move, gives_check(pos, pos->st, m->move));
-      cnt = leaf ? (uint64_t)(generate_legal(pos, last) - last)
+      cnt = leaf ? count_legal(pos, last)
                  : perft_helper(pos, depth - 1);
       nodes += cnt;
       undo_move(pos, m->move);
@@ -437,7 +436,7 @@ void mainthread_search(void)
       Time.availableNodes[us] = savedClock;
     else
       Time.availableNodes[us] = max((int64_t)0, Time.availableNodes[us] + Limits.inc[us]
-                                    - (int64_t)threads_nodes_searched());
+                                    - (int64_t)(threads_nodes_searched() - Time.ponderNodes));
   }
 
   // Check if there are threads with a better score than main thread
@@ -703,6 +702,17 @@ skip_search:
     if (!Threads.stop)
       pos->completedDepth = pos->rootDepth;
 
+    // With a live game clock spend no further iterations on a forced
+    // reply or a mate in one. Finish the first iteration so the GUI
+    // still gets a genuine score and PV. Respect explicit analysis
+    // limits, filtered root moves, skill selection and pondering.
+    if (!pos->threadIdx && !Threads.stop && use_time_management()
+        && !Threads.ponder && !Limits.infinite && !Limits.depth
+        && !Limits.nodes && !Limits.movetime && !Limits.mate
+        && !Limits.numSearchmoves && multiPV == 1 && level >= 20
+        && (rm->size == 1 || rm->move[0].score == mate_in(1)))
+      break;
+
     // Every child (including capture of the last piece) is already
     // classified. Root move filtering and MultiPV have run normally.
     if (!Threads.stop && three_probe(pos, 0) != VALUE_NONE) break;
@@ -840,6 +850,18 @@ INLINE bool stalemate(Position *pos)
   return generate_legal(pos, first) == first;
 }
 
+// A three-piece table knows nothing about the moves before the root.
+// On the losing side, an immediate reply completing a third occurrence
+// overrides even an exact mate distance. Entering this table from a
+// larger position resets reversible history on the final capture.
+INLINE Value three_search(const Position *pos, int ply)
+{
+  Value v = three_probe(pos, ply);
+  if (v < VALUE_DRAW && ply == 1 && pos->hasRepeated && has_game_cycle(pos, 1))
+    return VALUE_DRAW;
+  return v;
+}
+
 // search_node() is the main search function template for both PV
 // and non-PV nodes
 INLINE Value search_node(Position *pos, Stack *ss, Value alpha, Value beta,
@@ -910,7 +932,7 @@ INLINE Value search_node(Position *pos, Stack *ss, Value alpha, Value beta,
                                              : value_draw(pos);
 
     if (!ss->excludedMove) {
-      Value exact = three_probe(pos, ss->ply);
+      Value exact = three_search(pos, ss->ply);
       if (exact != VALUE_NONE) return exact;
     }
 
@@ -1787,7 +1809,7 @@ INLINE Value qsearch_node(Position *pos, Stack *ss, Value alpha, Value beta,
 
   assert(0 <= ss->ply && ss->ply < MAX_PLY);
 
-  Value exact = three_probe(pos, ss->ply);
+  Value exact = three_search(pos, ss->ply);
   if (exact != VALUE_NONE) return exact;
 
   // In sparse endings a quiet rook or queen check can start a forcing
@@ -2339,6 +2361,7 @@ void start_thinking(Position *root, bool ponderMode)
   Threads.stopOnPonderhit = false;
   Threads.stop = false;
   Threads.increaseDepth = true;
+  Time.ponderNodes = 0;
   Threads.ponder = ponderMode;
 
   // Generate all legal moves.

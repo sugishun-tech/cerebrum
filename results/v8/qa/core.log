@@ -1,0 +1,17 @@
+nn-1a298aa575a0.nnue: OK
+PASS 13920 cached accumulators and scores against full recomputation
+OK long synthetic and real clocks, increments, carry-over and maximum time scaling
+PASS TT 3000000 probes and save attempts, 259726 snapshots checked
+KRvK: 399112 legal, 376868 forced wins, 22244 draws, longest DTM 32 plies
+KrvK: 399112 legal, 376868 forced wins, 22244 draws, longest DTM 32 plies
+KQvK: 368452 legal, 345404 forced wins, 23048 draws, longest DTM 20 plies
+KqvK: 368452 legal, 345404 forced wins, 23048 draws, longest DTM 20 plies
+KPvK: 331352 legal x 26 clocks, 222564 forced wins, 108788 draws, longest DTM 56 plies, 40424 clock-sensitive longer wins
+KpvK: 331352 legal x 26 clocks, 222564 forced wins, 108788 draws, longest DTM 56 plies, 40424 clock-sensitive longer wins
+Compared 165056 leaf counts with legal lists
+Checked 7426 positions and 486670336 16-bit move candidates
+OK 157630 legal-move SEE comparisons via recursive recaptures
+OK 15 SEE thresholds, 100 TT predictions and 7305 move-picker partitions with quiet checks
+PASS 24 large LEB128 blocks including split pairs, tails and truncation
+PASS all 32 LEB128 offsets for pairs, triples and overflow
+PASS signed LEB128 int16 domain, truncation, overflow and all two-byte inputs

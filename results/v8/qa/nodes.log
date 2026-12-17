@@ -1,0 +1,6 @@
+nodes A 120 median wall nps 498087.0
+nodes B 120 median wall nps 492101.5
+nodes C 120 median wall nps 550398.0
+perft A 6 median wall nps 330276982.0
+perft B 6 median wall nps 214879176.0
+perft C 6 median wall nps 105700148.5

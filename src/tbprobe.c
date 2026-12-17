@@ -1778,8 +1778,12 @@ int TB_probe_dtz(Position *pos, int *success)
 // move completing a third occurrence or reaching halfmove 100. Checkmate
 // still takes precedence, and the repetition rule also applies when
 // Syzygy50MoveRule is disabled.
-static bool root_draw(const Position *pos, bool useRule50)
+static bool root_draw(const Position *pos, bool useRule50, int rootValue)
 {
+  // A losing opponent can also claim by naming a legal reply which
+  // restores a position that already occurred twice before this root.
+  if (rootValue > 0 && pos->hasRepeated && has_game_cycle(pos, 1))
+    return true;
   return useRule50 ? is_draw(pos) : has_repetition(pos);
 }
 
@@ -1825,7 +1829,7 @@ bool TB_root_probe_dtz(Position *pos, RootMoves *rm)
         v = 1;
     }
 
-    if (success && v && root_draw(pos, move50))
+    if (success && v && root_draw(pos, move50, v))
       v = 0;
     undo_move(pos, m->pv[0]);
     if (!success) return false;
@@ -1876,7 +1880,7 @@ bool TB_root_probe_wdl(Position *pos, RootMoves *rm)
     RootMove *m = &rm->move[i];
     do_move(pos, m->pv[0], gives_check(pos, pos->st, m->pv[0]));
     v = -TB_probe_wdl(pos, &success);
-    if (success && v && root_draw(pos, move50))
+    if (success && v && root_draw(pos, move50, v))
       v = 0;
     undo_move(pos, m->pv[0]);
     if (!success) return false;

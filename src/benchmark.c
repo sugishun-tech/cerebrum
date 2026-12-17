@@ -390,22 +390,26 @@ static int bounded(const char *s, int fallback, int highest)
 static bool bench_one(Position *pos, const char *fen, const char *type, int limit,
                       uint64_t *nodes, int *i, int count)
 {
-  if (!strncmp(fen, "setoption ", 10)) {
+  if (fen && !strncmp(fen, "setoption ", 10)) {
     char *args = strdup(fen + 10);
     setoption(args);
     free(args);
     uci_process_settings();
     return true;
   }
-  char *cmd = malloc(strlen(fen) + 5);
-  if (!cmd) return false;
-  strcpy(cmd, "fen ");
-  strcat(cmd, fen);
-  bool valid = position(pos, cmd);
-  free(cmd);
-  if (!valid) {
-    fprintf(stderr, "Invalid position in bench: %s\n", fen);
-    return false;
+  // "current" must keep the live position's repetition keys. A FEN
+  // round trip would silently change which replies allow a draw.
+  if (fen) {
+    char *cmd = malloc(strlen(fen) + 5);
+    if (!cmd) return false;
+    strcpy(cmd, "fen ");
+    strcat(cmd, fen);
+    bool valid = position(pos, cmd);
+    free(cmd);
+    if (!valid) {
+      fprintf(stderr, "Invalid position in bench: %s\n", fen);
+      return false;
+    }
   }
   char actual[128];
   pos_fen(pos, actual);
@@ -445,9 +449,7 @@ void benchmark(Position *current, char *args)
   TimePoint start = now();
   bool ok = true;
   if (!strcasecmp(source, "current")) {
-    char fen[128];
-    pos_fen(current, fen);
-    ok = bench_one(current, fen, type, limit, &nodes, &i, 1);
+    ok = bench_one(current, NULL, type, limit, &nodes, &i, 1);
   } else if (!strcasecmp(source, "default")) {
     size_t n = sizeof(Defaults) / sizeof(Defaults[0]);
     for (size_t j = 0; j < n; j++) count += strncmp(Defaults[j], "setoption ", 10) != 0;

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Alternating serial measurements with cold TT per position and warm engines."""
 import argparse, csv, statistics, time, re, sys
+import ctypes
 from contextlib import ExitStack
 from match import _Engine, openings
 
@@ -12,6 +13,15 @@ def perft(e,depth):
         line=e.read(t+120)
         m=re.match(r"Nodes searched\s*:\s*(\d+)",line)
         if m: return int(m[1]), time.monotonic()-t
+
+def process_clock(engine):
+    # Ask libc for a clock for the child process, including its worker threads.
+    clock = ctypes.c_int()
+    err = ctypes.CDLL(None).clock_getcpuclockid(engine.proc.pid, ctypes.byref(clock))
+    if err:
+        raise OSError(err, "clock_getcpuclockid")
+    return clock.value
+
 
 def measure(engines,args):
     tests=[("perft","",args.perft)] if args.perft else []
@@ -29,6 +39,9 @@ def measure(engines,args):
                 e.ready()
                 e.send("position startpos"+(" moves "+pos if pos else ""))
                 e.ready()
+                if args.cpu:
+                    clock = process_clock(e)
+                    start = time.clock_gettime_ns(clock)
                 if kind!="perft":
                     command = "nodes" if kind=="nodes" else "movetime"
                     move,ms,info=e.play(f"go {command} {limit}",120)
@@ -38,10 +51,14 @@ def measure(engines,args):
                     move,info="",{}
                     if limit in (4,5,6) and n!={4:197281,5:4865609,6:119060324}[limit]:
                         raise RuntimeError("perft mismatch")
+                cpu = {}
+                if args.cpu:
+                    cpu_ns = time.clock_gettime_ns(clock) - start
+                    cpu = dict(cpu_ms=round(cpu_ns / 1e6, 3), cpu_nps=round(n*1e9/cpu_ns))
                 yield dict(engine=label,name=e.name,threads=args.threads,hash_mb=args.hash,
                            run=run,kind=kind,limit=limit,position=pos or 'startpos',move=move,
                            depth=info.get('depth',''),nodes=n,wall_ms=round(secs*1000,3),
-                           wall_nps=round(n/secs),reported_nps=info.get('nps',''))
+                           wall_nps=round(n/secs),reported_nps=info.get('nps',''),**cpu)
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
@@ -55,6 +72,7 @@ def main():
     budget=ap.add_mutually_exclusive_group()
     budget.add_argument("--ms",type=int,default=300)
     budget.add_argument("--nodes",type=int,help="compare a fixed nominal node budget per position")
+    ap.add_argument("--cpu", action="store_true", help="add Linux process CPU time and NPS")
     ap.add_argument("--perft",type=int,default=6)
     ap.add_argument("--positions",type=int,default=6)
     ap.add_argument("--repeats",type=int,default=3)

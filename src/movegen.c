@@ -312,3 +312,53 @@ NOINLINE ExtMove *generate_legal(const Position *pos, ExtMove *list)
 
   return list;
 }
+
+// Perft only needs the number of moves at the last ply. In a quiet
+// position without pins a non-king move is legal unless it is en passant.
+// Leave exceptional positions to the regular generator, including all
+// promotions. Keep both pawn diagonals separate: two captures can land
+// on the same square.
+INLINE unsigned count_unpinned(const Position *pos, Color us)
+{
+  Bitboard own = pieces_c(us), enemy = pieces_c(!us), target = ~own;
+  Bitboard pawns = pieces_cp(us, PAWN);
+  int up = pawn_push(us);
+  Bitboard single = shift_bb(up, pawns) & ~pieces();
+  Bitboard third = us == WHITE ? Rank3BB : Rank6BB;
+  unsigned n = popcount(single)
+             + popcount(shift_bb(up, single & third) & ~pieces())
+             + popcount(shift_bb(up + 1, pawns) & enemy)
+             + popcount(shift_bb(up - 1, pawns) & enemy);
+  for (Bitboard bb = pieces_cp(us, KNIGHT); bb; )
+    n += popcount(attacks_from_knight(pop_lsb(&bb)) & target);
+  for (Bitboard bb = pieces_cpp(us, BISHOP, QUEEN); bb; ) {
+    Square s = pop_lsb(&bb);
+    n += popcount(attacks_from_bishop(s) & target);
+  }
+  for (Bitboard bb = pieces_cpp(us, ROOK, QUEEN); bb; ) {
+    Square s = pop_lsb(&bb);
+    n += popcount(attacks_from_rook(s) & target);
+  }
+  Square ksq = square_of(us, KING);
+  Bitboard occupied = pieces() ^ sq_bb(ksq);
+  for (Bitboard bb = attacks_from_king(ksq) & target; bb; ) {
+    Square s = pop_lsb(&bb);
+    n += !(attackers_to_occ(pos, s, occupied) & enemy);
+  }
+  if (can_castle_c(us))
+    for (int side = KING_SIDE; side <= QUEEN_SIDE; ++side) {
+      int right = make_castling_right(us, side);
+      if (can_castle_cr(right) && !castling_impeded(right))
+        n += is_legal(pos, make_castling(ksq, castling_rook_square(right)));
+    }
+  return n;
+}
+
+unsigned count_legal(const Position *pos, ExtMove *scratch)
+{
+  Color us = stm();
+  if (checkers() || ep_square() || (blockers_for_king(pos, us) & pieces_c(us))
+      || (pieces_cp(us, PAWN) & (us == WHITE ? Rank7BB : Rank2BB)))
+    return generate_legal(pos, scratch) - scratch;
+  return us == WHITE ? count_unpinned(pos, WHITE) : count_unpinned(pos, BLACK);
+}

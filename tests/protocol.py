@@ -81,6 +81,45 @@ def history(e):
     print("OK position rollback, replay ring, repetition, promotion and castles")
 
 
+def draw_reply(e):
+    # In each cycle, the penultimate move leaves the defender the option
+    # of restoring the initial position for the third time. On the first
+    # pass the identical board and move must still lead to forced mate.
+    for placement, loop in (
+        ("8/1k6/8/8/8/8/8/2Q4K", "c1d2 b7b6 d2c1 b6b7"),
+        ("8/k7/8/7R/7K/8/8/8", "h5h7 a7b6 h7h5 b6a7"),
+        ("8/8/8/8/3k4/8/K1P5/8", "a2b1 d4e5 b1a2 e5d4"),
+    ):
+        initial = chess.Board(placement + " w - - 0 1")
+        for mirror in (False, True):
+            board = initial.mirror() if mirror else initial.copy()
+            seq = [chess.Move.from_uci(s) for s in loop.split()]
+            if mirror:
+                seq = [chess.Move(m.from_square ^ 56, m.to_square ^ 56) for m in seq]
+            setup = "fen " + board.fen() + " moves"
+            for move in seq * 2:
+                board.push_uci(move.uci())
+            require(board.is_repetition(3), loop)
+            for count in (2, 6):
+                root = setup + " " + " ".join(m.uci() for m in (seq * 2)[:count])
+                _, lines = e.search(root, "depth 4 searchmoves " + seq[2].uci())
+                kind, score = scores(lines)[-1]
+                require((kind == "mate" and int(score) > 0) if count == 2 else
+                        (kind == "cp" and int(score) == 0), lines)
+            best, lines = e.search(root, "depth 4")
+            require(best != seq[2].uci() and scores(lines)[-1][0] == "mate", lines)
+
+    # bench current must preserve reversible history both in the bench
+    # result and when returning to normal UCI commands.
+    e.send("position fen " + WINNING.format(0) +
+           " moves a4a5 h8g8 a5a4 g8h8 a4a5 h8g8 a5a4")
+    for cmd in ("bench 16 1 3 current depth", "go depth 4 searchmoves g8h8"):
+        e.send(cmd)
+        lines = e.until("bestmove ")
+        require(lines[-1].split()[1] == "g8h8" and scores(lines)[-1] == ("cp", "0"), lines)
+    print("OK KQvK, KRvK and KPK draw replies for both colors, bench current history")
+
+
 def last_move(e):
     # Keep both the original and color-reversed cases. Even an EP target
     # that cannot be captured still constrains the last move.
@@ -147,7 +186,7 @@ def notation(e):
 def arguments(e):
     e.send("position startpos")
     for params in ("depth 2 searchmoves e2e4 e1e8", "perft 999",
-                   "btime 1000", "winc 50 movestogo 40",
+                   "btime 1000", "ponder btime 1000", "winc 50 movestogo 40",
                    "perft 1 junk", "depth 1 wtime -oops",
                    "searchmoves e2e4 searchmoves d2d4 depth 1"):
         e.send("go " + params)
@@ -195,6 +234,7 @@ if __name__ == "__main__":
     with UCI(sys.argv[1] if len(sys.argv) > 1 else "./cerebrum", 15) as engine:
         engine.init()
         history(engine)
+        draw_reply(engine)
         last_move(engine)
         notation(engine)
         arguments(engine)

@@ -1,0 +1,24 @@
+0.7.0
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS history updates 341 plies, median microseconds per step 352.047
+candidate
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS history updates 341 plies, median microseconds per step 49.653
+candidate
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS history updates 341 plies, median microseconds per step 69.508
+0.7.0
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS history updates 341 plies, median microseconds per step 289.788
+0.7.0
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS history updates 341 plies, median microseconds per step 197.401
+candidate
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS history updates 341 plies, median microseconds per step 79.437
+candidate
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS history updates 341 plies, median microseconds per step 33.008
+0.7.0
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS history updates 341 plies, median microseconds per step 264.687

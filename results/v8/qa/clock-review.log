@@ -1,0 +1,4 @@
+clock {'games': 96, 'old_score': 51.0, 'new_score': 41.5, 'changed': 96, 'diverged_before_forced': 96, 'loss_mark': 16, 'mark_before_forced': 16, 'mark_after_forced': 0}
+newcheck {'games': 128, 'old_score': 64.5, 'new_score': 57.0, 'changed': 128, 'diverged_before_forced': 127, 'loss_mark': 24, 'mark_before_forced': 22, 'mark_after_forced': 2}
+newfinal {'games': 288, 'old_score': 139.0, 'new_score': 138.0, 'changed': 288, 'diverged_before_forced': 288, 'loss_mark': 42, 'mark_before_forced': 42, 'mark_after_forced': 0}
+total {'games': 512, 'old_score': 254.5, 'new_score': 236.5, 'changed': 512, 'diverged_before_forced': 511, 'loss_mark': 82, 'mark_before_forced': 80, 'mark_after_forced': 2}

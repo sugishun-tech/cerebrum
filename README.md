@@ -1,25 +1,15 @@
-# Cerebrum ＋ Kifu Chess
+# Cerebrum
 
-Debian 13 amd64 向けの UCI チェスエンジンと日本語チェス盤。対局はオフラインで完結する。
+Debian 13 amd64 用の UCI チェスエンジン。日本語チェス盤 Kifu Chess も同梱。
 
-## チェス盤で対局する
+[Releases](https://github.com/sugishun-tech/cerebrum/releases) から用途に合う deb を一つ選び、保存先で実行する。ファイル名の版番号は取得したものに合わせる。
 
-[Releases](https://github.com/sugishun-tech/cerebrum/releases) からエンジン同梱の `cerebrum-board` を取得し、保存先で実行する。ファイル名の版番号はダウンロードしたものに合わせる。
+| 使い方 | インストール | 起動・設定 |
+|---|---|---|
+| 付属のチェス盤で指す | `sudo apt install ./cerebrum-board_0.8.0_amd64.deb` | `kifu-chess`。白が自分、黒が CPU。「担当を交換」で交代 |
+| 他の GUI で使う | `sudo apt install ./cerebrum-engine_0.8.0_amd64.deb` | UCI エンジンに `/usr/bin/cerebrum` を登録 |
 
-```sh
-sudo apt install ./cerebrum-board_0.7.0_amd64.deb
-kifu-chess
-```
-
-初期設定は白が自分、黒が Cerebrum。黒で指すには「担当を交換」を押す。[操作と棋譜の保存](gui/README.md)
-
-## 手持ちの GUI で使う
-
-[Releases](https://github.com/sugishun-tech/cerebrum/releases) の単体版を `sudo apt install ./cerebrum-engine_0.7.0_amd64.deb` で入れ、GUI に `/usr/bin/cerebrum` を UCI エンジンとして登録する。
-
-## ソースから試す
-
-展開先で実行する。`curl` と `ca-certificates` は評価用の重みの初回取得にだけ使う。
+ソースから試す場合は展開先で実行する。初回は評価用の重みをダウンロードする。
 
 ```sh
 sudo apt install build-essential curl ca-certificates
@@ -27,4 +17,4 @@ make -j4 native
 ./cerebrum-native go depth 12
 ```
 
-[ビルド・UCI の使い方](docs/guide.md) · [開発・配布](docs/development.md) · [対局と速度の検証](docs/results-v7.md) · [変更履歴](CHANGELOG.md) · [GPLv3](LICENSE)
+[チェス盤と棋譜](gui/README.md) · [ビルドと UCI](docs/guide.md) · [開発・配布](docs/development.md) · [検証結果](docs/results-v8.md) · [変更履歴](CHANGELOG.md) · [GPLv3](LICENSE)

@@ -363,8 +363,11 @@ static Key polyglot_key(const Position *pos)
   while (b)
     key ^= PG.Zobrist.castle[pop_lsb(&b)];
 
-  if (ep_square())
-    key ^= PG.Zobrist.enpassant[file_of(ep_square())];
+  // Polyglot only requires an adjacent enemy pawn. A pin can exclude
+  // this square from the game's repetition key but not the book key.
+  Square ep = pos->rootEp;
+  if (ep && (attacks_from_pawn(ep, !stm()) & pieces_cp(stm(), PAWN)))
+    key ^= PG.Zobrist.enpassant[file_of(ep)];
 
   if (stm() == WHITE)
     key ^= PG.Zobrist.turn;

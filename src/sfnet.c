@@ -115,6 +115,49 @@ static size_t leb16_groups(const uint8_t **input, const uint8_t *end,
     *output = out;
     return n;
 }
+
+#ifndef SFNET_NO_AVX512
+// Each terminating byte completes one signed value. Compress those bytes
+// and their immediate predecessors with the same mask. PEXT identifies
+// which compacted lanes are two-byte values. A pair of continuation bits
+// is left for the checked scalar decoder, including across vector edges.
+__attribute__((target("avx2,avx512f,avx512bw,avx512vl,avx512vbmi2,bmi2,popcnt")))
+static size_t leb16_vbmi2(const uint8_t **input, const uint8_t *end,
+                          uint8_t **output, size_t n) {
+    const uint8_t *p = *input;
+    uint8_t *out = *output;
+    __m256i prev = _mm256_setzero_si256();
+    while (end - p >= 32 && n >= 32) {
+        __m256i b = _mm256_loadu_si256((const __m256i *)p);
+        // Prepend the last byte of the previous vector without reading
+        // before the buffer. PALIGNR operates in independent 128-bit lanes.
+        __m256i a = _mm256_alignr_epi8(b, _mm256_permute2x128_si256(prev, b, 0x21), 15);
+        unsigned first = _mm256_movemask_epi8(a);
+        unsigned continuation = _mm256_movemask_epi8(b);
+        if (first & continuation) break;
+        unsigned terminal = ~continuation;
+        __m256i hi = _mm256_maskz_compress_epi8(terminal, b);
+        __m256i lo = _mm256_maskz_compress_epi8(terminal, a);
+        __mmask32 pairs = _pext_u32(first, terminal);
+        // Move bit 6 into the sign position, then sign-extend to 16 bits.
+        __m512i y = _mm512_cvtepi8_epi16(_mm256_add_epi8(hi, hi));
+        __m512i z = _mm512_cvtepi8_epi16(_mm256_and_si256(lo, _mm256_set1_epi8(127)));
+        y = _mm512_srai_epi16(y, 1);
+        y = _mm512_mask_slli_epi16(y, pairs, y, 7);
+        y = _mm512_mask_add_epi16(y, pairs, y, z);
+        _mm512_storeu_si512(out, y);
+        unsigned used = __builtin_popcount(terminal);
+        out += 2 * used;
+        n -= used;
+        p += 32;
+        prev = b;
+    }
+    // Include any unfinished final pair in the scalar tail.
+    *input = p - (p != *input && (p[-1] & 128));
+    *output = out;
+    return n;
+}
+#endif
 #endif
 
 static bool leb(Reader *r, void *dst, size_t n, int bits) {
@@ -131,8 +174,18 @@ static bool leb(Reader *r, void *dst, size_t n, int bits) {
     // encodings and the final byte pass through the checked decoder.
     if (bits == 16) {
 #ifdef SFNET_MULTIVERSION
-        if (n >= 4096 && __builtin_cpu_supports("ssse3"))
-            n = leb16_groups(&p, end, &out, n);
+        if (n >= 4096) {
+#ifndef SFNET_NO_AVX512
+            if (__builtin_cpu_supports("avx512vbmi2") && __builtin_cpu_supports("avx512vl")
+                && __builtin_cpu_supports("avx512bw") && __builtin_cpu_supports("avx512f")
+                && __builtin_cpu_supports("avx2") && __builtin_cpu_supports("bmi2")
+                && __builtin_cpu_supports("popcnt"))
+                n = leb16_vbmi2(&p, end, &out, n);
+            else
+#endif
+            if (__builtin_cpu_supports("ssse3"))
+                n = leb16_groups(&p, end, &out, n);
+        }
 #endif
         while (n && end - p >= 2) {
             unsigned a = p[0], b = p[1];

@@ -6,7 +6,7 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 root=$(dirname "$here")
 binary=${1:-"$root/cerebrum"}
 dest=${2:-.}
-version=${3:-0.7.0}
+version=${3:-0.8.0}
 name=cerebrum-board
 [ -x "$binary" ] || { echo 'Build Cerebrum first or pass the executable as argument 1.' >&2; exit 2; }
 [ "$(dpkg --print-architecture)" = amd64 ] || { echo 'amd64 required.' >&2; exit 2; }

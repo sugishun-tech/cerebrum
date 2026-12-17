@@ -64,7 +64,10 @@ def _position(board: chess.Board) -> str:
 
 
 def _summary(line: str, turn: chess.Color) -> str:
-    if line.startswith("info string "):
+    # A UCI string consumes the rest of the line even after other fields.
+    # Its text must not invent an evaluation or change the PV/bound.
+    line = line.partition(" string ")[0]
+    if not line.startswith("info "):
         return ""
     pv = re.search(r"\bmultipv\s+(\d+)\b", line)
     if pv and pv[1] != "1":

@@ -48,9 +48,13 @@ def main():
                 times[export].append((time.perf_counter_ns() - start) / 1000)
                 outputs[export] = result
             restored = Game.parse(outputs[cached])
+            original = Game.parse(game.pgn("Fallback", "Fallback", keep_roster=True))
             if (outputs[replay] != outputs[cached] or restored.board.fen() != game.board.fen()
                     or game.import_result != source.split()[-1]
                     or restored.import_result != game.import_result
+                    or original.import_roster != game.import_roster
+                    or original.import_result != game.import_result
+                    or original.board.move_stack != game.board.move_stack
                     or restored.board.move_stack != game.board.move_stack):
                 raise ValueError(f"{path} game {n}: PGN export or round trip mismatch")
             writer.writerow((path.stem, n, game.length, order[0].__name__,
@@ -58,7 +62,7 @@ def main():
             count += 1
     if not count:
         ap.error("no match.py games found")
-    print(f"PASS {count} byte-identical PGN exports and round trips, median us "
+    print(f"PASS {count} byte-identical generated exports and imported roster round trips, median us "
           f"replay {median(times[replay]):.3f}, cached {median(times[cached]):.3f}",
           file=sys.stderr)
 
